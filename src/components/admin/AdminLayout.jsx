@@ -84,15 +84,32 @@ export default function AdminLayout({ children }) {
           padding: "24px",
           borderBottom: "1px solid rgba(255,255,255,0.06)",
           display: "flex",
-          flexDirection: "column",
-          gap: "4px"
+          alignItems: "center",
+          gap: "12px"
         }}>
-          <span style={{ fontSize: "14px", fontWeight: "700", letterSpacing: "0.1em", color: "#fff" }}>
-            MOROCCAN CRAFTS
-          </span>
-          <span style={{ fontSize: "10px", color: "#a855f7", fontWeight: "600", textTransform: "uppercase" }}>
-            Admin Dashboard
-          </span>
+          <div style={{
+            width: "38px",
+            height: "38px",
+            borderRadius: "50%",
+            overflow: "hidden",
+            flexShrink: 0,
+            border: "1px solid rgba(255,255,255,0.12)",
+            background: "#3b2314"
+          }}>
+            <img
+              src="/logo.jpg"
+              alt="handmadebestseller logo"
+              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", transform: "scale(1.14)" }}
+            />
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: "2px", minWidth: 0 }}>
+            <span style={{ fontSize: "12px", fontWeight: "700", letterSpacing: "0.08em", color: "#fff", textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              handmadebestseller
+            </span>
+            <span style={{ fontSize: "10px", color: "#a855f7", fontWeight: "600", textTransform: "uppercase" }}>
+              Admin Dashboard
+            </span>
+          </div>
         </div>
 
         {/* User Info */}

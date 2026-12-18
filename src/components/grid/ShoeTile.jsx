@@ -27,6 +27,7 @@ export function ShoeTile({
     const imageRef = useRef();
     const titleRef = useRef();
     const priceRef = useRef();
+    const skuRef = useRef();
     const [hovered, setHovered] = useState(false);
     const texture = useTexture(data.image_url);
     // Animation Refs
@@ -380,6 +381,14 @@ export function ShoeTile({
                     0.1,
                     delta
                 );
+            if (skuRef.current)
+                easing.damp(
+                    skuRef.current,
+                    "fillOpacity",
+                    textTarget * 0.75,
+                    0.1,
+                    delta
+                );
             // Breathing animation for text when active
             const isActiveItem = rigState.activeId === index;
             const targetBreath = isActiveItem
@@ -401,6 +410,11 @@ export function ShoeTile({
             }
             if (priceRef.current) {
                 priceRef.current.scale.setScalar(
+                    breathScale.current
+                );
+            }
+            if (skuRef.current) {
+                skuRef.current.scale.setScalar(
                     breathScale.current
                 );
             }
@@ -480,6 +494,19 @@ export function ShoeTile({
                             fillOpacity={0}
                         >
                             {data.price}
+                        </Text>
+                    )}
+                    {data.sku && (
+                        <Text
+                            ref={skuRef}
+                            position={[0, textY - (data.price ? 0.36 : 0.22), 0.01]}
+                            fontSize={0.06}
+                            color="#777"
+                            anchorY="top"
+                            anchorX="center"
+                            fillOpacity={0}
+                        >
+                            {`SKU: ${data.sku}`}
                         </Text>
                     )}
                 </>

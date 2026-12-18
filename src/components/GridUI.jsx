@@ -153,7 +153,7 @@ export function UnifiedControlBar({
     >
       {/* --- POPOVER PANELS (above the island) --- */}
       <AnimatePresence>
-        {showDescription && activeProductData?.description && (
+        {showDescription && activeProductData && (
           <motion.div
             key="desc-popover"
             initial={{ opacity: 0, y: 12, scale: 0.96 }}
@@ -164,12 +164,12 @@ export function UnifiedControlBar({
             onMouseLeave={handleDescLeave}
             className="popover-panel"
             style={{
-              maxWidth: "420px",
+              maxWidth: "460px",
               width: "90vw",
-              maxHeight: "260px",
+              maxHeight: "340px",
               marginBottom: "12px",
               padding: "20px",
-              background: "linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(250, 245, 255, 0.85) 100%)",
+              background: "linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(250, 245, 255, 0.87) 100%)",
               backdropFilter: "blur(40px) saturate(200%)",
               WebkitBackdropFilter: "blur(40px) saturate(200%)",
               borderRadius: "20px",
@@ -179,16 +179,84 @@ export function UnifiedControlBar({
               pointerEvents: "auto",
             }}
           >
-            <p style={{
-              margin: 0,
-              fontSize: "13px",
-              lineHeight: "1.7",
-              color: "#333",
-              fontWeight: "400",
-              whiteSpace: "pre-line",
-            }}>
-              {activeProductData.description}
-            </p>
+            {/* Product card header: main image + title + price + SKU */}
+            <div style={{ display: "flex", gap: "12px", alignItems: "center", marginBottom: "12px", paddingBottom: "12px", borderBottom: "1px solid rgba(0,0,0,0.06)" }}>
+              {activeProductData.image_url && (
+                <img
+                  src={activeProductData.image_url}
+                  alt={activeProductData.title}
+                  style={{
+                    width: "56px",
+                    height: "56px",
+                    borderRadius: "10px",
+                    objectFit: "cover",
+                    background: "#f3f3f3",
+                    flexShrink: 0,
+                  }}
+                />
+              )}
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontSize: "13.5px", fontWeight: "700", color: "#111", lineHeight: "1.3", marginBottom: "4px" }}>
+                  {activeProductData.title}
+                </div>
+                <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+                  {activeProductData.price && (
+                    <span style={{ fontSize: "13px", fontWeight: "700", color: "#111" }}>
+                      {activeProductData.price}
+                    </span>
+                  )}
+                  {activeProductData.sku && (
+                    <span style={{
+                      fontSize: "10.5px",
+                      fontWeight: "600",
+                      color: "#555",
+                      background: "rgba(0,0,0,0.06)",
+                      padding: "2px 7px",
+                      borderRadius: "6px",
+                      letterSpacing: "0.02em",
+                    }}>
+                      SKU: {activeProductData.sku}
+                    </span>
+                  )}
+                  {hasGallery && (
+                    <span style={{ fontSize: "10.5px", color: "#777" }}>
+                      {activeProductData.gallery.length} gallery photos
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {activeProductData.description && (
+              <p style={{
+                margin: 0,
+                fontSize: "13px",
+                lineHeight: "1.7",
+                color: "#333",
+                fontWeight: "400",
+                whiteSpace: "pre-line",
+              }}>
+                {activeProductData.description}
+              </p>
+            )}
+
+            {activeProductData.details && Object.keys(activeProductData.details).length > 0 && (
+              <div style={{
+                marginTop: "12px",
+                paddingTop: "10px",
+                borderTop: "1px solid rgba(0,0,0,0.06)",
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: "6px 12px",
+              }}>
+                {Object.entries(activeProductData.details).slice(0, 10).map(([key, value]) => (
+                  <div key={key} style={{ fontSize: "11px", color: "#555", minWidth: 0 }}>
+                    <span style={{ fontWeight: "600", color: "#222" }}>{key}:</span>{" "}
+                    <span style={{ wordBreak: "break-word" }}>{String(value)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </motion.div>
         )}
 

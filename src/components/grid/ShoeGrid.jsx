@@ -9,7 +9,7 @@ import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { Leva } from "leva";
 // --- REAL DATA IMPORT ---
-import shoes from "../../../backend/bags.json";
+import initialShoes from "../../../backend/bags.json";
 import MiniMap from "../MiniMap";
 import { DEFAULT_CONFIG, CONFIG } from "./gridConfig";
 import { rigState, calculateGridDimensions, EMPTY_COLORS, matchesFilter } from "./gridState";
@@ -24,13 +24,14 @@ import "../HoloCardMaterial"; // Registers <holoCardMaterial /> with R3F
 
 // --- PRELOAD ALL TEXTURES ---
 // This ensures all shoe images are cached before switching collections
-shoes.forEach((shoe) => {
-    useTexture.preload(shoe.image_url);
+initialShoes.forEach((shoe) => {
+    if (shoe.image_url) useTexture.preload(shoe.image_url);
 });
 
 // --- MAIN EXPORT ---
 export default function ShoeGrid() {
     const [isContactOpen, setIsContactOpen] = useState(false);
+    const [products, setProducts] = useState(initialShoes);
     const [zoomTarget, setZoomTarget] = useState(null);
     const [initialZoom] = useState(DEFAULT_CONFIG.zoomOut);
     const [currentZoom, setCurrentZoom] = useState(
@@ -81,12 +82,12 @@ export default function ShoeGrid() {
 
     // Collections - Footwear, Bags & Backpacks, Baskets & Decor, All
     const collectionsData = useMemo(() => {
-        const footwear = shoes.filter((s) => s.brand === "Moroccan Footwear");
-        const bags = shoes.filter((s) => s.brand === "Moroccan Bags");
-        const decor = shoes.filter((s) => s.brand === "Moroccan Home");
-        const all = [...shoes]; // All products
+        const footwear = products.filter((s) => s.brand === "Moroccan Footwear");
+        const bags = products.filter((s) => s.brand === "Moroccan Bags");
+        const decor = products.filter((s) => s.brand === "Moroccan Home");
+        const all = [...products]; // All products
         return [footwear, bags, decor, all];
-    }, []);
+    }, [products]);
     // --- Grid Stack State ---
     // Instead of one list of items, we keep a stack of "Rendered Layers".
     // This allows us to have one layer exiting and one layer entering simultaneously.
@@ -94,13 +95,49 @@ export default function ShoeGrid() {
     const [gridLayers, setGridLayers] = useState(() => [
         {
             id: "init",
-            items: shoes.filter((s) => s.brand === "Moroccan Footwear"),
+            items: initialShoes.filter((s) => s.brand === "Moroccan Footwear"),
             mode: "enter", // 'enter' | 'exit'
             startTime: 0,
         },
     ]);
     const [activeCollectionIdx, setActiveCollectionIdx] =
         useState(0);
+
+    // Refresh products from live API so bulk CSV uploads appear without rebuilding
+    useEffect(() => {
+        let cancelled = false;
+        fetch("/api/products")
+            .then((res) => (res.ok ? res.json() : null))
+            .then((liveProducts) => {
+                if (cancelled || !Array.isArray(liveProducts) || liveProducts.length === 0) return;
+                const prevSig = JSON.stringify(initialShoes.map((p) => [p.title, p.sku, p.price, p.image_url, p.brand, p.description, p.gallery?.length || 0]));
+                const nextSig = JSON.stringify(liveProducts.map((p) => [p.title, p.sku, p.price, p.image_url, p.brand, p.description, p.gallery?.length || 0]));
+                if (prevSig === nextSig) return;
+                liveProducts.forEach((p) => {
+                    if (p.image_url) useTexture.preload(p.image_url);
+                });
+                setProducts(liveProducts);
+                setGridLayers((prev) => {
+                    const last = prev[prev.length - 1];
+                    if (!last) return prev;
+                    const footwear = liveProducts.filter((s) => s.brand === "Moroccan Footwear");
+                    const bags = liveProducts.filter((s) => s.brand === "Moroccan Bags");
+                    const decor = liveProducts.filter((s) => s.brand === "Moroccan Home");
+                    const byIdx = [footwear, bags, decor, liveProducts];
+                    const nextItems = byIdx[0].length > 0 || activeCollectionIdx !== 0
+                        ? byIdx[activeCollectionIdx] || liveProducts
+                        : liveProducts;
+                    return prev.map((layer, idx) =>
+                        idx === prev.length - 1 ? { ...layer, items: nextItems } : layer
+                    );
+                });
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     // Track active product data (must be after gridLayers declaration)
     useEffect(() => {
         const interval = setInterval(() => {

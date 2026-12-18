@@ -10,10 +10,10 @@ export default function HomePage() {
   return (
     <>
       <Head>
-        <title>Moroccan Crafts Finder</title>
-        <meta name="description" content="Explore our collection of handmade Moroccan leather sandals, palm leaf bags, and traditional home decor" />
+        <title>handmadebestseller</title>
+        <meta name="description" content="Explore handmadebestseller's collection of handmade Moroccan leather sandals, palm leaf bags, and traditional home decor" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="icon" href="/favicon.ico" />
+        <link rel="icon" href="/logo.jpg" />
       </Head>
       <ShoeGrid />
     </>

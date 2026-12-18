@@ -9,10 +9,11 @@ function getContent() {
     // Return default if file not found
     return {
       header: {
-        brandName: "MOROCCAN",
-        brandSuffix: "CRAFTS",
+        brandName: "Handmade",
+        brandSuffix: "BestSeller",
         tagline: "Est. 2026",
         quoteText: "HANDMADE",
+        logoUrl: "/logo.jpg",
       },
       buttons: {
         buyNow: "Buy Now",
@@ -27,7 +28,7 @@ function getContent() {
         { name: "All Products", brand: "all" },
       ],
       footer: {
-        copyright: "© 2026 Moroccan Crafts. All rights reserved.",
+        copyright: "© 2026 handmadebestseller. All rights reserved.",
         links: [
           { label: "About", url: "#" },
           { label: "Shipping", url: "#" },

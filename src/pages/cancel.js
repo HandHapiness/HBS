@@ -5,7 +5,7 @@ export default function CancelPage() {
   return (
     <>
       <Head>
-        <title>Order Cancelled - Moroccan Crafts</title>
+        <title>Order Cancelled - handmadebestseller</title>
       </Head>
       <div style={{
         minHeight: "100vh",

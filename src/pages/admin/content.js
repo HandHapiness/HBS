@@ -5,7 +5,7 @@ import AdminLayout from "@/components/admin/AdminLayout";
 export default function AdminContent() {
   const [loading, setLoading] = useState(true);
   const [content, setContent] = useState({
-    header: { brandName: "", brandSuffix: "", tagline: "", quoteText: "" },
+    header: { brandName: "", brandSuffix: "", tagline: "", quoteText: "", logoUrl: "/logo.jpg" },
     buttons: { buyNow: "", wholesale: "", description: "", gallery: "", contact: "" },
     footer: { copyright: "", links: [] },
     stripe: { enabled: false, currency: "usd" }
@@ -96,7 +96,7 @@ export default function AdminContent() {
   return (
     <AdminLayout>
       <Head>
-        <title>Website Editor - Moroccan Crafts</title>
+        <title>Website Editor - handmadebestseller</title>
       </Head>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
@@ -162,6 +162,10 @@ export default function AdminContent() {
               <div style={inputGroupStyle}>
                 <label style={labelStyle}>Quote text</label>
                 <input type="text" value={content.header.quoteText} onChange={e => handleHeaderChange("quoteText", e.target.value)} style={inputStyle} />
+              </div>
+              <div style={{ ...inputGroupStyle, gridColumn: "1 / -1" }}>
+                <label style={labelStyle}>Logo URL</label>
+                <input type="text" value={content.header.logoUrl || "/logo.jpg"} onChange={e => handleHeaderChange("logoUrl", e.target.value)} style={inputStyle} />
               </div>
             </div>
           </div>

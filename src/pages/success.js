@@ -17,7 +17,7 @@ export default function SuccessPage() {
   return (
     <>
       <Head>
-        <title>Order Complete - Moroccan Crafts</title>
+        <title>Order Complete - handmadebestseller</title>
       </Head>
       <div style={{
         minHeight: "100vh",

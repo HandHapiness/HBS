@@ -21,7 +21,7 @@ export default async function handler(req, res) {
   }
 
   // Format message for Telegram
-  const formattedText = `*📩 New Message from Moroccan Crafts Finder*
+  const formattedText = `*📩 New Message from handmadebestseller*
   
 👤 *Name:* ${name.replace(/[_*`[\]()]/g, "")}
 ✉️ *Email:* ${email.replace(/[_*`[\]()]/g, "")}

@@ -99,7 +99,7 @@ export function GridCanvas({
                 if (i > mountedCount) return null;
                 return (
                     <ShoeTile
-                        key={item.product_url || item.index}
+                        key={`${item.sku || item.product_url || item.title || "item"}-${item.index}`}
                         data={item}
                         index={item.index}
                         basePos={item.basePos}

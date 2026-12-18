@@ -1,9 +1,10 @@
 {
   "header": {
-    "brandName": "Hand",
-    "brandSuffix": "Hapiness",
+    "brandName": "Handmade",
+    "brandSuffix": "BestSeller",
     "tagline": "Est. 2026",
-    "quoteText": ""
+    "quoteText": "HANDMADE",
+    "logoUrl": "/logo.jpg"
   },
   "buttons": {
     "buyNow": "Buy Now",
@@ -31,7 +32,7 @@
     }
   ],
   "footer": {
-    "copyright": "© 2026 Moroccan Crafts. All rights reserved.",
+    "copyright": "© 2026 handmadebestseller. All rights reserved.",
     "links": [
       {
         "label": "About",

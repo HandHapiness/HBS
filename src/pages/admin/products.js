@@ -13,6 +13,7 @@ export default function AdminProducts() {
   
   // Form fields
   const [title, setTitle] = useState("");
+  const [sku, setSku] = useState("");
   const [price, setPrice] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [productUrl, setProductUrl] = useState("");
@@ -21,6 +22,16 @@ export default function AdminProducts() {
   const [primaryColorHex, setPrimaryColorHex] = useState("#888888");
   const [description, setDescription] = useState("");
   const [gallery, setGallery] = useState([]);
+
+  // Bulk CSV/XLSX upload states
+  const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
+  const [bulkFile, setBulkFile] = useState(null);
+  const [bulkMode, setBulkMode] = useState("upsert");
+  const [bulkPreview, setBulkPreview] = useState(null);
+  const [bulkLoading, setBulkLoading] = useState(false);
+  const [bulkImporting, setBulkImporting] = useState(false);
+  const [bulkError, setBulkError] = useState("");
+  const [bulkSuccess, setBulkSuccess] = useState("");
   
   // Upload states
   const [uploadingMain, setUploadingMain] = useState(false);
@@ -53,6 +64,7 @@ export default function AdminProducts() {
   const openAddModal = () => {
     setEditIndex(null);
     setTitle("");
+    setSku("");
     setPrice("");
     setImageUrl("");
     setProductUrl("");
@@ -68,11 +80,12 @@ export default function AdminProducts() {
 
   const openEditModal = (index, product) => {
     setEditIndex(index);
-    setTitle(product.title);
-    setPrice(product.price);
-    setImageUrl(product.image_url);
+    setTitle(product.title || "");
+    setSku(product.sku || "");
+    setPrice(product.price || "");
+    setImageUrl(product.image_url || "");
     setProductUrl(product.product_url || "");
-    setBrand(product.brand);
+    setBrand(product.brand || "Moroccan Footwear");
     setPrimaryColor(product.primary_color || "other");
     setPrimaryColorHex(product.primary_color_hex || "#888888");
     setDescription(product.description || "");
@@ -80,6 +93,113 @@ export default function AdminProducts() {
     setFormError("");
     setFormSuccess("");
     setIsModalOpen(true);
+  };
+
+  const openBulkModal = () => {
+    setBulkFile(null);
+    setBulkMode("upsert");
+    setBulkPreview(null);
+    setBulkError("");
+    setBulkSuccess("");
+    setIsBulkModalOpen(true);
+  };
+
+  const handleBulkFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    setBulkError("");
+    setBulkSuccess("");
+    setBulkPreview(null);
+    if (!file) {
+      setBulkFile(null);
+      return;
+    }
+    setBulkFile(file);
+    setBulkLoading(true);
+    try {
+      const token = localStorage.getItem("admin_token");
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("dryRun", "true");
+      formData.append("mode", bulkMode);
+
+      const res = await fetch("/api/admin/products/bulk", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to parse file");
+      setBulkPreview(data);
+    } catch (err) {
+      setBulkError(err.message);
+    } finally {
+      setBulkLoading(false);
+    }
+  };
+
+  const handleBulkImport = async () => {
+    if (!bulkFile) return;
+    setBulkError("");
+    setBulkSuccess("");
+    setBulkImporting(true);
+    try {
+      const token = localStorage.getItem("admin_token");
+      const formData = new FormData();
+      formData.append("file", bulkFile);
+      formData.append("mode", bulkMode);
+
+      const res = await fetch("/api/admin/products/bulk", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Bulk import failed");
+      setBulkSuccess(
+        `Imported ${data.totalParsed} products (${data.added} added, ${data.updated} updated). Catalog now has ${data.totalProducts} products.`
+      );
+      fetchProducts();
+    } catch (err) {
+      setBulkError(err.message);
+    } finally {
+      setBulkImporting(false);
+    }
+  };
+
+  const downloadCsvTemplate = () => {
+    const headers = [
+      "title",
+      "sku",
+      "price",
+      "description",
+      "main_image",
+      "gallery_images",
+      "category",
+      "product_url",
+      "primary_color",
+      "primary_color_hex",
+    ];
+    const sampleRow = [
+      "Handmade Leather Sandal - Tan",
+      "HBS-001",
+      "$79",
+      "100% handmade Moroccan leather sandal crafted by skilled artisans.",
+      "https://example.com/images/main.jpg",
+      "https://example.com/images/g1.jpg|https://example.com/images/g2.jpg",
+      "Moroccan Footwear",
+      "https://example.com/product/hbs-001",
+      "brown",
+      "#8b5a2b",
+    ];
+    const csvCell = (val) => `"${String(val).replace(/"/g, '""')}"`;
+    const csv = [headers.join(","), sampleRow.map(csvCell).join(",")].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "handmadebestseller-products-template.csv";
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleImageUpload = async (e, isGallery = false) => {
@@ -134,6 +254,7 @@ export default function AdminProducts() {
     const body = {
       product: {
         title,
+        sku,
         price,
         image_url: imageUrl,
         product_url: productUrl,
@@ -190,52 +311,73 @@ export default function AdminProducts() {
     }
   };
 
-  const filteredProducts = products.filter(p => 
-    p.title.toLowerCase().includes(search.toLowerCase()) || 
-    p.brand.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredProducts = products
+    .map((product, originalIndex) => ({ product, originalIndex }))
+    .filter(({ product: p }) => {
+      const q = search.toLowerCase();
+      return (
+        (p.title || "").toLowerCase().includes(q) ||
+        (p.brand || "").toLowerCase().includes(q) ||
+        (p.sku || "").toLowerCase().includes(q)
+      );
+    });
 
   return (
     <AdminLayout>
       <Head>
-        <title>Manage Products - Moroccan Crafts</title>
+        <title>Manage Products - handmadebestseller</title>
       </Head>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
         {/* Header section */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
           <div>
             <h1 style={{ fontSize: "28px", fontWeight: "700", color: "#fff", margin: "0 0 6px" }}>
               Products Manager
             </h1>
             <p style={{ fontSize: "14px", color: "#aaa", margin: 0 }}>
-              Add, update, or remove products displayed in the 3D showcase.
+              Add, update, bulk upload CSV/XLSX, or remove products displayed in the 3D showcase.
             </p>
           </div>
 
-          <button onClick={openAddModal} style={{
-            background: "#a855f7",
-            color: "#fff",
-            border: "none",
-            borderRadius: "10px",
-            padding: "10px 20px",
-            fontSize: "13.5px",
-            fontWeight: "600",
-            cursor: "pointer",
-            transition: "opacity 0.2s"
-          }}
-          onMouseEnter={e => e.currentTarget.style.opacity = 0.9}
-          onMouseLeave={e => e.currentTarget.style.opacity = 1}
-          >
-            + Add New Product
-          </button>
+          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+            <button onClick={openBulkModal} style={{
+              background: "rgba(255,255,255,0.06)",
+              color: "#fff",
+              border: "1px solid rgba(255,255,255,0.14)",
+              borderRadius: "10px",
+              padding: "10px 18px",
+              fontSize: "13.5px",
+              fontWeight: "600",
+              cursor: "pointer",
+              transition: "background 0.2s"
+            }}>
+              ⇪ Bulk Upload CSV
+            </button>
+            <button onClick={openAddModal} style={{
+              background: "#a855f7",
+              color: "#fff",
+              border: "none",
+              borderRadius: "10px",
+              padding: "10px 20px",
+              fontSize: "13.5px",
+              fontWeight: "600",
+              cursor: "pointer",
+              transition: "opacity 0.2s"
+            }}
+            onMouseEnter={e => e.currentTarget.style.opacity = 0.9}
+            onMouseLeave={e => e.currentTarget.style.opacity = 1}
+            >
+              + Add New Product
+            </button>
+          </div>
         </div>
 
         {/* Search */}
         <div>
           <input
             type="text"
-            placeholder="Search products by title or brand..."
+            placeholder="Search products by title, SKU, or brand..."
             value={search}
             onChange={e => setSearch(e.target.value)}
             style={{
@@ -267,14 +409,16 @@ export default function AdminProducts() {
                 <tr style={{ background: "rgba(255,255,255,0.03)", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
                   <th style={{ padding: "16px 20px", color: "#aaa", fontWeight: "500", width: "80px" }}>Image</th>
                   <th style={{ padding: "16px 20px", color: "#aaa", fontWeight: "500" }}>Title</th>
-                  <th style={{ padding: "16px 20px", color: "#aaa", fontWeight: "500", width: "180px" }}>Category</th>
+                  <th style={{ padding: "16px 20px", color: "#aaa", fontWeight: "500", width: "140px" }}>SKU</th>
+                  <th style={{ padding: "16px 20px", color: "#aaa", fontWeight: "500", width: "160px" }}>Category</th>
+                  <th style={{ padding: "16px 20px", color: "#aaa", fontWeight: "500", width: "90px" }}>Gallery</th>
                   <th style={{ padding: "16px 20px", color: "#aaa", fontWeight: "500", width: "100px" }}>Price</th>
                   <th style={{ padding: "16px 20px", color: "#aaa", fontWeight: "500", width: "160px", textAlign: "right" }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredProducts.map((p, idx) => (
-                  <tr key={idx} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                {filteredProducts.map(({ product: p, originalIndex }) => (
+                  <tr key={originalIndex} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
                     <td style={{ padding: "12px 20px" }}>
                       <div style={{
                         width: "48px",
@@ -290,17 +434,28 @@ export default function AdminProducts() {
                       </div>
                     </td>
                     <td style={{ padding: "12px 20px", fontWeight: "500", color: "#fff" }}>
-                      {p.title}
+                      <div>{p.title}</div>
+                      {p.description && (
+                        <div style={{ fontSize: "11.5px", color: "#777", marginTop: "2px", maxWidth: "360px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {p.description}
+                        </div>
+                      )}
+                    </td>
+                    <td style={{ padding: "12px 20px", color: "#ccc", fontFamily: "monospace", fontSize: "12.5px" }}>
+                      {p.sku || "—"}
                     </td>
                     <td style={{ padding: "12px 20px", color: "#aaa" }}>
-                      {p.brand.replace("Moroccan ", "")}
+                      {(p.brand || "").replace("Moroccan ", "")}
+                    </td>
+                    <td style={{ padding: "12px 20px", color: "#aaa", fontSize: "12.5px" }}>
+                      {p.gallery?.length || 0} photos
                     </td>
                     <td style={{ padding: "12px 20px", fontWeight: "600", color: "#4ade80" }}>
                       {p.price}
                     </td>
                     <td style={{ padding: "12px 20px", textAlign: "right" }}>
                       <div style={{ display: "inline-flex", gap: "8px" }}>
-                        <button onClick={() => openEditModal(idx, p)} style={{
+                        <button onClick={() => openEditModal(originalIndex, p)} style={{
                           background: "rgba(255,255,255,0.05)",
                           border: "none",
                           color: "#fff",
@@ -311,7 +466,7 @@ export default function AdminProducts() {
                         }}>
                           Edit
                         </button>
-                        <button onClick={() => handleDelete(idx)} style={{
+                        <button onClick={() => handleDelete(originalIndex)} style={{
                           background: "rgba(239,68,68,0.1)",
                           border: "none",
                           color: "#f87171",
@@ -331,6 +486,191 @@ export default function AdminProducts() {
           </div>
         )}
       </div>
+
+      {/* Bulk CSV / XLSX Upload Modal */}
+      {isBulkModalOpen && (
+        <div style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: "rgba(0,0,0,0.82)",
+          zIndex: 1000,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "20px"
+        }}>
+          <div style={{
+            background: "#121212",
+            border: "1px solid rgba(255,255,255,0.1)",
+            borderRadius: "20px",
+            width: "100%",
+            maxWidth: "820px",
+            maxHeight: "90vh",
+            overflowY: "auto",
+            padding: "32px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "20px"
+          }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div>
+                <h2 style={{ fontSize: "20px", fontWeight: "700", color: "#fff", margin: "0 0 4px" }}>
+                  Bulk Upload Products (CSV / XLSX)
+                </h2>
+                <p style={{ fontSize: "13px", color: "#999", margin: 0 }}>
+                  Upload a CSV or Excel file with title, SKU, price, description, main image, gallery images, and any extra columns — all details are saved.
+                </p>
+              </div>
+              <button onClick={() => setIsBulkModalOpen(false)} style={{
+                background: "transparent",
+                border: "none",
+                color: "#888",
+                fontSize: "24px",
+                cursor: "pointer"
+              }}>&times;</button>
+            </div>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+                <input
+                  type="file"
+                  accept=".csv,.xlsx,.xls"
+                  id="bulk-csv-input"
+                  onChange={handleBulkFileChange}
+                  style={{ display: "none" }}
+                />
+                <label htmlFor="bulk-csv-input" style={{
+                  background: "#a855f7",
+                  color: "#fff",
+                  padding: "10px 18px",
+                  borderRadius: "10px",
+                  cursor: "pointer",
+                  fontSize: "13px",
+                  fontWeight: "600"
+                }}>
+                  {bulkLoading ? "Reading file..." : "Choose CSV / XLSX File"}
+                </label>
+                {bulkFile && (
+                  <span style={{ fontSize: "12.5px", color: "#ccc" }}>{bulkFile.name}</span>
+                )}
+              </div>
+
+              <button type="button" onClick={downloadCsvTemplate} style={{
+                background: "rgba(255,255,255,0.05)",
+                border: "1px solid rgba(255,255,255,0.12)",
+                color: "#ddd",
+                borderRadius: "10px",
+                padding: "9px 14px",
+                fontSize: "12.5px",
+                cursor: "pointer"
+              }}>
+                Download CSV Template
+              </button>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "6px", maxWidth: "360px" }}>
+              <label style={{ fontSize: "12px", color: "#aaa" }}>Import Mode</label>
+              <select value={bulkMode} onChange={e => setBulkMode(e.target.value)} style={inputStyle}>
+                <option value="upsert">Update matching SKU/title & add new (recommended)</option>
+                <option value="append">Append all rows as new products</option>
+                <option value="replace">Replace entire catalog with this file</option>
+              </select>
+            </div>
+
+            {bulkError && (
+              <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", color: "#f87171", padding: "12px 14px", borderRadius: "10px", fontSize: "13px" }}>
+                {bulkError}
+              </div>
+            )}
+
+            {bulkSuccess && (
+              <div style={{ background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)", color: "#4ade80", padding: "12px 14px", borderRadius: "10px", fontSize: "13px" }}>
+                {bulkSuccess}
+              </div>
+            )}
+
+            {bulkPreview && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", fontSize: "12.5px", color: "#ccc" }}>
+                  <span><strong>{bulkPreview.totalParsed}</strong> products detected</span>
+                  <span>Sheet: <strong>{bulkPreview.sheetName}</strong></span>
+                  <span>Mapped: <strong>{bulkPreview.mappedFields?.join(", ")}</strong></span>
+                  {bulkPreview.skipped > 0 && <span>Skipped rows: <strong>{bulkPreview.skipped}</strong></span>}
+                </div>
+
+                <div style={{
+                  border: "1px solid rgba(255,255,255,0.08)",
+                  borderRadius: "12px",
+                  overflowX: "auto"
+                }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12.5px", textAlign: "left" }}>
+                    <thead>
+                      <tr style={{ background: "rgba(255,255,255,0.04)", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+                        <th style={{ padding: "10px 12px", color: "#aaa" }}>Main</th>
+                        <th style={{ padding: "10px 12px", color: "#aaa" }}>Title</th>
+                        <th style={{ padding: "10px 12px", color: "#aaa" }}>SKU</th>
+                        <th style={{ padding: "10px 12px", color: "#aaa" }}>Price</th>
+                        <th style={{ padding: "10px 12px", color: "#aaa" }}>Gallery</th>
+                        <th style={{ padding: "10px 12px", color: "#aaa" }}>Description</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {bulkPreview.preview.map((item, idx) => (
+                        <tr key={idx} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                          <td style={{ padding: "8px 12px" }}>
+                            {item.image_url ? (
+                              <img src={item.image_url} alt="" style={{ width: "36px", height: "36px", objectFit: "cover", borderRadius: "6px", background: "#fff" }} />
+                            ) : "—"}
+                          </td>
+                          <td style={{ padding: "8px 12px", color: "#fff", maxWidth: "180px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.title}</td>
+                          <td style={{ padding: "8px 12px", color: "#ccc", fontFamily: "monospace" }}>{item.sku || "—"}</td>
+                          <td style={{ padding: "8px 12px", color: "#4ade80", fontWeight: "600" }}>{item.price || "—"}</td>
+                          <td style={{ padding: "8px 12px", color: "#aaa" }}>{item.gallery?.length || 0}</td>
+                          <td style={{ padding: "8px 12px", color: "#999", maxWidth: "220px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.description || "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", marginTop: "4px" }}>
+              <button type="button" onClick={() => setIsBulkModalOpen(false)} style={{
+                background: "transparent",
+                border: "1px solid rgba(255,255,255,0.1)",
+                color: "#aaa",
+                borderRadius: "10px",
+                padding: "10px 20px",
+                cursor: "pointer",
+                fontSize: "13.5px"
+              }}>
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={handleBulkImport}
+                disabled={!bulkFile || bulkImporting || bulkLoading}
+                style={{
+                  background: !bulkFile || bulkImporting ? "rgba(168,85,247,0.4)" : "#a855f7",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: "10px",
+                  padding: "10px 24px",
+                  cursor: !bulkFile || bulkImporting ? "not-allowed" : "pointer",
+                  fontSize: "13.5px",
+                  fontWeight: "600"
+                }}
+              >
+                {bulkImporting ? "Importing..." : `Import Products (${bulkMode})`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* CRUD Dialog Modal */}
       {isModalOpen && (
@@ -379,10 +719,14 @@ export default function AdminProducts() {
 
             <form onSubmit={handleFormSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
               {/* Row 1 */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 140px 120px", gap: "16px" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                   <label style={{ fontSize: "12px", color: "#aaa" }}>Product Title *</label>
                   <input type="text" value={title} onChange={e => setTitle(e.target.value)} required style={inputStyle} />
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                  <label style={{ fontSize: "12px", color: "#aaa" }}>SKU</label>
+                  <input type="text" value={sku} onChange={e => setSku(e.target.value)} placeholder="HBS-001" style={inputStyle} />
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                   <label style={{ fontSize: "12px", color: "#aaa" }}>Price (e.g. $86) *</label>

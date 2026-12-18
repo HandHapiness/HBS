@@ -17,10 +17,11 @@ export default function Header({
   const [showCollections, setShowCollections] = useState(false);
   const [hoveredCollection, setHoveredCollection] = useState(null);
   const [headerData, setHeaderData] = useState({
-    brandName: "MOROCCAN",
-    brandSuffix: "CRAFTS",
+    brandName: "HANDMADE",
+    brandSuffix: "BESTSELLER",
     tagline: "Est. 2026",
-    quoteText: "HANDMADE"
+    quoteText: "HANDMADE",
+    logoUrl: "/logo.jpg",
   });
   const dropdownRef = useRef(null);
   const timeoutRef = useRef(null);
@@ -100,6 +101,31 @@ export default function Header({
           pointerEvents: "auto",
         }}
       >
+        {/* Logo emblem */}
+        <div
+          style={{
+            width: "40px",
+            height: "40px",
+            borderRadius: "50%",
+            overflow: "hidden",
+            flexShrink: 0,
+            boxShadow: "0 4px 14px rgba(0, 0, 0, 0.18)",
+            border: "1px solid rgba(0, 0, 0, 0.08)",
+            background: "#3b2314",
+          }}
+        >
+          <img
+            src={headerData.logoUrl || "/logo.jpg"}
+            alt={`${headerData.brandName || "handmade"}${headerData.brandSuffix || "bestseller"} logo`}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              display: "block",
+              transform: "scale(1.14)",
+            }}
+          />
+        </div>
         {/* Text logo */}
         <div
           style={{
@@ -112,7 +138,7 @@ export default function Header({
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "6px",
+              gap: "2px",
             }}
           >
             <span

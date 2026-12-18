@@ -13,6 +13,14 @@ function saveProducts(products) {
   fs.writeFileSync(PRODUCTS_FILE, JSON.stringify(products, null, 2), "utf8");
 }
 
+function normalizePrice(value) {
+  const str = String(value ?? "").trim();
+  if (!str) return "";
+  return str.startsWith("$") || str.startsWith("€") || str.startsWith("£")
+    ? str
+    : `$${str}`;
+}
+
 export default async function handler(req, res) {
   const decoded = authenticateRequest(req);
   if (!decoded) {
@@ -28,22 +36,28 @@ export default async function handler(req, res) {
 
     case "POST":
       try {
-        const product = req.body;
+        const product = req.body?.product || req.body || {};
         if (!product.title || !product.price || !product.image_url) {
           return res.status(400).json({ error: "Title, price, and image_url are required" });
         }
 
         // Clean values
         const newProduct = {
-          title: product.title.trim(),
-          price: product.price.trim().startsWith("$") ? product.price.trim() : `$${product.price.trim()}`,
-          image_url: product.image_url.trim(),
-          product_url: product.product_url ? product.product_url.trim() : "https://www.faire.com",
+          title: String(product.title).trim(),
+          sku: product.sku ? String(product.sku).trim() : "",
+          price: normalizePrice(product.price),
+          image_url: String(product.image_url).trim(),
+          product_url: product.product_url ? String(product.product_url).trim() : "",
           brand: product.brand || "Moroccan Footwear",
           primary_color: product.primary_color || "other",
           primary_color_hex: product.primary_color_hex || "#888888",
-          description: product.description ? product.description.trim() : "",
-          gallery: Array.isArray(product.gallery) ? product.gallery : [],
+          description: product.description ? String(product.description).trim() : "",
+          gallery: Array.isArray(product.gallery)
+            ? product.gallery.map((u) => String(u).trim()).filter(Boolean)
+            : [],
+          ...(product.details && typeof product.details === "object"
+            ? { details: product.details }
+            : {}),
         };
 
         // Add to products array
@@ -68,15 +82,18 @@ export default async function handler(req, res) {
 
         const updatedProduct = {
           ...products[index],
-          title: product.title.trim(),
-          price: product.price.trim().startsWith("$") ? product.price.trim() : `$${product.price.trim()}`,
-          image_url: product.image_url.trim(),
-          product_url: product.product_url ? product.product_url.trim() : products[index].product_url,
+          title: String(product.title).trim(),
+          sku: product.sku !== undefined ? String(product.sku).trim() : (products[index].sku || ""),
+          price: normalizePrice(product.price),
+          image_url: String(product.image_url).trim(),
+          product_url: product.product_url !== undefined ? String(product.product_url).trim() : (products[index].product_url || ""),
           brand: product.brand || products[index].brand,
           primary_color: product.primary_color || products[index].primary_color,
           primary_color_hex: product.primary_color_hex || products[index].primary_color_hex,
-          description: product.description ? product.description.trim() : "",
-          gallery: Array.isArray(product.gallery) ? product.gallery : [],
+          description: product.description !== undefined ? String(product.description).trim() : (products[index].description || ""),
+          gallery: Array.isArray(product.gallery)
+            ? product.gallery.map((u) => String(u).trim()).filter(Boolean)
+            : [],
         };
 
         products[index] = updatedProduct;

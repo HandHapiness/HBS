@@ -49,7 +49,7 @@ export default function AdminLoginPage() {
   return (
     <>
       <Head>
-        <title>Admin Login - Moroccan Crafts</title>
+        <title>Admin Login - handmadebestseller</title>
       </Head>
       <div style={{
         minHeight: "100vh",
@@ -72,20 +72,38 @@ export default function AdminLoginPage() {
           padding: "40px"
         }}>
           {/* Logo Title */}
-          <div style={{ textAlign: "center", marginBottom: "32px" }}>
-            <span style={{
-              fontSize: "14px",
-              fontWeight: "700",
-              letterSpacing: "0.15em",
-              color: "#fff",
-              display: "block",
-              marginBottom: "4px"
+          <div style={{ textAlign: "center", marginBottom: "32px", display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>
+            <div style={{
+              width: "72px",
+              height: "72px",
+              borderRadius: "50%",
+              overflow: "hidden",
+              border: "2px solid rgba(255,255,255,0.12)",
+              boxShadow: "0 8px 24px rgba(0,0,0,0.45)",
+              background: "#3b2314"
             }}>
-              MOROCCAN CRAFTS
-            </span>
-            <span style={{ fontSize: "11px", color: "#a855f7", fontWeight: "600", textTransform: "uppercase" }}>
-              Admin Portal
-            </span>
+              <img
+                src="/logo.jpg"
+                alt="handmadebestseller logo"
+                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", transform: "scale(1.14)" }}
+              />
+            </div>
+            <div>
+              <span style={{
+                fontSize: "14px",
+                fontWeight: "700",
+                letterSpacing: "0.12em",
+                color: "#fff",
+                display: "block",
+                marginBottom: "4px",
+                textTransform: "uppercase"
+              }}>
+                handmadebestseller
+              </span>
+              <span style={{ fontSize: "11px", color: "#a855f7", fontWeight: "600", textTransform: "uppercase" }}>
+                Admin Portal
+              </span>
+            </div>
           </div>
 
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
