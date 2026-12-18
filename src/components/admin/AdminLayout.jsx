@@ -58,7 +58,9 @@ export default function AdminLayout({ children }) {
   const navItems = [
     { label: "Dashboard Overview", path: "/admin", icon: "📊" },
     { label: "Products Manager", path: "/admin/products", icon: "👜" },
+    { label: "Bulk Upload CSV", path: "/admin/products?bulk=1", icon: "⇪" },
     { label: "CMS Website Editor", path: "/admin/content", icon: "⚙️" },
+    { label: "View Storefront", path: "/", icon: "↗", external: true },
   ];
 
   return (
@@ -137,9 +139,19 @@ export default function AdminLayout({ children }) {
         {/* Nav links */}
         <nav style={{ flex: 1, padding: "20px 12px", display: "flex", flexDirection: "column", gap: "4px" }}>
           {navItems.map((item) => {
-            const isActive = router.pathname === item.path;
+            const isActive =
+              item.path === "/admin/products?bulk=1"
+                ? router.pathname === "/admin/products" && router.query.bulk === "1"
+                : item.path === "/admin/products"
+                ? router.pathname === "/admin/products" && router.query.bulk !== "1"
+                : router.pathname === item.path;
             return (
-              <Link href={item.path} key={item.path} style={{
+              <Link
+                href={item.path}
+                key={item.path}
+                target={item.external ? "_blank" : undefined}
+                rel={item.external ? "noreferrer" : undefined}
+                style={{
                 display: "flex",
                 alignItems: "center",
                 gap: "12px",

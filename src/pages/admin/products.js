@@ -1,8 +1,10 @@
 import Head from "next/head";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/router";
 import AdminLayout from "@/components/admin/AdminLayout";
 
 export default function AdminProducts() {
+  const router = useRouter();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -22,6 +24,8 @@ export default function AdminProducts() {
   const [primaryColorHex, setPrimaryColorHex] = useState("#888888");
   const [description, setDescription] = useState("");
   const [gallery, setGallery] = useState([]);
+  const [galleryUrlInput, setGalleryUrlInput] = useState("");
+  const [detailsEntries, setDetailsEntries] = useState([]);
 
   // Bulk CSV/XLSX upload states
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
@@ -61,6 +65,12 @@ export default function AdminProducts() {
     fetchProducts();
   }, []);
 
+  useEffect(() => {
+    if (router.isReady && router.query.bulk === "1") {
+      setIsBulkModalOpen(true);
+    }
+  }, [router.isReady, router.query.bulk]);
+
   const openAddModal = () => {
     setEditIndex(null);
     setTitle("");
@@ -73,6 +83,8 @@ export default function AdminProducts() {
     setPrimaryColorHex("#888888");
     setDescription("");
     setGallery([]);
+    setGalleryUrlInput("");
+    setDetailsEntries([]);
     setFormError("");
     setFormSuccess("");
     setIsModalOpen(true);
@@ -89,7 +101,13 @@ export default function AdminProducts() {
     setPrimaryColor(product.primary_color || "other");
     setPrimaryColorHex(product.primary_color_hex || "#888888");
     setDescription(product.description || "");
-    setGallery(product.gallery || []);
+    setGallery(Array.isArray(product.gallery) ? product.gallery : []);
+    setGalleryUrlInput("");
+    setDetailsEntries(
+      product.details && typeof product.details === "object"
+        ? Object.entries(product.details).map(([key, value]) => ({ key, value: String(value ?? "") }))
+        : []
+    );
     setFormError("");
     setFormSuccess("");
     setIsModalOpen(true);
@@ -203,37 +221,69 @@ export default function AdminProducts() {
   };
 
   const handleImageUpload = async (e, isGallery = false) => {
-    const file = e.target.files[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
 
     const token = localStorage.getItem("admin_token");
-    const formData = new FormData();
-    formData.append("image", file);
-
     if (isGallery) setUploadingGallery(true);
     else setUploadingMain(true);
 
     try {
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Upload failed");
+      const uploadedUrls = [];
+      for (const file of files) {
+        const formData = new FormData();
+        formData.append("image", file);
+        const res = await fetch("/api/admin/upload", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Upload failed");
+        uploadedUrls.push(data.url);
+      }
 
       if (isGallery) {
-        setGallery(prev => [...prev, data.url]);
-      } else {
-        setImageUrl(data.url);
+        setGallery(prev => [...prev, ...uploadedUrls]);
+      } else if (uploadedUrls[0]) {
+        setImageUrl(uploadedUrls[0]);
       }
     } catch (err) {
       alert("Upload failed: " + err.message);
     } finally {
       setUploadingGallery(false);
       setUploadingMain(false);
+      e.target.value = "";
     }
+  };
+
+  const addGalleryUrl = () => {
+    const trimmed = galleryUrlInput.trim();
+    if (!trimmed) return;
+    setGallery(prev => [...prev, trimmed]);
+    setGalleryUrlInput("");
+  };
+
+  const moveGalleryItem = (idx, dir) => {
+    setGallery(prev => {
+      const target = idx + dir;
+      if (target < 0 || target >= prev.length) return prev;
+      const copy = [...prev];
+      const [item] = copy.splice(idx, 1);
+      copy.splice(target, 0, item);
+      return copy;
+    });
+  };
+
+  const setGalleryAsMain = (idx) => {
+    setGallery(prev => {
+      const chosen = prev[idx];
+      if (!chosen) return prev;
+      const rest = prev.filter((_, i) => i !== idx);
+      if (imageUrl) rest.unshift(imageUrl);
+      setImageUrl(chosen);
+      return rest;
+    });
   };
 
   const removeFromGallery = (urlIdx) => {
@@ -251,6 +301,11 @@ export default function AdminProducts() {
     }
 
     const token = localStorage.getItem("admin_token");
+    const detailsObj = {};
+    for (const entry of detailsEntries) {
+      const k = entry.key.trim();
+      if (k) detailsObj[k] = entry.value.trim();
+    }
     const body = {
       product: {
         title,
@@ -262,7 +317,8 @@ export default function AdminProducts() {
         primary_color: primaryColor,
         primary_color_hex: primaryColorHex,
         description,
-        gallery
+        gallery,
+        ...(detailsEntries.length > 0 ? { details: detailsObj } : {})
       }
     };
 
@@ -745,8 +801,15 @@ export default function AdminProducts() {
                   </select>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                  <label style={{ fontSize: "12px", color: "#aaa" }}>External Purchase URL (Optional)</label>
-                  <input type="text" value={productUrl} onChange={e => setProductUrl(e.target.value)} placeholder="https://www.faire.com/..." style={inputStyle} />
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <label style={{ fontSize: "12px", color: "#aaa" }}>Wholesale Link (URL)</label>
+                    {productUrl && (
+                      <a href={productUrl} target="_blank" rel="noreferrer" style={{ fontSize: "11px", color: "#c084fc", textDecoration: "none" }}>
+                        Open ↗
+                      </a>
+                    )}
+                  </div>
+                  <input type="text" value={productUrl} onChange={e => setProductUrl(e.target.value)} placeholder="https://www.faire.com/product/..." style={inputStyle} />
                 </div>
               </div>
 
@@ -771,7 +834,7 @@ export default function AdminProducts() {
                 <textarea rows="4" value={description} onChange={e => setDescription(e.target.value)} style={{ ...inputStyle, resize: "vertical" }} />
               </div>
 
-              {/* Main Image File Upload */}
+              {/* Main Image File Upload & URL */}
               <div style={{
                 background: "rgba(255,255,255,0.02)",
                 border: "1px dashed rgba(255,255,255,0.1)",
@@ -781,24 +844,41 @@ export default function AdminProducts() {
                 flexDirection: "column",
                 gap: "12px"
               }}>
-                <span style={{ fontSize: "12px", fontWeight: "600", color: "#fff" }}>Main Product Photo</span>
-                <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-                  <input type="file" accept="image/*" onChange={e => handleImageUpload(e, false)} style={{ display: "none" }} id="main-photo-upload" />
-                  <label htmlFor="main-photo-upload" style={{
-                    background: "rgba(255,255,255,0.05)",
-                    color: "#fff",
-                    padding: "8px 16px",
-                    borderRadius: "8px",
-                    cursor: "pointer",
-                    fontSize: "12.5px"
-                  }}>
-                    {uploadingMain ? "Uploading main photo..." : "Choose Image File"}
-                  </label>
-                  {imageUrl && <span style={{ fontSize: "11px", color: "#aaa", wordBreak: "break-all" }}>{imageUrl}</span>}
+                <span style={{ fontSize: "12px", fontWeight: "600", color: "#fff" }}>Main Product Photo *</span>
+                <div style={{ display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap" }}>
+                  {imageUrl && (
+                    <img
+                      src={imageUrl}
+                      alt="Main preview"
+                      style={{ width: "64px", height: "64px", borderRadius: "10px", objectFit: "cover", background: "#fff", border: "1px solid rgba(255,255,255,0.15)", flexShrink: 0 }}
+                    />
+                  )}
+                  <div style={{ flex: 1, minWidth: "200px", display: "flex", flexDirection: "column", gap: "8px" }}>
+                    <input
+                      type="text"
+                      value={imageUrl}
+                      onChange={e => setImageUrl(e.target.value)}
+                      placeholder="Paste image URL or upload file below..."
+                      style={inputStyle}
+                    />
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      <input type="file" accept="image/*" onChange={e => handleImageUpload(e, false)} style={{ display: "none" }} id="main-photo-upload" />
+                      <label htmlFor="main-photo-upload" style={{
+                        background: "rgba(255,255,255,0.08)",
+                        color: "#fff",
+                        padding: "7px 14px",
+                        borderRadius: "8px",
+                        cursor: "pointer",
+                        fontSize: "12px"
+                      }}>
+                        {uploadingMain ? "Uploading main photo..." : "Upload Image File"}
+                      </label>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Gallery Images List & Upload */}
+              {/* Gallery Images List, URL Add & Multiple File Upload */}
               <div style={{
                 background: "rgba(255,255,255,0.02)",
                 border: "1px dashed rgba(255,255,255,0.1)",
@@ -808,46 +888,150 @@ export default function AdminProducts() {
                 flexDirection: "column",
                 gap: "12px"
               }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                   <span style={{ fontSize: "12px", fontWeight: "600", color: "#fff" }}>Gallery Images ({gallery.length})</span>
                   <div>
-                    <input type="file" accept="image/*" onChange={e => handleImageUpload(e, true)} style={{ display: "none" }} id="gallery-photo-upload" />
+                    <input type="file" accept="image/*" multiple onChange={e => handleImageUpload(e, true)} style={{ display: "none" }} id="gallery-photo-upload" />
                     <label htmlFor="gallery-photo-upload" style={{
                       background: "#a855f7",
                       color: "#fff",
                       padding: "6px 12px",
                       borderRadius: "6px",
                       cursor: "pointer",
-                      fontSize: "11.5px"
+                      fontSize: "11.5px",
+                      fontWeight: "600"
                     }}>
-                      {uploadingGallery ? "Uploading..." : "+ Add to Gallery"}
+                      {uploadingGallery ? "Uploading..." : "+ Upload Photos"}
                     </label>
                   </div>
                 </div>
 
-                <div style={{ display: "flex", gap: "8px", overflowX: "auto", padding: "4px 0" }}>
-                  {gallery.map((url, idx) => (
-                    <div key={idx} style={{ position: "relative", flexShrink: 0, width: "64px", height: "64px", borderRadius: "8px", overflow: "hidden", border: "1px solid rgba(255,255,255,0.1)" }}>
-                      <img src={url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                      <button type="button" onClick={() => removeFromGallery(idx)} style={{
-                        position: "absolute",
-                        top: "2px",
-                        right: "2px",
-                        background: "rgba(239,68,68,0.85)",
-                        border: "none",
-                        color: "#fff",
-                        width: "18px",
-                        height: "18px",
-                        borderRadius: "50%",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: "12px",
-                        cursor: "pointer"
-                      }}>&times;</button>
-                    </div>
-                  ))}
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <input
+                    type="text"
+                    value={galleryUrlInput}
+                    onChange={e => setGalleryUrlInput(e.target.value)}
+                    onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addGalleryUrl(); } }}
+                    placeholder="Paste gallery image URL and click Add..."
+                    style={inputStyle}
+                  />
+                  <button type="button" onClick={addGalleryUrl} style={{
+                    background: "rgba(255,255,255,0.08)",
+                    border: "1px solid rgba(255,255,255,0.12)",
+                    color: "#fff",
+                    padding: "0 14px",
+                    borderRadius: "10px",
+                    cursor: "pointer",
+                    fontSize: "12.5px",
+                    whiteSpace: "nowrap"
+                  }}>
+                    + Add URL
+                  </button>
                 </div>
+
+                {gallery.length > 0 && (
+                  <div style={{ display: "flex", gap: "10px", overflowX: "auto", padding: "6px 0" }}>
+                    {gallery.map((url, idx) => (
+                      <div key={`${url}-${idx}`} style={{ display: "flex", flexDirection: "column", gap: "4px", flexShrink: 0, width: "76px" }}>
+                        <div style={{ position: "relative", width: "76px", height: "76px", borderRadius: "8px", overflow: "hidden", border: "1px solid rgba(255,255,255,0.12)", background: "#fff" }}>
+                          <img src={url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                          <button type="button" title="Remove" onClick={() => removeFromGallery(idx)} style={{
+                            position: "absolute",
+                            top: "2px",
+                            right: "2px",
+                            background: "rgba(239,68,68,0.9)",
+                            border: "none",
+                            color: "#fff",
+                            width: "18px",
+                            height: "18px",
+                            borderRadius: "50%",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            fontSize: "12px",
+                            cursor: "pointer"
+                          }}>&times;</button>
+                          <button type="button" title="Set as main image" onClick={() => setGalleryAsMain(idx)} style={{
+                            position: "absolute",
+                            bottom: "2px",
+                            left: "2px",
+                            background: "rgba(0,0,0,0.7)",
+                            border: "none",
+                            color: "#fbbf24",
+                            width: "18px",
+                            height: "18px",
+                            borderRadius: "50%",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            fontSize: "10px",
+                            cursor: "pointer"
+                          }}>★</button>
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between", gap: "2px" }}>
+                          <button type="button" disabled={idx === 0} onClick={() => moveGalleryItem(idx, -1)} style={{
+                            flex: 1, background: "rgba(255,255,255,0.06)", border: "none", color: idx === 0 ? "#444" : "#ddd", borderRadius: "4px", fontSize: "11px", cursor: idx === 0 ? "default" : "pointer", padding: "2px 0"
+                          }}>‹</button>
+                          <button type="button" disabled={idx === gallery.length - 1} onClick={() => moveGalleryItem(idx, 1)} style={{
+                            flex: 1, background: "rgba(255,255,255,0.06)", border: "none", color: idx === gallery.length - 1 ? "#444" : "#ddd", borderRadius: "4px", fontSize: "11px", cursor: idx === gallery.length - 1 ? "default" : "pointer", padding: "2px 0"
+                          }}>›</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Extra Imported Details */}
+              <div style={{
+                background: "rgba(255,255,255,0.02)",
+                border: "1px solid rgba(255,255,255,0.08)",
+                borderRadius: "12px",
+                padding: "16px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "10px"
+              }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span style={{ fontSize: "12px", fontWeight: "600", color: "#fff" }}>Extra Product Details ({detailsEntries.length})</span>
+                  <button type="button" onClick={() => setDetailsEntries(prev => [...prev, { key: "", value: "" }])} style={{
+                    background: "rgba(255,255,255,0.06)",
+                    border: "1px solid rgba(255,255,255,0.1)",
+                    color: "#ddd",
+                    padding: "4px 10px",
+                    borderRadius: "6px",
+                    fontSize: "11.5px",
+                    cursor: "pointer"
+                  }}>
+                    + Add Detail
+                  </button>
+                </div>
+                {detailsEntries.map((entry, idx) => (
+                  <div key={idx} style={{ display: "grid", gridTemplateColumns: "160px 1fr 32px", gap: "8px", alignItems: "center" }}>
+                    <input
+                      type="text"
+                      value={entry.key}
+                      onChange={e => setDetailsEntries(prev => prev.map((it, i) => i === idx ? { ...it, key: e.target.value } : it))}
+                      placeholder="Field (e.g. Material)"
+                      style={{ ...inputStyle, padding: "7px 10px", fontSize: "12.5px" }}
+                    />
+                    <input
+                      type="text"
+                      value={entry.value}
+                      onChange={e => setDetailsEntries(prev => prev.map((it, i) => i === idx ? { ...it, value: e.target.value } : it))}
+                      placeholder="Value"
+                      style={{ ...inputStyle, padding: "7px 10px", fontSize: "12.5px" }}
+                    />
+                    <button type="button" onClick={() => setDetailsEntries(prev => prev.filter((_, i) => i !== idx))} style={{
+                      background: "rgba(239,68,68,0.15)",
+                      border: "none",
+                      color: "#f87171",
+                      borderRadius: "6px",
+                      height: "32px",
+                      cursor: "pointer"
+                    }}>&times;</button>
+                  </div>
+                ))}
               </div>
 
               {/* Submit Buttons */}

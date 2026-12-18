@@ -1,4 +1,5 @@
 import Head from "next/head";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 
@@ -60,8 +61,6 @@ export default function AdminDashboard() {
           role: "admin",
         }),
       });
-
-      const data = await res.ok ? await res.json() : null;
 
       if (!res.ok) {
         const errData = await res.json();
@@ -132,6 +131,61 @@ export default function AdminDashboard() {
               </div>
             </div>
           ))}
+        </div>
+
+        {/* Quick Actions */}
+        <div style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+          gap: "16px"
+        }}>
+          <Link href="/admin/products" style={{
+            background: "rgba(255,255,255,0.03)",
+            border: "1px solid rgba(255,255,255,0.08)",
+            borderRadius: "16px",
+            padding: "20px 24px",
+            textDecoration: "none",
+            color: "#fff",
+            display: "flex",
+            flexDirection: "column",
+            gap: "6px",
+            transition: "border-color 0.2s"
+          }}>
+            <span style={{ fontSize: "15px", fontWeight: "600" }}>👜 Manage Products</span>
+            <span style={{ fontSize: "12.5px", color: "#999" }}>Edit title, SKU, price, description, images, gallery & wholesale link.</span>
+          </Link>
+
+          <Link href="/admin/products?bulk=1" style={{
+            background: "rgba(168, 85, 247, 0.12)",
+            border: "1px solid rgba(168, 85, 247, 0.3)",
+            borderRadius: "16px",
+            padding: "20px 24px",
+            textDecoration: "none",
+            color: "#fff",
+            display: "flex",
+            flexDirection: "column",
+            gap: "6px",
+            transition: "border-color 0.2s"
+          }}>
+            <span style={{ fontSize: "15px", fontWeight: "600" }}>⇪ Bulk Upload CSV / XLSX</span>
+            <span style={{ fontSize: "12.5px", color: "#d8b4fe" }}>Import hundreds of products at once with preview and CSV template.</span>
+          </Link>
+
+          <Link href="/admin/content" style={{
+            background: "rgba(255,255,255,0.03)",
+            border: "1px solid rgba(255,255,255,0.08)",
+            borderRadius: "16px",
+            padding: "20px 24px",
+            textDecoration: "none",
+            color: "#fff",
+            display: "flex",
+            flexDirection: "column",
+            gap: "6px",
+            transition: "border-color 0.2s"
+          }}>
+            <span style={{ fontSize: "15px", fontWeight: "600" }}>⚙️ Website & Branding</span>
+            <span style={{ fontSize: "12.5px", color: "#999" }}>Change brand name, logo URL, button labels, and Stripe settings.</span>
+          </Link>
         </div>
 
         {/* Multi-User Section */}

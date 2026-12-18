@@ -1,9 +1,10 @@
 [
   {
-    "username": "admin",
-    "salt": "086c88b4cf64eb876e5b10afbd3826e5",
-    "passwordHash": "1d934ddf8c0171f7657d37c978bc7b5768f438949da6e6de476c31ff06c5dc0e5ba7df06ac993e7519c709f674246a6f898480478a1e853360474130a3cf6aaa",
+    "username": "sbelgana@gmail.com",
+    "email": "sbelgana@gmail.com",
+    "salt": "d5d4b8bb4bda8e2dfb4c922fe21e5b03",
+    "passwordHash": "2f2519eee9c9252f43bce7959c005ccc247cd75fa2babf32ee7cfee08d97e407de7d8d80cba8f74c360e828bd59443412334372acc9f387a41e68e32e2415f99",
     "role": "admin",
-    "createdAt": "2026-07-18T23:20:32.162Z"
+    "createdAt": "2026-12-18T17:34:51.563Z"
   }
 ]

@@ -6,24 +6,27 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { username, password } = req.body;
+    const { email, username, password } = req.body;
+    const identifier = String(email || username || "").trim();
 
-    if (!username || !password) {
-      return res.status(400).json({ error: "Username and password are required" });
+    if (!identifier || !password) {
+      return res.status(400).json({ error: "Email and password are required" });
     }
 
     const users = getUsers();
     const user = users.find(
-      (u) => u.username.toLowerCase() === username.toLowerCase()
+      (u) =>
+        (u.email && u.email.toLowerCase() === identifier.toLowerCase()) ||
+        (u.username && u.username.toLowerCase() === identifier.toLowerCase())
     );
 
     if (!user) {
-      return res.status(401).json({ error: "Invalid username or password" });
+      return res.status(401).json({ error: "Invalid email or password" });
     }
 
     const hash = hashPassword(password, user.salt);
     if (hash !== user.passwordHash) {
-      return res.status(401).json({ error: "Invalid username or password" });
+      return res.status(401).json({ error: "Invalid email or password" });
     }
 
     const token = signToken(user);

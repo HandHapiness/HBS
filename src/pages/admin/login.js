@@ -122,12 +122,13 @@ export default function AdminLoginPage() {
             )}
 
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              <label style={{ fontSize: "12px", color: "#aaa", fontWeight: "500" }}>Username</label>
+              <label style={{ fontSize: "12px", color: "#aaa", fontWeight: "500" }}>Email</label>
               <input
-                type="text"
+                type="email"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Enter username"
+                placeholder="Enter admin email"
+                autoComplete="email"
                 required
                 style={{
                   background: "rgba(255,255,255,0.03)",

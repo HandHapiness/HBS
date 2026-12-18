@@ -94,6 +94,9 @@ export default async function handler(req, res) {
           gallery: Array.isArray(product.gallery)
             ? product.gallery.map((u) => String(u).trim()).filter(Boolean)
             : [],
+          ...(product.details && typeof product.details === "object"
+            ? { details: product.details }
+            : {}),
         };
 
         products[index] = updatedProduct;
