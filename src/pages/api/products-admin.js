@@ -11,14 +11,16 @@ export default async function handler(req, res) {
       return res.status(400).json({ message: 'Missing product data' });
     }
 
-    const GITHUB_TOKEN = process.env.GITHUB_TOKEN; // التوكن ديالك
+    const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
     const REPO_OWNER = 'HandHapiness';
     const REPO_NAME = 'HBS';
-    // بدّل هاد المسار للمسار فين كاين فيشي د البرودويات فمشروعك (مثلاً src/data/products.json)
-    const FILE_PATH = 'src/data/products.json'; 
+    const FILE_PATH = 'src/components/grid/products.json';
 
-    // 1. جلب لاليست الحالية ديال البرودويات من GitHub
-    const getFile = await fetch(
+    // 1. جلب لاليست ديال المنتجات من GitHub
+    let sha = null;
+    let productsList = [];
+
+    const getRes = await fetch(
       `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}?ref=main`,
       {
         headers: {
@@ -28,27 +30,41 @@ export default async function handler(req, res) {
       }
     );
 
-    let sha = '';
-    let productsList = [];
-
-    if (getFile.ok) {
-      const fileData = await getFile.json();
-      sha = fileData.sha;
-      const content = Buffer.from(fileData.content, 'base64').toString('utf-8');
-      productsList = JSON.parse(content || '[]');
+    if (getRes.ok) {
+      const data = await getRes.json();
+      sha = data.sha;
+      const content = Buffer.from(data.content, 'base64').toString('utf-8');
+      try {
+        productsList = JSON.parse(content);
+      } catch (e) {
+        productsList = [];
+      }
     }
 
-    // 2. فحص واش البرودوي كاين، إيلا كاين نديرو ليه Update، إيلا ما كاينش نزيدوه
-    const existingIndex = productsList.findIndex(p => p.slug === product.slug || p.id === product.id);
-    if (existingIndex > -1) {
-      productsList[existingIndex] = { ...productsList[existingIndex], ...product };
+    // 2. تنسيق البرودوي لي جاي من n8n ليناسب الـ 3D Grid
+    const newProduct = {
+      id: product.slug || `prod-${Date.now()}`,
+      title: product.title,
+      name: product.title,
+      price: product.price,
+      description: product.description || '',
+      category: product.category || "Bag Strap - Women's",
+      image: product.image || (product.images && product.images[0]) || '',
+      images: product.images || [],
+      variants: product.variants || [],
+      createdAt: new Date().toISOString()
+    };
+
+    // إضافة أو تحديث البرودوي
+    const index = productsList.findIndex(p => p.id === newProduct.id);
+    if (index > -1) {
+      productsList[index] = newProduct;
     } else {
-      productsList.push(product);
+      productsList.push(newProduct);
     }
 
-    // 3. حفظ الفيشي المحدث فـ GitHub مباشرة
-    const updatedContent = Buffer.from(JSON.stringify(productsList, null, 2)).toString('base64');
-    const updateFile = await fetch(
+    // 3. كتابة الملف فـ GitHub
+    const updateRes = await fetch(
       `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}`,
       {
         method: 'PUT',
@@ -57,23 +73,27 @@ export default async function handler(req, res) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          message: `Add/Update product: ${product.title}`,
-          content: updatedContent,
+          message: `Add product: ${newProduct.title} to 3D grid [deploy]`,
+          content: Buffer.from(JSON.stringify(productsList, null, 2)).toString('base64'),
           sha: sha || undefined,
           branch: 'main',
         }),
       }
     );
 
-    if (!updateFile.ok) {
-      const err = await updateFile.json();
-      throw new Error(err.message || 'Failed to update products file on GitHub');
+    if (!updateRes.ok) {
+      const err = await updateRes.json();
+      throw new Error(err.message || 'GitHub commit failed');
     }
 
-    return res.status(200).json({ success: true, message: 'Product saved to GitHub products list!' });
+    return res.status(200).json({
+      success: true,
+      message: 'Product successfully added to 3D Grid data!',
+      product: newProduct
+    });
 
   } catch (error) {
-    console.error('API Error:', error);
+    console.error('products-admin error:', error);
     return res.status(500).json({ success: false, error: error.message });
   }
 }
