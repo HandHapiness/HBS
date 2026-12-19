@@ -1,4 +1,4 @@
-# Shoe Finder
+# HandmadeBestSeller
 
 A 3D shoe browsing experience built with React Three Fiber. Explore collections of sneakers in an interactive grid with smooth animations, filtering, and zoom controls.
 
