@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import { useCustomer } from "@/context/CustomerContext";
 
 const COLLECTION_NAMES = [
   "Footwear",
@@ -25,6 +27,7 @@ export default function Header({
   });
   const dropdownRef = useRef(null);
   const timeoutRef = useRef(null);
+  const { customer, cartSummary, setCartDrawerOpen, openUnlockWholesale } = useCustomer();
 
   // Load content configs
   useEffect(() => {
@@ -383,6 +386,38 @@ export default function Header({
         </div>
 
         <NavItem label="CONTACT" number="02" onClick={onContactClick} />
+        {customer ? (
+          <Link href="/account" style={{ textDecoration: "none" }}>
+            <NavItem label="ACCOUNT" number="03" isActive={false} />
+          </Link>
+        ) : (
+          <NavItem label="WHOLESALE 50%" number="03" onClick={() => openUnlockWholesale(null)} />
+        )}
+        {customer && (
+          <button
+            type="button"
+            onClick={() => setCartDrawerOpen(true)}
+            style={{
+              background: "#3b2314",
+              color: "#f8f3ed",
+              border: "none",
+              borderRadius: "999px",
+              padding: "6px 12px",
+              fontSize: "11px",
+              fontWeight: "600",
+              letterSpacing: "0.05em",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
+            <span>CART</span>
+            <span style={{ background: "rgba(255,255,255,0.2)", padding: "1px 6px", borderRadius: "999px" }}>
+              {cartSummary.totalQty}
+            </span>
+          </button>
+        )}
         <Divider />
         <QuoteText text={headerData.quoteText} />
       </div>

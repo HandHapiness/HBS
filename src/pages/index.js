@@ -13,7 +13,7 @@ export default function HomePage() {
         <title>handmadebestseller</title>
         <meta name="description" content="Explore handmadebestseller's collection of handmade Moroccan leather sandals, palm leaf bags, and traditional home decor" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="icon" href="/logo.jpg" />
+        <link rel="icon" type="image/png" href="/favicon.png" />
       </Head>
       <ShoeGrid />
     </>

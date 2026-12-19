@@ -1,0 +1,249 @@
+import React, { useState } from "react";
+import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
+import { useCustomer } from "@/context/CustomerContext";
+import { formatCountdown, formatMoney, getWholesalePrice, parsePriceNumber } from "@/lib/wholesale";
+
+export default function WholesaleCartDrawer() {
+  const {
+    customer,
+    token,
+    offerStatus,
+    cartSummary,
+    cartDrawerOpen,
+    setCartDrawerOpen,
+    updateCartQty,
+    removeFromCart,
+    setAuthModalOpen,
+    setAuthModalMode,
+    refreshCustomer,
+  } = useCustomer();
+
+  const [placing, setPlacing] = useState(false);
+  const [orderMsg, setOrderMsg] = useState("");
+  const [orderErr, setOrderErr] = useState("");
+
+  const countdown = formatCountdown(offerStatus.remainingMs);
+  const cart = customer?.cart || [];
+
+  const handleCheckout = async () => {
+    setOrderErr("");
+    setOrderMsg("");
+    if (!token) {
+      setAuthModalMode("register");
+      setAuthModalOpen(true);
+      return;
+    }
+    setPlacing(true);
+    try {
+      const res = await fetch("/api/customer/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ useStripe: false }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not place wholesale order");
+      await refreshCustomer();
+      setOrderMsg(`Order ${data.order.orderNumber} placed at 50% wholesale! Track it inside your dashboard.`);
+    } catch (err) {
+      setOrderErr(err.message);
+    } finally {
+      setPlacing(false);
+    }
+  };
+
+  return (
+    <AnimatePresence>
+      {cartDrawerOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={() => setCartDrawerOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1150,
+            background: "rgba(0, 0, 0, 0.25)",
+            backdropFilter: "blur(8px)",
+            display: "flex",
+            justifyContent: "flex-end",
+          }}
+        >
+          <motion.aside
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            transition={{ type: "spring", stiffness: 360, damping: 32 }}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: "420px",
+              height: "100%",
+              background: "#fff",
+              boxShadow: "-12px 0 40px rgba(0,0,0,0.12)",
+              display: "flex",
+              flexDirection: "column",
+              fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
+            }}
+          >
+            {/* Header */}
+            <div style={{ padding: "20px 22px", borderBottom: "1px solid rgba(0,0,0,0.08)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: "17px", fontWeight: "700", color: "#111" }}>
+                  Wholesale Cart (50% Off)
+                </h2>
+                <span style={{ fontSize: "12px", color: "#666" }}>
+                  {cartSummary.totalQty} item(s)
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCartDrawerOpen(false)}
+                style={{ width: "32px", height: "32px", borderRadius: "50%", border: "none", background: "#f2f2f2", cursor: "pointer", fontSize: "18px" }}
+              >
+                ×
+              </button>
+            </div>
+
+            {/* Countdown Banner */}
+            <div style={{ padding: "14px 22px", background: offerStatus.isPromoActive ? "#3b2314" : "#27272a", color: "#fff" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px", fontSize: "11.5px" }}>
+                <span style={{ fontWeight: "600", letterSpacing: "0.03em" }}>
+                  {offerStatus.isPromoActive ? "7-DAY WELCOME OFFER ACTIVE" : "STANDARD WHOLESALE TIER"}
+                </span>
+                {offerStatus.isPromoActive && (
+                  <span style={{ fontFamily: "monospace", fontWeight: "700", background: "rgba(255,255,255,0.15)", padding: "2px 7px", borderRadius: "6px" }}>
+                    {countdown.label}
+                  </span>
+                )}
+              </div>
+              <div style={{ fontSize: "12px", opacity: 0.9 }}>
+                {cartSummary.meetsMinimum
+                  ? `Minimum unlocked ($${cartSummary.minOrder}) — you save ${formatMoney(cartSummary.savings)}!`
+                  : `Add ${formatMoney(cartSummary.remainingToMin)} more (wholesale) to reach your $${cartSummary.minOrder} minimum.`}
+              </div>
+              <div style={{ height: "6px", background: "rgba(255,255,255,0.2)", borderRadius: "999px", overflow: "hidden", marginTop: "8px" }}>
+                <div style={{ height: "100%", width: `${cartSummary.progressPct}%`, background: cartSummary.meetsMinimum ? "#4ade80" : "#fbbf24", transition: "width 0.25s ease" }} />
+              </div>
+            </div>
+
+            {/* Items */}
+            <div style={{ flex: 1, overflowY: "auto", padding: "16px 22px", display: "flex", flexDirection: "column", gap: "12px" }}>
+              {orderMsg && (
+                <div style={{ padding: "12px", borderRadius: "12px", background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#166534", fontSize: "12.5px" }}>
+                  {orderMsg}
+                  <div style={{ marginTop: "8px" }}>
+                    <Link href="/account?tab=orders" onClick={() => setCartDrawerOpen(false)} style={{ fontWeight: "700", color: "#166534" }}>
+                      View My Orders &amp; Tracking →
+                    </Link>
+                  </div>
+                </div>
+              )}
+              {orderErr && (
+                <div style={{ padding: "12px", borderRadius: "12px", background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", fontSize: "12.5px" }}>
+                  {orderErr}
+                </div>
+              )}
+
+              {cart.length === 0 ? (
+                <div style={{ textAlign: "center", color: "#777", padding: "48px 16px", fontSize: "13.5px" }}>
+                  Your wholesale cart is empty.<br />Select any product and click <strong>Unlock 50%</strong> to add it.
+                </div>
+              ) : (
+                cart.map((item) => {
+                  const retail = parsePriceNumber(item.price);
+                  const wholesale = getWholesalePrice(retail);
+                  return (
+                    <div key={item.key} style={{ display: "flex", gap: "12px", padding: "10px", border: "1px solid rgba(0,0,0,0.07)", borderRadius: "12px", alignItems: "center" }}>
+                      <img src={item.image_url} alt="" style={{ width: "56px", height: "56px", borderRadius: "8px", objectFit: "cover", background: "#f4f4f4", flexShrink: 0 }} />
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: "12.5px", fontWeight: "600", color: "#111", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {item.title}
+                        </div>
+                        {item.sku && <div style={{ fontSize: "10.5px", color: "#888" }}>SKU: {item.sku}</div>}
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: "12px" }}>
+                          <span style={{ fontWeight: "700", color: "#3b2314" }}>{formatMoney(wholesale)}</span>
+                          <span style={{ color: "#999", textDecoration: "line-through", fontSize: "11px" }}>{formatMoney(retail)}</span>
+                        </div>
+                      </div>
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "6px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "4px", background: "#f3f3f3", borderRadius: "8px", padding: "2px" }}>
+                          <button type="button" onClick={() => updateCartQty(item.key, (item.qty || 1) - 1)} style={qtyBtnStyle}>−</button>
+                          <span style={{ fontSize: "12px", fontWeight: "600", minWidth: "18px", textAlign: "center" }}>{item.qty || 1}</span>
+                          <button type="button" onClick={() => updateCartQty(item.key, (item.qty || 1) + 1)} style={qtyBtnStyle}>+</button>
+                        </div>
+                        <button type="button" onClick={() => removeFromCart(item.key)} style={{ border: "none", background: "transparent", color: "#dc2626", fontSize: "11px", cursor: "pointer" }}>
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Footer totals */}
+            <div style={{ padding: "18px 22px", borderTop: "1px solid rgba(0,0,0,0.08)", background: "#fafafa", display: "flex", flexDirection: "column", gap: "10px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12.5px", color: "#666" }}>
+                <span>Retail Value</span>
+                <span style={{ textDecoration: "line-through" }}>{formatMoney(cartSummary.retailTotal)}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12.5px", color: "#15803d", fontWeight: "600" }}>
+                <span>50% Wholesale Savings</span>
+                <span>−{formatMoney(cartSummary.savings)}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "16px", fontWeight: "700", color: "#111" }}>
+                <span>Wholesale Total</span>
+                <span>{formatMoney(cartSummary.wholesaleTotal)}</span>
+              </div>
+              <button
+                type="button"
+                disabled={!cartSummary.meetsMinimum || placing}
+                onClick={handleCheckout}
+                style={{
+                  background: cartSummary.meetsMinimum ? "#111" : "#d4d4d8",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: "12px",
+                  padding: "13px",
+                  fontSize: "13.5px",
+                  fontWeight: "600",
+                  cursor: cartSummary.meetsMinimum && !placing ? "pointer" : "not-allowed",
+                }}
+              >
+                {placing
+                  ? "Placing Order..."
+                  : cartSummary.meetsMinimum
+                  ? `Place Wholesale Order (${formatMoney(cartSummary.wholesaleTotal)})`
+                  : `Reach $${cartSummary.minOrder} Min to Unlock Checkout`}
+              </button>
+              <Link
+                href="/account"
+                onClick={() => setCartDrawerOpen(false)}
+                style={{ textAlign: "center", fontSize: "12px", color: "#555", textDecoration: "underline" }}
+              >
+                Open Buyer Dashboard (Orders, Watchlist &amp; Support)
+              </Link>
+            </div>
+          </motion.aside>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+const qtyBtnStyle = {
+  width: "22px",
+  height: "22px",
+  border: "none",
+  borderRadius: "6px",
+  background: "#fff",
+  cursor: "pointer",
+  fontSize: "13px",
+  fontWeight: "600",
+  color: "#111",
+};

@@ -41,6 +41,7 @@ export default async function handler(req, res) {
           return res.status(400).json({ error: "Title, price, and image_url are required" });
         }
 
+        const now = new Date().toISOString();
         // Clean values
         const newProduct = {
           title: String(product.title).trim(),
@@ -55,6 +56,8 @@ export default async function handler(req, res) {
           gallery: Array.isArray(product.gallery)
             ? product.gallery.map((u) => String(u).trim()).filter(Boolean)
             : [],
+          createdAt: now,
+          updatedAt: now,
           ...(product.details && typeof product.details === "object"
             ? { details: product.details }
             : {}),
@@ -80,6 +83,7 @@ export default async function handler(req, res) {
           return res.status(400).json({ error: "Title, price, and image_url are required" });
         }
 
+        const now = new Date().toISOString();
         const updatedProduct = {
           ...products[index],
           title: String(product.title).trim(),
@@ -94,6 +98,8 @@ export default async function handler(req, res) {
           gallery: Array.isArray(product.gallery)
             ? product.gallery.map((u) => String(u).trim()).filter(Boolean)
             : [],
+          createdAt: products[index].createdAt || now,
+          updatedAt: now,
           ...(product.details && typeof product.details === "object"
             ? { details: product.details }
             : {}),

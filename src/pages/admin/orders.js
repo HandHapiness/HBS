@@ -1,0 +1,203 @@
+import Head from "next/head";
+import { useEffect, useState, useCallback } from "react";
+import AdminLayout from "@/components/admin/AdminLayout";
+import { formatMoney } from "@/lib/wholesale";
+
+const STATUSES = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"];
+
+export default function AdminOrdersPage() {
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [savingId, setSavingId] = useState(null);
+  const [drafts, setDrafts] = useState({});
+  const [notice, setNotice] = useState("");
+
+  const fetchOrders = useCallback(async () => {
+    const token = localStorage.getItem("admin_token");
+    if (!token) return;
+    try {
+      const res = await fetch("/api/admin/orders", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.orders)) {
+        setOrders(data.orders);
+        const init = {};
+        data.orders.forEach((o) => {
+          init[o.id] = {
+            status: o.status || "Pending",
+            trackingNumber: o.trackingNumber || "",
+            carrier: o.carrier || "DHL / FedEx",
+          };
+        });
+        setDrafts(init);
+      }
+    } catch (err) {
+      console.error("Failed to fetch orders:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchOrders();
+  }, [fetchOrders]);
+
+  const updateDraft = (orderId, field, value) => {
+    setDrafts((prev) => ({
+      ...prev,
+      [orderId]: { ...prev[orderId], [field]: value },
+    }));
+  };
+
+  const handleSave = async (orderId) => {
+    const token = localStorage.getItem("admin_token");
+    const draft = drafts[orderId];
+    if (!token || !draft) return;
+    setSavingId(orderId);
+    setNotice("");
+    try {
+      const res = await fetch("/api/admin/orders", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ orderId, ...draft }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Update failed");
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? data.order : o)));
+      setNotice(`Updated order ${data.order.orderNumber} (${data.order.status}).`);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  return (
+    <AdminLayout>
+      <Head>
+        <title>Orders &amp; Tracking - handmadebestseller</title>
+      </Head>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <div>
+          <h1 style={{ fontSize: "28px", fontWeight: "700", color: "#fff", margin: "0 0 6px" }}>
+            Wholesale Orders &amp; Tracking
+          </h1>
+          <p style={{ fontSize: "14px", color: "#aaa", margin: 0 }}>
+            Manage customer wholesale orders, assign tracking numbers, and update delivery statuses. Changes appear live in the customer&rsquo;s dashboard.
+          </p>
+        </div>
+
+        {notice && (
+          <div style={{ background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)", color: "#4ade80", padding: "12px 16px", borderRadius: "10px", fontSize: "13px" }}>
+            {notice}
+          </div>
+        )}
+
+        {loading ? (
+          <div style={{ color: "#aaa", fontSize: "14px" }}>Loading orders...</div>
+        ) : orders.length === 0 ? (
+          <div style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "16px", padding: "48px", textAlign: "center", color: "#888" }}>
+            No customer wholesale orders yet.
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+            {orders.map((order) => {
+              const d = drafts[order.id] || {
+                status: order.status,
+                trackingNumber: order.trackingNumber || "",
+                carrier: order.carrier || "DHL / FedEx",
+              };
+              return (
+                <div key={order.id} style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "16px", padding: "20px", display: "flex", flexDirection: "column", gap: "14px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px" }}>
+                    <div>
+                      <div style={{ fontSize: "16px", fontWeight: "700", color: "#fff" }}>
+                        {order.orderNumber} · {formatMoney(order.total)}
+                      </div>
+                      <div style={{ fontSize: "12.5px", color: "#aaa", marginTop: "2px" }}>
+                        {order.customerName} ({order.customerEmail}){order.businessName ? ` · ${order.businessName}` : ""}
+                      </div>
+                      <div style={{ fontSize: "11.5px", color: "#777", marginTop: "2px" }}>
+                        {new Date(order.createdAt).toLocaleString()} · {order.promoApplied ? "7-Day $100 Welcome Offer" : "Standard $1,000 Wholesale"} · Retail value {formatMoney(order.retailTotal)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "160px 1fr 180px auto", gap: "10px", alignItems: "end" }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                      <label style={{ fontSize: "11px", color: "#888" }}>Status</label>
+                      <select
+                        value={d.status}
+                        onChange={(e) => updateDraft(order.id, "status", e.target.value)}
+                        style={inputStyle}
+                      >
+                        {STATUSES.map((s) => (
+                          <option key={s} value={s}>{s}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                      <label style={{ fontSize: "11px", color: "#888" }}>Tracking Number</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. DHL123456789"
+                        value={d.trackingNumber}
+                        onChange={(e) => updateDraft(order.id, "trackingNumber", e.target.value)}
+                        style={inputStyle}
+                      />
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                      <label style={{ fontSize: "11px", color: "#888" }}>Carrier</label>
+                      <input
+                        type="text"
+                        placeholder="DHL / FedEx"
+                        value={d.carrier}
+                        onChange={(e) => updateDraft(order.id, "carrier", e.target.value)}
+                        style={inputStyle}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={savingId === order.id}
+                      onClick={() => handleSave(order.id)}
+                      style={{
+                        background: "#a855f7",
+                        color: "#fff",
+                        border: "none",
+                        borderRadius: "10px",
+                        padding: "10px 18px",
+                        fontSize: "13px",
+                        fontWeight: "600",
+                        cursor: savingId === order.id ? "not-allowed" : "pointer",
+                        height: "40px",
+                      }}
+                    >
+                      {savingId === order.id ? "Saving..." : "Save"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </AdminLayout>
+  );
+}
+
+const inputStyle = {
+  background: "#161616",
+  border: "1px solid rgba(255,255,255,0.12)",
+  borderRadius: "10px",
+  padding: "9px 12px",
+  color: "#fff",
+  fontSize: "13px",
+  outline: "none",
+  width: "100%",
+  boxSizing: "border-box",
+};

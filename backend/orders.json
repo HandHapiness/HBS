@@ -1,0 +1,38 @@
+[
+  {
+    "id": "ord_9b5fccdeee14",
+    "orderNumber": "HBS-400729-534",
+    "customerId": "cust_6418257fe166",
+    "customerName": "soufiane belgana",
+    "customerEmail": "sbelgana@gmail.com",
+    "businessName": "",
+    "orderType": "wholesale",
+    "promoApplied": true,
+    "minOrderApplied": 100,
+    "items": [
+      {
+        "key": "hbs20261217-001",
+        "title": "Handmade Moroccan Embroidered Straw Tote Bag flowers",
+        "sku": "HBS20261217-001",
+        "image_url": "https://cdn.faire.com/fastly/db953aa9044481d444695bbe68c89c08a4fa94b82681506c667b78311bf021d0.jpeg",
+        "product_url": "https://www.faire.com/product/p_f89yu9bjsd",
+        "brand": "Moroccan Bags",
+        "qty": 6,
+        "retailUnitPrice": 55.46,
+        "retailPriceFormatted": "£55.46",
+        "wholesaleUnitPrice": 27.73,
+        "lineTotal": 166.38
+      }
+    ],
+    "retailTotal": 332.76,
+    "wholesaleTotal": 166.38,
+    "savings": 166.38,
+    "total": 166.38,
+    "status": "Pending",
+    "trackingNumber": "",
+    "carrier": "DHL / FedEx",
+    "notes": "",
+    "createdAt": "2026-12-18T19:50:00.729Z",
+    "updatedAt": "2026-12-18T19:50:00.729Z"
+  }
+]

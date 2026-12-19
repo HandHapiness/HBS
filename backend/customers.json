@@ -1,0 +1,61 @@
+[
+  {
+    "id": "cust_6418257fe166",
+    "name": "soufiane belgana",
+    "email": "sbelgana@gmail.com",
+    "businessName": "",
+    "salt": "e876bbdd3ea3a4ea7b4e887ed1119046",
+    "passwordHash": "22494cdd321d476c50f3172c6c4ce4fc8b15ad7d428348ca78fe0900e26b54f917d8de174e5474e43bda6e9b76e7f060fab24e53ae390ce98bbf68cc4eb152c5",
+    "createdAt": "2026-12-18T19:49:41.023Z",
+    "offerExpiresAt": "2026-12-25T19:49:41.023Z",
+    "savedProducts": [
+      {
+        "key": "hbs202701033",
+        "title": "Artisan Moroccan Woven Leather Crossbody Handbag",
+        "sku": "HBS202701033",
+        "price": "£37.46",
+        "image_url": "https://cdn.faire.com/fastly/2ace95a446509e07c5d5ae8c8869e6d53990616cd6c2ec7a0ab7cd19c3df7704.jpeg",
+        "product_url": "https://www.faire.com/product/p_5wyxsh44u9",
+        "brand": "Moroccan Bags",
+        "description": "Excellent craftsmanship and perfect size make this premium quality woven leather crossbody bag outstanding. Handmade by our local artisans using genuine leather. As this is a natural, handmade product, the color, pattern, and texture of the leather received may differ slightly from the pictures. But this is what will make your bag so unique!\n\nA perfect everyday shoulder bag that only gets better with time! It can be used as a gift for family members or friends as well.\n\nSize:\n• 15x27x29cm. Length x Height x Height\n• 6x11x12 inches. Length x Height x Height",
+        "gallery": [
+          "https://cdn.faire.com/fastly/67b4d13210bf7dc0feffdcccbd14c76e529979bdf8578ad5cf8e2b48aec5308e.jpeg",
+          "https://cdn.faire.com/fastly/80b167f1d88549d7e4b63be149040e6d043881110f21e0ac5c4df71e0f4a5615.jpeg",
+          "https://cdn.faire.com/fastly/bf585e3eaf10b5ccac03694f7c3f3c5384be010d81bf0e834edca963c4c24a1a.jpeg",
+          "https://cdn.faire.com/fastly/56c2e2614594a57ccad5124a8dbba687e78cd392c7130702dec6e0f7975967b5.jpeg",
+          "https://cdn.faire.com/fastly/f14d13cce661c482d4f59aeb96d27c9ec69e95cc524dc66d1c90d4255367e6de.jpeg",
+          "https://cdn.faire.com/fastly/58c782a4ca82323c2f16398444c056c9be9e54d4f1d93a4331958f0d89abd407.jpeg",
+          "https://cdn.faire.com/fastly/c4ab3f44903771d1888de1806025fd3e965895355ce597a21b25db34b10e521a.jpeg",
+          "https://cdn.faire.com/fastly/e8985f1b4474f604069b90b302ea18206cf8b38da4acee3f14443b82e7f2953f.jpeg",
+          "https://cdn.faire.com/fastly/abab1629349e598f88ff4be2a3fe1a1090586fba95733d0ad2ca52f2109a1dbd.jpeg"
+        ],
+        "addedAt": "2026-12-18T19:55:08.389Z"
+      }
+    ],
+    "watchlist": [
+      {
+        "key": "hbs202701033",
+        "title": "Artisan Moroccan Woven Leather Crossbody Handbag",
+        "sku": "HBS202701033",
+        "price": "£37.46",
+        "image_url": "https://cdn.faire.com/fastly/2ace95a446509e07c5d5ae8c8869e6d53990616cd6c2ec7a0ab7cd19c3df7704.jpeg",
+        "product_url": "https://www.faire.com/product/p_5wyxsh44u9",
+        "brand": "Moroccan Bags",
+        "description": "Excellent craftsmanship and perfect size make this premium quality woven leather crossbody bag outstanding. Handmade by our local artisans using genuine leather. As this is a natural, handmade product, the color, pattern, and texture of the leather received may differ slightly from the pictures. But this is what will make your bag so unique!\n\nA perfect everyday shoulder bag that only gets better with time! It can be used as a gift for family members or friends as well.\n\nSize:\n• 15x27x29cm. Length x Height x Height\n• 6x11x12 inches. Length x Height x Height",
+        "gallery": [
+          "https://cdn.faire.com/fastly/67b4d13210bf7dc0feffdcccbd14c76e529979bdf8578ad5cf8e2b48aec5308e.jpeg",
+          "https://cdn.faire.com/fastly/80b167f1d88549d7e4b63be149040e6d043881110f21e0ac5c4df71e0f4a5615.jpeg",
+          "https://cdn.faire.com/fastly/bf585e3eaf10b5ccac03694f7c3f3c5384be010d81bf0e834edca963c4c24a1a.jpeg",
+          "https://cdn.faire.com/fastly/56c2e2614594a57ccad5124a8dbba687e78cd392c7130702dec6e0f7975967b5.jpeg",
+          "https://cdn.faire.com/fastly/f14d13cce661c482d4f59aeb96d27c9ec69e95cc524dc66d1c90d4255367e6de.jpeg",
+          "https://cdn.faire.com/fastly/58c782a4ca82323c2f16398444c056c9be9e54d4f1d93a4331958f0d89abd407.jpeg",
+          "https://cdn.faire.com/fastly/c4ab3f44903771d1888de1806025fd3e965895355ce597a21b25db34b10e521a.jpeg",
+          "https://cdn.faire.com/fastly/e8985f1b4474f604069b90b302ea18206cf8b38da4acee3f14443b82e7f2953f.jpeg",
+          "https://cdn.faire.com/fastly/abab1629349e598f88ff4be2a3fe1a1090586fba95733d0ad2ca52f2109a1dbd.jpeg"
+        ],
+        "addedAt": "2026-12-18T19:55:15.965Z"
+      }
+    ],
+    "cart": []
+  }
+]

@@ -21,6 +21,7 @@ import Header from "../Header";
 import ContactModal from "../ContactModal";
 import { TopologyBackground } from "../TopologyBackground";
 import "../HoloCardMaterial"; // Registers <holoCardMaterial /> with R3F
+import Link from "next/link";
 
 // --- PRELOAD ALL TEXTURES ---
 // This ensures all shoe images are cached before switching collections
@@ -318,6 +319,41 @@ export default function ShoeGrid() {
                 nikeFilter={nikeFilter}
                 onFilterChange={handleFilterChange}
             />
+            <nav
+                className="policy-corner-links"
+                aria-label="Policies"
+                style={{
+                    position: "fixed",
+                    bottom: "20px",
+                    left: "24px",
+                    zIndex: 60,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "12px",
+                    fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
+                    fontSize: "11px",
+                    letterSpacing: "0.04em",
+                    color: "rgba(0,0,0,0.45)",
+                }}
+            >
+                <Link href="/shipping-policy" style={{ color: "inherit", textDecoration: "none" }}>
+                    Shipping
+                </Link>
+                <span>·</span>
+                <Link href="/return-policy" style={{ color: "inherit", textDecoration: "none" }}>
+                    Returns
+                </Link>
+                <span>·</span>
+                <Link href="/privacy-policy" style={{ color: "inherit", textDecoration: "none" }}>
+                    Privacy
+                </Link>
+            </nav>
+            <style>{`
+                .policy-corner-links a:hover { color: rgba(0,0,0,0.9); }
+                @media (max-width: 900px) {
+                    .policy-corner-links { display: none !important; }
+                }
+            `}</style>
         </div>
     );
 }

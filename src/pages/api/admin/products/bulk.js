@@ -88,15 +88,27 @@ export default async function handler(req, res) {
         }
 
         const existing = getProducts();
+        const now = new Date().toISOString();
         let added = 0;
         let updated = 0;
         let finalProducts = [];
 
         if (mode === "replace") {
-          finalProducts = parsed.products;
+          finalProducts = parsed.products.map((p) => ({
+            ...p,
+            createdAt: now,
+            updatedAt: now,
+          }));
           added = parsed.products.length;
         } else if (mode === "append") {
-          finalProducts = [...existing, ...parsed.products];
+          finalProducts = [
+            ...existing,
+            ...parsed.products.map((p) => ({
+              ...p,
+              createdAt: now,
+              updatedAt: now,
+            })),
+          ];
           added = parsed.products.length;
         } else {
           // upsert by SKU (preferred) or exact lowercase title
@@ -129,12 +141,18 @@ export default async function handler(req, res) {
                 price: incoming.price || prev.price || "",
                 sku: incoming.sku || prev.sku || "",
                 product_url: incoming.product_url || prev.product_url || "",
+                createdAt: prev.createdAt || now,
+                updatedAt: now,
                 details: { ...(prev.details || {}), ...(incoming.details || {}) },
               };
               updated++;
             } else {
               const newIdx = finalProducts.length;
-              finalProducts.push(incoming);
+              finalProducts.push({
+                ...incoming,
+                createdAt: now,
+                updatedAt: now,
+              });
               if (skuKey) skuIndex.set(skuKey, newIdx);
               titleIndex.set(titleKey, newIdx);
               added++;

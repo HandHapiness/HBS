@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CONFIG } from "./grid/gridConfig";
+import { useCustomer } from "@/context/CustomerContext";
+import { formatMoney, getWholesalePrice } from "@/lib/wholesale";
 // 1. THE PHYSICS
 // High stiffness, moderate damping = "Snappy but smooth" (Apple feel)
 const islandTransition = {
@@ -41,6 +43,9 @@ export function UnifiedControlBar({
   });
 
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const { openUnlockWholesale, toggleSaved, isInList, offerStatus } = useCustomer();
+  const isSaved = isInList(activeProductData, "saved");
+  const isWatched = isInList(activeProductData, "watchlist");
 
   // Fetch CMS Configs
   useEffect(() => {
@@ -477,7 +482,7 @@ export function UnifiedControlBar({
                 {checkoutLoading ? "Redirecting..." : cmsConfig.buttons.buyNow}
               </motion.button>
 
-              {/* Wholesale Button */}
+              {/* Wholesale Button (Faire redirect — kept untouched) */}
               {activeProductData?.product_url && (
                 <motion.button
                   onClick={() => {
@@ -510,6 +515,94 @@ export function UnifiedControlBar({
                   {cmsConfig.buttons.wholesale || "Wholesale"}
                 </motion.button>
               )}
+
+              {/* NEW Unlock Wholesale (50% Off direct wholesale account) */}
+              <motion.button
+                onClick={() => openUnlockWholesale(activeProductData)}
+                title={
+                  offerStatus.isPromoActive
+                    ? `Unlock 50% off wholesale ($${offerStatus.minOrder} min during 7-day welcome offer)`
+                    : `Wholesale 50% off ($${offerStatus.minOrder} min order)`
+                }
+                style={{
+                  background: "#3b2314",
+                  color: "#f8f3ed",
+                  border: "none",
+                  borderRadius: "24px",
+                  padding: "0 16px",
+                  height: "44px",
+                  fontSize: "12.5px",
+                  fontWeight: "600",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  whiteSpace: "nowrap",
+                }}
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+                </svg>
+                {activeProductData?.price
+                  ? `Unlock ${formatMoney(getWholesalePrice(activeProductData.price))}`
+                  : "Unlock 50%"}
+              </motion.button>
+
+              {/* Save Product Button */}
+              <motion.button
+                onClick={() => toggleSaved(activeProductData, "saved")}
+                title={isSaved ? "Remove from Saved" : "Save Product"}
+                aria-label="Save Product"
+                style={{
+                  background: isSaved ? "rgba(220,38,38,0.12)" : "transparent",
+                  color: isSaved ? "#dc2626" : "#333",
+                  border: "1px solid rgba(0,0,0,0.08)",
+                  borderRadius: "50%",
+                  width: "40px",
+                  height: "40px",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+                whileHover={{ scale: 1.06 }}
+                whileTap={{ scale: 0.92 }}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill={isSaved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                </svg>
+              </motion.button>
+
+              {/* Watchlist Button */}
+              <motion.button
+                onClick={() => toggleSaved(activeProductData, "watchlist")}
+                title={isWatched ? "Remove from Watchlist" : "Add to Watchlist"}
+                aria-label="Add to Watchlist"
+                style={{
+                  background: isWatched ? "rgba(59,35,20,0.12)" : "transparent",
+                  color: isWatched ? "#3b2314" : "#333",
+                  border: "1px solid rgba(0,0,0,0.08)",
+                  borderRadius: "50%",
+                  width: "40px",
+                  height: "40px",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+                whileHover={{ scale: 1.06 }}
+                whileTap={{ scale: 0.92 }}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill={isWatched ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </motion.button>
 
               {/* Description Button */}
               <motion.button

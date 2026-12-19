@@ -2,8 +2,8 @@
   "header": {
     "brandName": "Handmade",
     "brandSuffix": "BestSeller",
-    "tagline": "Est. 2026",
-    "quoteText": "HANDMADE",
+    "tagline": "Est. 2018",
+    "quoteText": "100% HANDMADE",
     "logoUrl": "/logo.jpg"
   },
   "buttons": {
@@ -35,16 +35,16 @@
     "copyright": "© 2026 handmadebestseller. All rights reserved.",
     "links": [
       {
-        "label": "About",
-        "url": "#"
-      },
-      {
         "label": "Shipping",
-        "url": "#"
+        "url": "/shipping-policy"
       },
       {
         "label": "Returns",
-        "url": "#"
+        "url": "/return-policy"
+      },
+      {
+        "label": "Privacy",
+        "url": "/privacy-policy"
       }
     ]
   },

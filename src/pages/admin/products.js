@@ -8,6 +8,7 @@ export default function AdminProducts() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState("newest_listed");
   
   // Form modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -367,6 +368,27 @@ export default function AdminProducts() {
     }
   };
 
+  const parsePriceValue = (raw) => {
+    const num = parseFloat(String(raw || "").replace(/[^0-9.,-]/g, "").replace(",", "."));
+    return isNaN(num) ? 0 : num;
+  };
+
+  const toTimestamp = (value) => {
+    if (!value) return null;
+    const ms = Date.parse(value);
+    return isNaN(ms) ? null : ms;
+  };
+
+  const formatShortDate = (value) => {
+    const ms = toTimestamp(value);
+    if (ms === null) return null;
+    return new Date(ms).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  };
+
   const filteredProducts = products
     .map((product, originalIndex) => ({ product, originalIndex }))
     .filter(({ product: p }) => {
@@ -376,6 +398,37 @@ export default function AdminProducts() {
         (p.brand || "").toLowerCase().includes(q) ||
         (p.sku || "").toLowerCase().includes(q)
       );
+    })
+    .sort((a, b) => {
+      if (sortBy === "default") return a.originalIndex - b.originalIndex;
+      if (sortBy === "title_asc") return (a.product.title || "").localeCompare(b.product.title || "");
+      if (sortBy === "title_desc") return (b.product.title || "").localeCompare(a.product.title || "");
+      if (sortBy === "price_asc") return parsePriceValue(a.product.price) - parsePriceValue(b.product.price);
+      if (sortBy === "price_desc") return parsePriceValue(b.product.price) - parsePriceValue(a.product.price);
+
+      if (sortBy === "newest_listed" || sortBy === "oldest_listed") {
+        const aTime = toTimestamp(a.product.createdAt);
+        const bTime = toTimestamp(b.product.createdAt);
+        let cmp = 0;
+        if (aTime !== null && bTime !== null && aTime !== bTime) cmp = aTime - bTime;
+        else if (aTime !== null && bTime === null) cmp = 1;
+        else if (aTime === null && bTime !== null) cmp = -1;
+        else cmp = a.originalIndex - b.originalIndex;
+        return sortBy === "newest_listed" ? -cmp : cmp;
+      }
+
+      if (sortBy === "newest_modified" || sortBy === "oldest_modified") {
+        const aTime = toTimestamp(a.product.updatedAt || a.product.createdAt);
+        const bTime = toTimestamp(b.product.updatedAt || b.product.createdAt);
+        let cmp = 0;
+        if (aTime !== null && bTime !== null && aTime !== bTime) cmp = aTime - bTime;
+        else if (aTime !== null && bTime === null) cmp = 1;
+        else if (aTime === null && bTime !== null) cmp = -1;
+        else cmp = a.originalIndex - b.originalIndex;
+        return sortBy === "newest_modified" ? -cmp : cmp;
+      }
+
+      return a.originalIndex - b.originalIndex;
     });
 
   return (
@@ -429,8 +482,8 @@ export default function AdminProducts() {
           </div>
         </div>
 
-        {/* Search */}
-        <div>
+        {/* Search & Sort */}
+        <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
           <input
             type="text"
             placeholder="Search products by title, SKU, or brand..."
@@ -448,6 +501,38 @@ export default function AdminProducts() {
               outline: "none"
             }}
           />
+
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+            <span style={{ fontSize: "12.5px", color: "#888" }}>Sort by:</span>
+            <select
+              value={sortBy}
+              onChange={e => setSortBy(e.target.value)}
+              aria-label="Sort products"
+              style={{
+                background: "#161616",
+                border: "1px solid rgba(255,255,255,0.12)",
+                borderRadius: "10px",
+                padding: "10px 14px",
+                color: "#fff",
+                fontSize: "13.5px",
+                outline: "none",
+                cursor: "pointer"
+              }}
+            >
+              <option value="newest_listed">Newly Listed (Newest First)</option>
+              <option value="oldest_listed">Oldest Listed (Oldest First)</option>
+              <option value="newest_modified">Newly Modified (Recently Updated)</option>
+              <option value="oldest_modified">Oldest Modified (Least Recently Updated)</option>
+              <option value="title_asc">Title: A → Z</option>
+              <option value="title_desc">Title: Z → A</option>
+              <option value="price_asc">Price: Low → High</option>
+              <option value="price_desc">Price: High → Low</option>
+              <option value="default">Catalog Order</option>
+            </select>
+            <span style={{ fontSize: "12px", color: "#666" }}>
+              {filteredProducts.length} items
+            </span>
+          </div>
         </div>
 
         {/* Product Table */}
@@ -494,6 +579,12 @@ export default function AdminProducts() {
                       {p.description && (
                         <div style={{ fontSize: "11.5px", color: "#777", marginTop: "2px", maxWidth: "360px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {p.description}
+                        </div>
+                      )}
+                      {(p.createdAt || p.updatedAt) && (
+                        <div style={{ display: "flex", gap: "10px", fontSize: "10.5px", color: "#666", marginTop: "4px" }}>
+                          {p.createdAt && <span>Listed: {formatShortDate(p.createdAt)}</span>}
+                          {p.updatedAt && <span>Modified: {formatShortDate(p.updatedAt)}</span>}
                         </div>
                       )}
                     </td>
