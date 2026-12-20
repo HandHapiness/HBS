@@ -6,6 +6,7 @@ export default function AdminLayout({ children }) {
   const router = useRouter();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem("admin_token");
@@ -66,23 +67,58 @@ export default function AdminLayout({ children }) {
   ];
 
   return (
-    <div style={{
+    <div className="admin-shell" style={{
       minHeight: "100vh",
       display: "flex",
       background: "#0a0a0a",
       color: "#f5f5f5",
-      fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+      fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      maxWidth: "100vw",
+      overflowX: "auto",
     }}>
+      {/* Mobile Top Bar */}
+      <div className="admin-mobile-bar">
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <img
+            src="/logo.jpg"
+            alt="handmadebestseller"
+            style={{ width: "30px", height: "30px", borderRadius: "50%", objectFit: "cover" }}
+          />
+          <span style={{ fontSize: "12px", fontWeight: "700", letterSpacing: "0.08em", color: "#fff", textTransform: "uppercase" }}>
+            handmadebestseller
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+          style={{
+            background: "rgba(255,255,255,0.08)",
+            border: "1px solid rgba(255,255,255,0.12)",
+            color: "#fff",
+            borderRadius: "8px",
+            padding: "6px 12px",
+            fontSize: "13px",
+            fontWeight: "600",
+            cursor: "pointer",
+          }}
+        >
+          {mobileMenuOpen ? "Close ✕" : "Menu ☰"}
+        </button>
+      </div>
+
       {/* Sidebar */}
-      <aside style={{
-        width: "260px",
-        background: "rgba(18, 18, 18, 0.8)",
-        borderRight: "1px solid rgba(255,255,255,0.06)",
-        backdropFilter: "blur(20px)",
-        display: "flex",
-        flexDirection: "column",
-        flexShrink: 0
-      }}>
+      <aside
+        className={`admin-sidebar ${mobileMenuOpen ? "open" : ""}`}
+        style={{
+          width: "260px",
+          background: "rgba(18, 18, 18, 0.96)",
+          borderRight: "1px solid rgba(255,255,255,0.06)",
+          backdropFilter: "blur(20px)",
+          display: "flex",
+          flexDirection: "column",
+          flexShrink: 0,
+        }}
+      >
         {/* Sidebar Header */}
         <div style={{
           padding: "24px",
@@ -207,14 +243,53 @@ export default function AdminLayout({ children }) {
       </aside>
 
       {/* Main Content Area */}
-      <main style={{
+      <main className="admin-main" style={{
         flex: 1,
         padding: "40px",
         overflowY: "auto",
+        overflowX: "auto",
+        WebkitOverflowScrolling: "touch",
+        minWidth: 0,
         maxHeight: "100vh"
       }}>
         {children}
       </main>
+
+      <style>{`
+        .admin-mobile-bar {
+          display: none;
+        }
+        @media (max-width: 900px) {
+          .admin-shell {
+            flex-direction: column !important;
+          }
+          .admin-mobile-bar {
+            display: flex !important;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: rgba(18, 18, 18, 0.96);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            position: sticky;
+            top: 0;
+            z-index: 60;
+          }
+          .admin-sidebar {
+            display: none !important;
+            width: 100% !important;
+            border-right: none !important;
+            border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+          }
+          .admin-sidebar.open {
+            display: flex !important;
+          }
+          .admin-main {
+            padding: 18px 14px 48px !important;
+            max-height: none !important;
+            width: 100% !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }

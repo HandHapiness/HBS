@@ -27,6 +27,11 @@ export default function AdminProducts() {
   const [gallery, setGallery] = useState([]);
   const [galleryUrlInput, setGalleryUrlInput] = useState("");
   const [detailsEntries, setDetailsEntries] = useState([]);
+  const [categories, setCategories] = useState([
+    { name: "Footwear", brand: "Moroccan Footwear" },
+    { name: "Bags & Backpacks", brand: "Moroccan Bags" },
+    { name: "Baskets & Decor", brand: "Moroccan Home" },
+  ]);
 
   // Bulk CSV/XLSX upload states
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
@@ -68,6 +73,15 @@ export default function AdminProducts() {
 
   useEffect(() => {
     fetchProducts();
+    fetch("/api/admin/content")
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (data && Array.isArray(data.collections)) {
+          const valid = data.collections.filter(c => c.brand && c.brand !== "all");
+          if (valid.length > 0) setCategories(valid);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -568,9 +582,11 @@ export default function AdminProducts() {
             background: "rgba(255,255,255,0.01)",
             border: "1px solid rgba(255,255,255,0.05)",
             borderRadius: "16px",
-            overflow: "hidden"
+            overflowX: "auto",
+            WebkitOverflowScrolling: "touch",
+            width: "100%",
           }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px" }}>
+            <table style={{ width: "100%", minWidth: "780px", borderCollapse: "collapse", textAlign: "left", fontSize: "14px" }}>
               <thead>
                 <tr style={{ background: "rgba(255,255,255,0.03)", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
                   <th style={{ padding: "16px 20px", color: "#aaa", fontWeight: "500", width: "80px" }}>Image</th>
@@ -948,9 +964,9 @@ export default function AdminProducts() {
                 <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                   <label style={{ fontSize: "12px", color: "#aaa" }}>Category Collection *</label>
                   <select value={brand} onChange={e => setBrand(e.target.value)} style={inputStyle}>
-                    <option value="Moroccan Footwear">Footwear</option>
-                    <option value="Moroccan Bags">Bags & Backpacks</option>
-                    <option value="Moroccan Home">Baskets & Decor</option>
+                    {categories.map((cat) => (
+                      <option key={cat.brand} value={cat.brand}>{cat.name}</option>
+                    ))}
                   </select>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>

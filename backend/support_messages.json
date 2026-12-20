@@ -1,0 +1,47 @@
+[
+  {
+    "id": "msg_8470c8ec4130",
+    "customerId": "cust_6418257fe166",
+    "customerName": "soufiane belgana",
+    "customerEmail": "sbelgana@gmail.com",
+    "agentId": "sufiane",
+    "agentName": "Sufiane",
+    "subject": "test",
+    "message": "test",
+    "status": "Replied",
+    "reply": "you camn't",
+    "thread": [
+      {
+        "id": "t_c853b2c9",
+        "sender": "customer",
+        "senderName": "soufiane belgana",
+        "text": "test",
+        "createdAt": "2026-12-20T16:11:06.439Z"
+      },
+      {
+        "id": "r_8fe969f6",
+        "sender": "agent",
+        "senderName": "Sufiane",
+        "text": "hello sir",
+        "createdAt": "2026-12-20T16:11:30.952Z"
+      },
+      {
+        "id": "t_cbb8ef2f",
+        "sender": "customer",
+        "senderName": "soufiane belgana",
+        "text": "how can i purchase my orders",
+        "createdAt": "2026-12-20T16:11:47.304Z"
+      },
+      {
+        "id": "r_a99122a7",
+        "sender": "agent",
+        "senderName": "Sufiane",
+        "text": "you camn't",
+        "createdAt": "2026-12-20T16:14:10.393Z"
+      }
+    ],
+    "createdAt": "2026-12-20T16:11:06.439Z",
+    "updatedAt": "2026-12-20T16:14:10.393Z",
+    "repliedAt": "2026-12-20T16:14:10.393Z"
+  }
+]

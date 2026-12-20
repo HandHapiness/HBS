@@ -7,9 +7,12 @@ export default function AdminContent() {
   const [content, setContent] = useState({
     header: { brandName: "", brandSuffix: "", tagline: "", quoteText: "", logoUrl: "/logo.jpg" },
     buttons: { buyNow: "", wholesale: "", description: "", gallery: "", contact: "" },
+    collections: [],
     footer: { copyright: "", links: [] },
     stripe: { enabled: false, currency: "usd" }
   });
+  const [newCatName, setNewCatName] = useState("");
+  const [newCatBrand, setNewCatBrand] = useState("");
   
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
@@ -53,6 +56,41 @@ export default function AdminContent() {
     setContent(prev => ({
       ...prev,
       stripe: { ...prev.stripe, [field]: val }
+    }));
+  };
+
+  const handleAddCategory = () => {
+    const cleanName = newCatName.trim();
+    const cleanBrand = newCatBrand.trim() || cleanName;
+    if (!cleanName) return;
+    setContent(prev => {
+      const list = Array.isArray(prev.collections) ? [...prev.collections] : [];
+      const allIdx = list.findIndex(c => c.brand === "all");
+      const entry = { name: cleanName, brand: cleanBrand };
+      if (allIdx >= 0) {
+        list.splice(allIdx, 0, entry);
+      } else {
+        list.push(entry);
+      }
+      return { ...prev, collections: list };
+    });
+    setNewCatName("");
+    setNewCatBrand("");
+  };
+
+  const handleRemoveCategory = (idx) => {
+    setContent(prev => ({
+      ...prev,
+      collections: (prev.collections || []).filter((_, i) => i !== idx)
+    }));
+  };
+
+  const handleCategoryChange = (idx, field, val) => {
+    setContent(prev => ({
+      ...prev,
+      collections: (prev.collections || []).map((c, i) =>
+        i === idx ? { ...c, [field]: val } : c
+      )
     }));
   };
 
@@ -225,6 +263,85 @@ export default function AdminContent() {
                   <option value="mad">MAD (DH)</option>
                 </select>
               </div>
+            </div>
+          </div>
+
+          {/* Categories / Collections CMS Editor */}
+          <div style={sectionStyle}>
+            <h3 style={sectionTitleStyle}>Categories / Collections</h3>
+            <p style={{ fontSize: "13px", color: "#aaa", margin: "-12px 0 18px" }}>
+              Add, rename, or remove categories shown in the storefront tabs and product editor. Click &ldquo;Save Website Changes&rdquo; to apply.
+            </p>
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "16px" }}>
+              {(content.collections || []).map((cat, idx) => (
+                <div key={idx} style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: "10px", alignItems: "center" }}>
+                  <input
+                    type="text"
+                    value={cat.name || ""}
+                    onChange={e => handleCategoryChange(idx, "name", e.target.value)}
+                    placeholder="Display Name (e.g. Leather Poufs)"
+                    style={inputStyle}
+                  />
+                  <input
+                    type="text"
+                    value={cat.brand || ""}
+                    onChange={e => handleCategoryChange(idx, "brand", e.target.value)}
+                    placeholder="Brand Key (e.g. Moroccan Poufs)"
+                    disabled={cat.brand === "all"}
+                    style={inputStyle}
+                  />
+                  <button
+                    type="button"
+                    disabled={cat.brand === "all"}
+                    onClick={() => handleRemoveCategory(idx)}
+                    style={{
+                      background: cat.brand === "all" ? "rgba(255,255,255,0.03)" : "rgba(239,68,68,0.12)",
+                      border: "none",
+                      color: cat.brand === "all" ? "#555" : "#f87171",
+                      borderRadius: "10px",
+                      padding: "10px 14px",
+                      cursor: cat.brand === "all" ? "not-allowed" : "pointer",
+                      fontSize: "12.5px"
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: "10px", alignItems: "center", paddingTop: "12px", borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+              <input
+                type="text"
+                value={newCatName}
+                onChange={e => setNewCatName(e.target.value)}
+                placeholder="New Category Name (e.g. Rugs & Carpets)"
+                style={inputStyle}
+              />
+              <input
+                type="text"
+                value={newCatBrand}
+                onChange={e => setNewCatBrand(e.target.value)}
+                placeholder="Brand Key (optional)"
+                style={inputStyle}
+              />
+              <button
+                type="button"
+                onClick={handleAddCategory}
+                style={{
+                  background: "#a855f7",
+                  border: "none",
+                  color: "#fff",
+                  borderRadius: "10px",
+                  padding: "10px 16px",
+                  fontSize: "13px",
+                  fontWeight: "600",
+                  cursor: "pointer",
+                  whiteSpace: "nowrap"
+                }}
+              >
+                + Add Category
+              </button>
             </div>
           </div>
 

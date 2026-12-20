@@ -413,7 +413,12 @@ export function UnifiedControlBar({
           alignItems: "center",
           pointerEvents: "auto",
           height: "56px",
-          overflow: "hidden", // Crucial for clipping content during resize
+          maxWidth: "calc(100vw - 20px)",
+          overflowX: "auto",
+          overflowY: "hidden",
+          WebkitOverflowScrolling: "touch",
+          scrollbarWidth: "none",
+          touchAction: "pan-x",
         }}
       >
         {/* 
@@ -873,6 +878,9 @@ export function UnifiedControlBar({
         }
         .mobile-filters {
           display: none !important;
+        }
+        .control-bar-island::-webkit-scrollbar {
+          display: none;
         }
         @media (max-height: 800px) {
           .control-bar-container {

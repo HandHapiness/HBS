@@ -158,7 +158,7 @@ export default function AdminOrdersPage() {
                     </div>
                   )}
 
-                  <div style={{ display: "grid", gridTemplateColumns: "160px 1fr 180px auto", gap: "10px", alignItems: "end" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "10px", alignItems: "end" }}>
                     <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                       <label style={{ fontSize: "11px", color: "#888" }}>Status</label>
                       <select
