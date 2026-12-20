@@ -1,11 +1,10 @@
 {
-  "lastPublishedAt": "2026-12-19T18:54:42.607Z",
+  "lastPublishedAt": "2026-12-20T05:36:33.742Z",
   "productSlug": "slippers-unisex",
   "productTitle": "Slippers - Unisex",
   "images": [
-    "https://handmadebestseller.com/images/uploads/slippers-unisex-1797706376970-l94019-main.jpg",
-    "https://handmadebestseller.com/images/uploads/slippers-unisex-1797706376970-l94019-product-14381651518726988-7226.jpg",
-    "https://handmadebestseller.com/images/uploads/slippers-unisex-1797706376970-l94019-product-14381651518726988-7227.jpg"
+    "https://handmadebestseller.com/images/uploads/slippers-unisex-1797744898674-iroyqi-main.jpg",
+    "https://handmadebestseller.com/images/uploads/slippers-unisex-1797744898674-iroyqi-product-7276.jpg"
   ],
   "note": "Trigger HBS deployment after all image commits are complete."
 }
