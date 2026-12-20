@@ -14,12 +14,9 @@ export default async function handler(req, res) {
     const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
     const REPO_OWNER = 'HandHapiness';
     const REPO_NAME = 'HBS';
-    const FILE_PATH = 'src/components/grid/products.json';
+    const FILE_PATH = 'backend/bags.json'; // الفيشي الحقيقي ديال السيت
 
-    // 1. جلب لاليست ديال المنتجات من GitHub
-    let sha = null;
-    let productsList = [];
-
+    // 1. جلب لاليست الحالية من backend/bags.json فـ GitHub
     const getRes = await fetch(
       `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}?ref=main`,
       {
@@ -29,6 +26,9 @@ export default async function handler(req, res) {
         },
       }
     );
+
+    let sha = null;
+    let productsList = [];
 
     if (getRes.ok) {
       const data = await getRes.json();
@@ -41,29 +41,51 @@ export default async function handler(req, res) {
       }
     }
 
-    // 2. تنسيق البرودوي لي جاي من n8n ليناسب الـ 3D Grid
-    const newProduct = {
-      id: product.slug || `prod-${Date.now()}`,
-      title: product.title,
-      name: product.title,
-      price: product.price,
-      description: product.description || '',
-      category: product.category || "Bag Strap - Women's",
-      image: product.image || (product.images && product.images[0]) || '',
-      images: product.images || [],
-      variants: product.variants || [],
-      createdAt: new Date().toISOString()
-    };
+    // 2. تحديد الـ Brand أوتوماتيكياً باش الفلتر ديال Shoesgrid يبينو فـ بلاصتو
+    let assignedBrand = "Moroccan Bags";
+    const categoryLower = String(product.category || '').toLowerCase();
+    const titleLower = String(product.title || '').toLowerCase();
 
-    // إضافة أو تحديث البرودوي
-    const index = productsList.findIndex(p => p.id === newProduct.id);
-    if (index > -1) {
-      productsList[index] = newProduct;
+    if (categoryLower.includes('slipper') || categoryLower.includes('shoe') || titleLower.includes('slipper')) {
+      assignedBrand = "Moroccan Footwear";
+    } else if (categoryLower.includes('decor') || categoryLower.includes('home') || titleLower.includes('decor')) {
+      assignedBrand = "Moroccan Home";
     } else {
-      productsList.push(newProduct);
+      assignedBrand = "Moroccan Bags"; // بالنسبة لـ Bag Strap واي صاك
     }
 
-    // 3. كتابة الملف فـ GitHub
+    // 3. تنسيق البرودوي بنفس الفورما لي كتقراها Shoesgrid.jsx بالتمام
+    const mainImageUrl = product.image || (Array.isArray(product.images) ? product.images[0] : '');
+    const galleryImages = Array.isArray(product.images) ? product.images : (mainImageUrl ? [mainImageUrl] : []);
+
+    const newShoeItem = {
+      id: product.slug || `hbs-${Date.now()}`,
+      sku: product.variants?.[0]?.sku || `HBS-${Date.now()}`,
+      title: product.title,
+      name: product.title,
+      price: Number(product.price || 0),
+      brand: assignedBrand, // Moroccan Bags | Moroccan Footwear | Moroccan Home
+      category: product.category || "Bag Strap - Women's",
+      image_url: mainImageUrl, // السيت كيقرا هادي فـ preload و R3F
+      gallery: galleryImages,
+      description: product.description || '',
+      variants: product.variants || [],
+      status: "active",
+      updatedAt: new Date().toISOString()
+    };
+
+    // 4. إضافة البرودوي فـ أول القائمة (باش يخرج هو اللول فالسيت)
+    const existingIndex = productsList.findIndex(
+      (p) => (p.sku && p.sku === newShoeItem.sku) || (p.title && p.title === newShoeItem.title)
+    );
+
+    if (existingIndex > -1) {
+      productsList[existingIndex] = { ...productsList[existingIndex], ...newShoeItem };
+    } else {
+      productsList.unshift(newShoeItem); // unshift باش يجي فـ أول الشبكة
+    }
+
+    // 5. عمل Commit وحفظ التعديل فـ backend/bags.json فـ GitHub
     const updateRes = await fetch(
       `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}`,
       {
@@ -73,7 +95,7 @@ export default async function handler(req, res) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          message: `Add product: ${newProduct.title} to 3D grid [deploy]`,
+          message: `Add ${newShoeItem.title} to bags.json [skip ci]`,
           content: Buffer.from(JSON.stringify(productsList, null, 2)).toString('base64'),
           sha: sha || undefined,
           branch: 'main',
@@ -88,8 +110,8 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       success: true,
-      message: 'Product successfully added to 3D Grid data!',
-      product: newProduct
+      message: `Product added to ${assignedBrand} successfully!`,
+      item: newShoeItem,
     });
 
   } catch (error) {
