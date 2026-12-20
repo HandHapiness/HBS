@@ -7,10 +7,10 @@
     "price": 1000,
     "brand": "Moroccan Footwear",
     "category": "Slippers - Unisex",
-    "image_url": "https://handmadebestseller.com/images/uploads/slippers-unisex-1797744898674-iroyqi-main.jpg",
+    "image_url": "./images/uploads/slippers-unisex-1797744898674-iroyqi-main.jpg",
     "gallery": [
-      "https://handmadebestseller.com/images/uploads/slippers-unisex-1797744898674-iroyqi-main.jpg",
-      "https://handmadebestseller.com/images/uploads/slippers-unisex-1797744898674-iroyqi-product-7276.jpg"
+      "./images/uploads/slippers-unisex-1797744898674-iroyqi-main.jpg",
+      "./images/uploads/slippers-unisex-1797744898674-iroyqi-product-7276.jpg"
     ],
     "description": "Slippers - Unisex",
     "variants": [],
