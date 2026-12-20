@@ -1,5 +1,23 @@
 [
   {
+    "id": "slippers-unisex",
+    "sku": "HBS-1797745078914",
+    "title": "Slippers - Unisex",
+    "name": "Slippers - Unisex",
+    "price": 1000,
+    "brand": "Moroccan Footwear",
+    "category": "Slippers - Unisex",
+    "image_url": "https://handmadebestseller.com/images/uploads/slippers-unisex-1797744898674-iroyqi-main.jpg",
+    "gallery": [
+      "https://handmadebestseller.com/images/uploads/slippers-unisex-1797744898674-iroyqi-main.jpg",
+      "https://handmadebestseller.com/images/uploads/slippers-unisex-1797744898674-iroyqi-product-7276.jpg"
+    ],
+    "description": "Slippers - Unisex",
+    "variants": [],
+    "status": "active",
+    "updatedAt": "2026-12-20T05:37:58.914Z"
+  },
+  {
     "title": "Adjustable Leather Barefoot Sandals - black Flat Sandals for",
     "price": "$86",
     "image_url": "/bags/bag_0_adjustable_leather_b.png",
