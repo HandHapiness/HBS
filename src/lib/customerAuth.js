@@ -10,8 +10,9 @@ const JWT_SECRET =
 const CUSTOMERS_FILE = path.resolve(process.cwd(), "backend/customers.json");
 const ORDERS_FILE = path.resolve(process.cwd(), "backend/orders.json");
 const SUPPORT_FILE = path.resolve(process.cwd(), "backend/support_messages.json");
+const AGENTS_FILE = path.resolve(process.cwd(), "backend/agents.json");
 
-export const SUPPORT_AGENTS = [
+export const DEFAULT_SUPPORT_AGENTS = [
   {
     id: "sarah",
     name: "Sarah",
@@ -20,6 +21,8 @@ export const SUPPORT_AGENTS = [
     initials: "SR",
     accent: "#7c3aed",
     availability: "Online · Avg reply < 2h",
+    whatsappNumber: "",
+    whatsappApiKey: "",
   },
   {
     id: "yassir",
@@ -29,6 +32,8 @@ export const SUPPORT_AGENTS = [
     initials: "YS",
     accent: "#0284c7",
     availability: "Online · Avg reply < 2h",
+    whatsappNumber: "",
+    whatsappApiKey: "",
   },
   {
     id: "sufiane",
@@ -38,8 +43,12 @@ export const SUPPORT_AGENTS = [
     initials: "SF",
     accent: "#3b2314",
     availability: "Online · Avg reply < 3h",
+    whatsappNumber: "+212708040530",
+    whatsappApiKey: "",
   },
 ];
+
+export const SUPPORT_AGENTS = DEFAULT_SUPPORT_AGENTS;
 
 function readJson(filePath) {
   try {
@@ -79,6 +88,25 @@ export function getSupportMessages() {
 
 export function saveSupportMessages(messages) {
   writeJson(SUPPORT_FILE, messages);
+}
+
+export function getAgentsConfig() {
+  const stored = readJson(AGENTS_FILE);
+  if (Array.isArray(stored) && stored.length > 0) {
+    return stored;
+  }
+  return DEFAULT_SUPPORT_AGENTS;
+}
+
+export function saveAgentsConfig(agents) {
+  writeJson(AGENTS_FILE, agents);
+}
+
+export function buildWhatsAppUrl(phoneNumber, text) {
+  const digits = String(phoneNumber || "").replace(/[^0-9]/g, "");
+  if (!digits) return null;
+  const encoded = encodeURIComponent(text || "");
+  return `https://wa.me/${digits}?text=${encoded}`;
 }
 
 export function hashPassword(password, salt) {

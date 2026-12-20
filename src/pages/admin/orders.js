@@ -83,13 +83,26 @@ export default function AdminOrdersPage() {
       </Head>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-        <div>
-          <h1 style={{ fontSize: "28px", fontWeight: "700", color: "#fff", margin: "0 0 6px" }}>
-            Wholesale Orders &amp; Tracking
-          </h1>
-          <p style={{ fontSize: "14px", color: "#aaa", margin: 0 }}>
-            Manage customer wholesale orders, assign tracking numbers, and update delivery statuses. Changes appear live in the customer&rsquo;s dashboard.
-          </p>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
+          <div>
+            <h1 style={{ fontSize: "28px", fontWeight: "700", color: "#fff", margin: "0 0 6px" }}>
+              Wholesale Orders &amp; Tracking
+            </h1>
+            <p style={{ fontSize: "14px", color: "#aaa", margin: 0 }}>
+              Manage customer wholesale orders, assign tracking numbers, and update delivery statuses. Changes appear live in the customer&rsquo;s dashboard.
+            </p>
+          </div>
+          <button type="button" onClick={fetchOrders} style={{
+            background: "rgba(255,255,255,0.06)",
+            border: "1px solid rgba(255,255,255,0.12)",
+            color: "#fff",
+            borderRadius: "10px",
+            padding: "10px 16px",
+            fontSize: "13px",
+            cursor: "pointer"
+          }}>
+            ↻ Refresh Orders
+          </button>
         </div>
 
         {notice && (
@@ -127,6 +140,23 @@ export default function AdminOrdersPage() {
                       </div>
                     </div>
                   </div>
+
+                  {/* Ordered items */}
+                  {Array.isArray(order.items) && order.items.length > 0 && (
+                    <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                      {order.items.map((item) => (
+                        <div key={item.key} style={{ display: "flex", alignItems: "center", gap: "8px", background: "rgba(255,255,255,0.04)", borderRadius: "10px", padding: "6px 10px" }}>
+                          {item.image_url && <img src={item.image_url} alt="" style={{ width: "32px", height: "32px", borderRadius: "6px", objectFit: "cover", background: "#fff" }} />}
+                          <div style={{ fontSize: "12px", color: "#ddd" }}>
+                            <div style={{ fontWeight: "600" }}>{item.title}</div>
+                            <div style={{ color: "#999", fontSize: "11px" }}>
+                              {item.sku ? `SKU: ${item.sku} · ` : ""}Qty {item.qty} × {formatMoney(item.wholesaleUnitPrice)}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   <div style={{ display: "grid", gridTemplateColumns: "160px 1fr 180px auto", gap: "10px", alignItems: "end" }}>
                     <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>

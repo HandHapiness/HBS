@@ -9,8 +9,55 @@ function getProducts() {
   return JSON.parse(fs.readFileSync(PRODUCTS_FILE, "utf8"));
 }
 
-function saveProducts(products) {
-  fs.writeFileSync(PRODUCTS_FILE, JSON.stringify(products, null, 2), "utf8");
+async function saveProducts(products, commitMessage = "Update products catalog [skip ci]") {
+  try {
+    fs.writeFileSync(PRODUCTS_FILE, JSON.stringify(products, null, 2), "utf8");
+    return;
+  } catch (err) {
+    // Fallback to GitHub API when running on a read-only filesystem (e.g. Vercel)
+    const token = process.env.GITHUB_TOKEN;
+    if (!token) throw err;
+
+    const repoOwner = process.env.GITHUB_REPO_OWNER || "HandHapiness";
+    const repoName = process.env.GITHUB_REPO_NAME || "HBS";
+    const filePath = "backend/bags.json";
+
+    const getRes = await fetch(
+      `https://api.github.com/repos/${repoOwner}/${repoName}/contents/${filePath}?ref=main`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github.v3+json",
+        },
+      }
+    );
+    let sha;
+    if (getRes.ok) {
+      const data = await getRes.json();
+      sha = data.sha;
+    }
+
+    const putRes = await fetch(
+      `https://api.github.com/repos/${repoOwner}/${repoName}/contents/${filePath}`,
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: commitMessage,
+          content: Buffer.from(JSON.stringify(products, null, 2)).toString("base64"),
+          sha,
+          branch: "main",
+        }),
+      }
+    );
+    if (!putRes.ok) {
+      const putErr = await putRes.json().catch(() => ({}));
+      throw new Error(putErr.message || err.message);
+    }
+  }
 }
 
 function normalizePrice(value) {
@@ -65,7 +112,7 @@ export default async function handler(req, res) {
 
         // Add to products array
         products.push(newProduct);
-        saveProducts(products);
+        await saveProducts(products, `Add ${newProduct.title} [skip ci]`);
 
         return res.status(201).json({ success: true, product: newProduct });
       } catch (err) {
@@ -106,7 +153,7 @@ export default async function handler(req, res) {
         };
 
         products[index] = updatedProduct;
-        saveProducts(products);
+        await saveProducts(products, `Update ${updatedProduct.title} [skip ci]`);
 
         return res.status(200).json({ success: true, product: updatedProduct });
       } catch (err) {
@@ -116,19 +163,30 @@ export default async function handler(req, res) {
 
     case "DELETE":
       try {
-        const { index } = req.query;
-        const idx = parseInt(index, 10);
+        const { index, sku, title } = req.query;
+        let idx = parseInt(index, 10);
+
         if (isNaN(idx) || idx < 0 || idx >= products.length) {
-          return res.status(400).json({ error: "Invalid product index" });
+          idx = -1;
+          if (sku) {
+            idx = products.findIndex((p) => p.sku && String(p.sku) === String(sku));
+          }
+          if (idx === -1 && title) {
+            idx = products.findIndex((p) => p.title && String(p.title) === String(title));
+          }
+        }
+
+        if (idx < 0 || idx >= products.length) {
+          return res.status(400).json({ error: "Product not found or invalid index" });
         }
 
         const deleted = products.splice(idx, 1);
-        saveProducts(products);
+        await saveProducts(products, `Delete ${deleted[0]?.title || "product"} [skip ci]`);
 
         return res.status(200).json({ success: true, deleted: deleted[0] });
       } catch (err) {
         console.error("Error deleting product:", err);
-        return res.status(500).json({ error: "Failed to delete product" });
+        return res.status(500).json({ error: "Failed to delete product: " + err.message });
       }
 
     default:

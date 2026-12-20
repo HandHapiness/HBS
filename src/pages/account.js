@@ -53,6 +53,8 @@ export default function CustomerAccountPage() {
   const [supportSending, setSupportSending] = useState(false);
   const [supportNotice, setSupportNotice] = useState("");
   const [supportError, setSupportError] = useState("");
+  const [lastWhatsappUrl, setLastWhatsappUrl] = useState(null);
+  const [threadReplies, setThreadReplies] = useState({});
 
   useEffect(() => {
     if (router.isReady && router.query.tab && TABS.some((t) => t.id === router.query.tab)) {
@@ -93,6 +95,17 @@ export default function CustomerAccountPage() {
       fetchSupport();
     }
   }, [token, fetchOrders, fetchSupport]);
+
+  // Auto-sync order statuses & support replies while viewing those tabs
+  useEffect(() => {
+    if (!token) return;
+    if (activeTab !== "orders" && activeTab !== "support") return;
+    const id = setInterval(() => {
+      if (activeTab === "orders") fetchOrders();
+      if (activeTab === "support") fetchSupport();
+    }, 8000);
+    return () => clearInterval(id);
+  }, [token, activeTab, fetchOrders, fetchSupport]);
 
   const handlePlaceOrder = async () => {
     setOrderError("");
@@ -142,12 +155,14 @@ export default function CustomerAccountPage() {
     }
   };
 
-  const handleSendSupport = async (e) => {
-    e.preventDefault();
+  const handleSendSupport = async (e, threadId = null, overrideAgentId = null, overrideText = null) => {
+    if (e) e.preventDefault();
     setSupportError("");
     setSupportNotice("");
+    setLastWhatsappUrl(null);
     setSupportSending(true);
     try {
+      const msgText = overrideText !== null ? overrideText : supportMessage;
       const res = await fetch("/api/customer/support", {
         method: "POST",
         headers: {
@@ -155,15 +170,21 @@ export default function CustomerAccountPage() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          agentId: selectedAgentId,
+          agentId: overrideAgentId || selectedAgentId,
           subject: supportSubject,
-          message: supportMessage,
+          message: msgText,
+          threadId,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to send message");
-      setSupportSubject("");
-      setSupportMessage("");
+      if (threadId) {
+        setThreadReplies((prev) => ({ ...prev, [threadId]: "" }));
+      } else {
+        setSupportSubject("");
+        setSupportMessage("");
+      }
+      if (data.whatsappUrl) setLastWhatsappUrl(data.whatsappUrl);
       setSupportNotice(`Message sent to ${data.message.agentName}!`);
       await fetchSupport();
     } catch (err) {
@@ -487,12 +508,13 @@ export default function CustomerAccountPage() {
                   <div style={{ background: "#fff", borderRadius: "20px", padding: "24px", border: "1px solid rgba(0,0,0,0.07)" }}>
                     <h2 style={{ margin: "0 0 6px", fontSize: "18px" }}>Choose Your Support Agent</h2>
                     <p style={{ margin: "0 0 16px", fontSize: "13px", color: "#666" }}>
-                      Select who you&rsquo;d like to speak with — Sarah, Yassir, or Sufiane.
+                      Select who you&rsquo;d like to speak with — message them here or directly on WhatsApp.
                     </p>
 
                     <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "20px" }}>
                       {agents.map((agent) => {
                         const selected = agent.id === selectedAgentId;
+                        const waDigits = String(agent.whatsappNumber || "").replace(/[^0-9]/g, "");
                         return (
                           <button
                             key={agent.id}
@@ -513,8 +535,15 @@ export default function CustomerAccountPage() {
                             <div style={{ width: "44px", height: "44px", borderRadius: "50%", background: agent.accent, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "14px", flexShrink: 0 }}>
                               {agent.initials}
                             </div>
-                            <div style={{ minWidth: 0 }}>
-                              <div style={{ fontSize: "14px", fontWeight: "700", color: "#111" }}>{agent.name}</div>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                                <span style={{ fontSize: "14px", fontWeight: "700", color: "#111" }}>{agent.name}</span>
+                                {waDigits && (
+                                  <span style={{ fontSize: "10px", fontWeight: "700", background: "#dcfce7", color: "#166534", padding: "2px 7px", borderRadius: "999px" }}>
+                                    WhatsApp Linked
+                                  </span>
+                                )}
+                              </div>
                               <div style={{ fontSize: "12px", fontWeight: "600", color: agent.accent }}>{agent.role}</div>
                               <div style={{ fontSize: "11.5px", color: "#666", marginTop: "2px" }}>{agent.description}</div>
                             </div>
@@ -523,7 +552,7 @@ export default function CustomerAccountPage() {
                       })}
                     </div>
 
-                    <form onSubmit={handleSendSupport} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                    <form onSubmit={(e) => handleSendSupport(e)} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
                       <div style={{ fontSize: "12.5px", fontWeight: "600", color: "#333" }}>
                         Message {selectedAgent?.name}
                       </div>
@@ -542,37 +571,145 @@ export default function CustomerAccountPage() {
                         onChange={(e) => setSupportMessage(e.target.value)}
                         style={{ ...inputStyle, resize: "vertical" }}
                       />
-                      {supportNotice && <div style={{ fontSize: "12.5px", color: "#15803d" }}>{supportNotice}</div>}
+                      {supportNotice && (
+                        <div style={{ fontSize: "12.5px", color: "#15803d", background: "#f0fdf4", border: "1px solid #bbf7d0", padding: "10px 12px", borderRadius: "10px", display: "flex", flexDirection: "column", gap: "8px" }}>
+                          <span>{supportNotice}</span>
+                          {lastWhatsappUrl && (
+                            <a
+                              href={lastWhatsappUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                background: "#16a34a",
+                                color: "#fff",
+                                textDecoration: "none",
+                                borderRadius: "8px",
+                                padding: "8px 14px",
+                                fontWeight: "600",
+                                fontSize: "12.5px",
+                              }}
+                            >
+                              Send directly to {selectedAgent?.name} on WhatsApp ↗
+                            </a>
+                          )}
+                        </div>
+                      )}
                       {supportError && <div style={{ fontSize: "12.5px", color: "#b91c1c" }}>{supportError}</div>}
-                      <button type="submit" disabled={supportSending} style={{ ...primaryBtn, padding: "12px" }}>
-                        {supportSending ? "Sending..." : `Send Message to ${selectedAgent?.name}`}
-                      </button>
+                      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                        <button type="submit" disabled={supportSending} style={{ ...primaryBtn, padding: "12px", flex: 1 }}>
+                          {supportSending ? "Sending..." : `Send to ${selectedAgent?.name}`}
+                        </button>
+                        {String(selectedAgent?.whatsappNumber || "").replace(/[^0-9]/g, "") && (
+                          <a
+                            href={`https://wa.me/${String(selectedAgent.whatsappNumber).replace(/[^0-9]/g, "")}?text=${encodeURIComponent(`Hello ${selectedAgent.name}, I'm ${customer.name} (${customer.email}). ${supportMessage || ""}`)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{
+                              background: "#16a34a",
+                              color: "#fff",
+                              textDecoration: "none",
+                              borderRadius: "10px",
+                              padding: "12px 16px",
+                              fontSize: "12.5px",
+                              fontWeight: "600",
+                              display: "inline-flex",
+                              alignItems: "center",
+                            }}
+                          >
+                            WhatsApp ↗
+                          </a>
+                        )}
+                      </div>
                     </form>
                   </div>
 
                   <div style={{ background: "#fff", borderRadius: "20px", padding: "24px", border: "1px solid rgba(0,0,0,0.07)" }}>
-                    <h2 style={{ margin: "0 0 14px", fontSize: "18px" }}>Your Support History ({supportMessages.length})</h2>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
+                      <h2 style={{ margin: 0, fontSize: "18px" }}>Support Chat ({supportMessages.length})</h2>
+                      <button type="button" onClick={fetchSupport} style={{ ...secondaryBtn, padding: "5px 10px", fontSize: "11.5px" }}>
+                        ↻ Refresh
+                      </button>
+                    </div>
                     {supportMessages.length === 0 ? (
                       <div style={{ color: "#777", fontSize: "13px", padding: "24px 0" }}>
                         No messages yet. Pick an agent on the left to start a conversation!
                       </div>
                     ) : (
-                      <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                        {supportMessages.map((msg) => (
-                          <div key={msg.id} style={{ border: "1px solid rgba(0,0,0,0.07)", borderRadius: "12px", padding: "14px" }}>
-                            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", marginBottom: "6px" }}>
-                              <strong style={{ color: "#3b2314" }}>To: {msg.agentName}</strong>
-                              <span style={{ color: "#888" }}>{new Date(msg.createdAt).toLocaleDateString()}</span>
-                            </div>
-                            <div style={{ fontSize: "13px", fontWeight: "600", marginBottom: "4px" }}>{msg.subject}</div>
-                            <p style={{ margin: 0, fontSize: "12.5px", color: "#444", lineHeight: "1.5" }}>{msg.message}</p>
-                            {msg.reply && (
-                              <div style={{ marginTop: "10px", padding: "10px", background: "#f4efe9", borderRadius: "8px", fontSize: "12.5px" }}>
-                                <strong>{msg.agentName} replied:</strong> {msg.reply}
+                      <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                        {supportMessages.map((msg) => {
+                          const thread = Array.isArray(msg.thread) && msg.thread.length > 0
+                            ? msg.thread
+                            : [
+                                { id: "c0", sender: "customer", senderName: msg.customerName, text: msg.message, createdAt: msg.createdAt },
+                                ...(msg.reply ? [{ id: "a0", sender: "agent", senderName: msg.agentName, text: msg.reply, createdAt: msg.repliedAt || msg.createdAt }] : []),
+                              ];
+                          return (
+                            <div key={msg.id} style={{ border: "1px solid rgba(0,0,0,0.08)", borderRadius: "14px", padding: "14px", display: "flex", flexDirection: "column", gap: "10px" }}>
+                              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", alignItems: "center" }}>
+                                <strong style={{ color: "#3b2314" }}>{msg.subject} · Agent: {msg.agentName}</strong>
+                                <span style={{
+                                  fontSize: "10.5px",
+                                  fontWeight: "700",
+                                  padding: "2px 8px",
+                                  borderRadius: "999px",
+                                  background: msg.status === "Replied" ? "#dcfce7" : "#fef3c7",
+                                  color: msg.status === "Replied" ? "#166534" : "#92400e",
+                                }}>
+                                  {msg.status}
+                                </span>
                               </div>
-                            )}
-                          </div>
-                        ))}
+
+                              <div style={{ display: "flex", flexDirection: "column", gap: "8px", background: "#f8f7f5", borderRadius: "10px", padding: "10px" }}>
+                                {thread.map((t) => (
+                                  <div
+                                    key={t.id}
+                                    style={{
+                                      alignSelf: t.sender === "customer" ? "flex-end" : "flex-start",
+                                      maxWidth: "82%",
+                                      background: t.sender === "customer" ? "#111" : "#fff",
+                                      color: t.sender === "customer" ? "#fff" : "#111",
+                                      border: t.sender === "customer" ? "none" : "1px solid rgba(0,0,0,0.08)",
+                                      borderRadius: "10px",
+                                      padding: "8px 11px",
+                                    }}
+                                  >
+                                    <div style={{ fontSize: "10px", opacity: 0.7, marginBottom: "2px" }}>
+                                      {t.senderName} · {new Date(t.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                    </div>
+                                    <div style={{ fontSize: "12.5px", lineHeight: "1.45", whiteSpace: "pre-wrap" }}>{t.text}</div>
+                                  </div>
+                                ))}
+                              </div>
+
+                              <div style={{ display: "flex", gap: "6px" }}>
+                                <input
+                                  type="text"
+                                  placeholder={`Reply to ${msg.agentName}...`}
+                                  value={threadReplies[msg.id] || ""}
+                                  onChange={(e) => setThreadReplies((prev) => ({ ...prev, [msg.id]: e.target.value }))}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter" && (threadReplies[msg.id] || "").trim()) {
+                                      e.preventDefault();
+                                      handleSendSupport(null, msg.id, msg.agentId, threadReplies[msg.id]);
+                                    }
+                                  }}
+                                  style={{ ...inputStyle, padding: "8px 10px", fontSize: "12.5px" }}
+                                />
+                                <button
+                                  type="button"
+                                  disabled={supportSending || !(threadReplies[msg.id] || "").trim()}
+                                  onClick={() => handleSendSupport(null, msg.id, msg.agentId, threadReplies[msg.id])}
+                                  style={{ ...primaryBtn, padding: "8px 12px", fontSize: "12px" }}
+                                >
+                                  Send
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
                   </div>

@@ -43,6 +43,10 @@ export default function AdminProducts() {
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const [formError, setFormError] = useState("");
   const [formSuccess, setFormSuccess] = useState("");
+  const [confirmDeleteIdx, setConfirmDeleteIdx] = useState(null);
+  const [deletingIdx, setDeletingIdx] = useState(null);
+  const [tableNotice, setTableNotice] = useState("");
+  const [tableError, setTableError] = useState("");
 
   const fetchProducts = () => {
     const token = localStorage.getItem("admin_token");
@@ -349,22 +353,32 @@ export default function AdminProducts() {
     }
   };
 
-  const handleDelete = async (index) => {
-    if (!confirm("Are you sure you want to delete this product?")) return;
+  const handleDelete = async (index, product) => {
     const token = localStorage.getItem("admin_token");
+    setDeletingIdx(index);
+    setTableError("");
+    setTableNotice("");
 
     try {
-      const res = await fetch(`/api/admin/products?index=${index}`, {
+      const params = new URLSearchParams({ index: String(index) });
+      if (product?.sku) params.set("sku", product.sku);
+      if (product?.title) params.set("title", product.title);
+
+      const res = await fetch(`/api/admin/products?${params.toString()}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` }
       });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const data = await res.json();
         throw new Error(data.error || "Failed to delete product");
       }
+      setConfirmDeleteIdx(null);
+      setTableNotice(`Deleted "${product?.title || "product"}" successfully.`);
       fetchProducts();
     } catch (err) {
-      alert("Delete failed: " + err.message);
+      setTableError("Delete failed: " + err.message);
+    } finally {
+      setDeletingIdx(null);
     }
   };
 
@@ -535,6 +549,17 @@ export default function AdminProducts() {
           </div>
         </div>
 
+        {tableNotice && (
+          <div style={{ background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.25)", color: "#4ade80", padding: "12px 16px", borderRadius: "10px", fontSize: "13px" }}>
+            {tableNotice}
+          </div>
+        )}
+        {tableError && (
+          <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", color: "#f87171", padding: "12px 16px", borderRadius: "10px", fontSize: "13px" }}>
+            {tableError}
+          </div>
+        )}
+
         {/* Product Table */}
         {loading ? (
           <div style={{ color: "#aaa", fontSize: "14px" }}>Loading products catalog...</div>
@@ -613,17 +638,54 @@ export default function AdminProducts() {
                         }}>
                           Edit
                         </button>
-                        <button onClick={() => handleDelete(originalIndex)} style={{
-                          background: "rgba(239,68,68,0.1)",
-                          border: "none",
-                          color: "#f87171",
-                          padding: "6px 12px",
-                          borderRadius: "6px",
-                          cursor: "pointer",
-                          fontSize: "12.5px"
-                        }}>
-                          Delete
-                        </button>
+                        {confirmDeleteIdx === originalIndex ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={deletingIdx === originalIndex}
+                              onClick={() => handleDelete(originalIndex, p)}
+                              style={{
+                                background: "#ef4444",
+                                border: "none",
+                                color: "#fff",
+                                padding: "6px 10px",
+                                borderRadius: "6px",
+                                cursor: deletingIdx === originalIndex ? "not-allowed" : "pointer",
+                                fontSize: "12px",
+                                fontWeight: "600"
+                              }}
+                            >
+                              {deletingIdx === originalIndex ? "Deleting..." : "Confirm"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteIdx(null)}
+                              style={{
+                                background: "rgba(255,255,255,0.08)",
+                                border: "none",
+                                color: "#ccc",
+                                padding: "6px 10px",
+                                borderRadius: "6px",
+                                cursor: "pointer",
+                                fontSize: "12px"
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <button type="button" onClick={() => setConfirmDeleteIdx(originalIndex)} style={{
+                            background: "rgba(239,68,68,0.1)",
+                            border: "none",
+                            color: "#f87171",
+                            padding: "6px 12px",
+                            borderRadius: "6px",
+                            cursor: "pointer",
+                            fontSize: "12.5px"
+                          }}>
+                            Delete
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

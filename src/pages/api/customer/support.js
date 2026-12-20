@@ -3,60 +3,144 @@ import {
   authenticateCustomer,
   getSupportMessages,
   saveSupportMessages,
-  SUPPORT_AGENTS,
+  getAgentsConfig,
+  buildWhatsAppUrl,
 } from "@/lib/customerAuth";
+
+function sanitizeAgentForClient(agent) {
+  return {
+    id: agent.id,
+    name: agent.name,
+    role: agent.role,
+    description: agent.description,
+    initials: agent.initials,
+    accent: agent.accent,
+    availability: agent.availability,
+    hasWhatsApp: Boolean(String(agent.whatsappNumber || "").replace(/[^0-9]/g, "")),
+    whatsappNumber: agent.whatsappNumber || "",
+  };
+}
 
 export default async function handler(req, res) {
   const authed = authenticateCustomer(req);
   if (!authed) return res.status(401).json({ error: "Unauthorized" });
 
+  const agents = getAgentsConfig();
+
   if (req.method === "GET") {
     const all = getSupportMessages();
     const mine = all
       .filter((m) => m.customerId === authed.id)
-      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
     return res.status(200).json({
       success: true,
-      agents: SUPPORT_AGENTS,
+      agents: agents.map(sanitizeAgentForClient),
       messages: mine,
     });
   }
 
   if (req.method === "POST") {
-    const { agentId, subject = "", message } = req.body || {};
-    const agent = SUPPORT_AGENTS.find((a) => a.id === agentId);
+    const { agentId, subject = "", message, threadId = null } = req.body || {};
+    const agent = agents.find((a) => a.id === agentId);
     if (!agent) {
-      return res.status(400).json({ error: "Please choose a support agent (Sarah, Yassir, or Sufiane)." });
+      return res.status(400).json({ error: "Please choose a support agent." });
     }
     const cleanMsg = String(message || "").trim();
     if (!cleanMsg) {
       return res.status(400).json({ error: "Please enter a message." });
     }
 
-    const entry = {
-      id: `msg_${crypto.randomBytes(6).toString("hex")}`,
-      customerId: authed.id,
-      customerName: authed.name,
-      customerEmail: authed.email,
-      agentId: agent.id,
-      agentName: agent.name,
-      subject: String(subject || "").trim() || "Wholesale Support Request",
-      message: cleanMsg,
-      status: "Open",
-      reply: "",
-      createdAt: new Date().toISOString(),
-    };
-
     const all = getSupportMessages();
-    all.unshift(entry);
+    const now = new Date().toISOString();
+
+    let savedEntry;
+    if (threadId) {
+      const idx = all.findIndex((m) => m.id === threadId && m.customerId === authed.id);
+      if (idx !== -1) {
+        if (!Array.isArray(all[idx].thread)) {
+          all[idx].thread = [
+            {
+              id: `t_${all[idx].id}`,
+              sender: "customer",
+              senderName: all[idx].customerName,
+              text: all[idx].message,
+              createdAt: all[idx].createdAt,
+            },
+            ...(all[idx].reply
+              ? [
+                  {
+                    id: `r_${all[idx].id}`,
+                    sender: "agent",
+                    senderName: all[idx].agentName,
+                    text: all[idx].reply,
+                    createdAt: all[idx].repliedAt || all[idx].createdAt,
+                  },
+                ]
+              : []),
+          ];
+        }
+        all[idx].thread.push({
+          id: `t_${crypto.randomBytes(4).toString("hex")}`,
+          sender: "customer",
+          senderName: authed.name,
+          text: cleanMsg,
+          createdAt: now,
+        });
+        all[idx].status = "Open";
+        all[idx].updatedAt = now;
+        savedEntry = all[idx];
+      }
+    }
+
+    if (!savedEntry) {
+      savedEntry = {
+        id: `msg_${crypto.randomBytes(6).toString("hex")}`,
+        customerId: authed.id,
+        customerName: authed.name,
+        customerEmail: authed.email,
+        agentId: agent.id,
+        agentName: agent.name,
+        subject: String(subject || "").trim() || "Wholesale Support Request",
+        message: cleanMsg,
+        status: "Open",
+        reply: "",
+        thread: [
+          {
+            id: `t_${crypto.randomBytes(4).toString("hex")}`,
+            sender: "customer",
+            senderName: authed.name,
+            text: cleanMsg,
+            createdAt: now,
+          },
+        ],
+        createdAt: now,
+        updatedAt: now,
+      };
+      all.unshift(savedEntry);
+    }
+
     saveSupportMessages(all);
+
+    const waText = `Hello ${agent.name}, I'm ${authed.name} (${authed.email}) from HandmadeBestSeller.\nSubject: ${savedEntry.subject}\n\n${cleanMsg}`;
+    const whatsappUrl = buildWhatsAppUrl(agent.whatsappNumber, waText);
+
+    // Optional server-side WhatsApp push via CallMeBot if agent has an API key configured
+    if (agent.whatsappNumber && agent.whatsappApiKey) {
+      const digits = String(agent.whatsappNumber).replace(/[^0-9]/g, "");
+      try {
+        const cbUrl = `https://api.callmebot.com/whatsapp.php?phone=${digits}&text=${encodeURIComponent(waText)}&apikey=${encodeURIComponent(agent.whatsappApiKey)}`;
+        await fetch(cbUrl);
+      } catch (e) {
+        console.error("WhatsApp CallMeBot notify error:", e.message);
+      }
+    }
 
     // Notify Telegram if configured
     const token = process.env.TELEGRAM_BOT_TOKEN;
     const chatId = process.env.TELEGRAM_CHAT_ID;
     if (token && chatId) {
       try {
-        const text = `*Support Message for ${agent.name}*\n*From:* ${authed.name} (${authed.email})\n*Subject:* ${entry.subject}\n\n${cleanMsg}`;
+        const text = `*Support Message for ${agent.name}*\n*From:* ${authed.name} (${authed.email})\n*Subject:* ${savedEntry.subject}\n\n${cleanMsg}`;
         await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -67,7 +151,11 @@ export default async function handler(req, res) {
       }
     }
 
-    return res.status(201).json({ success: true, message: entry });
+    return res.status(201).json({
+      success: true,
+      message: savedEntry,
+      whatsappUrl,
+    });
   }
 
   res.setHeader("Allow", ["GET", "POST"]);
