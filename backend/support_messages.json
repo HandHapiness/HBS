@@ -8,7 +8,7 @@
     "agentName": "Sufiane",
     "subject": "test",
     "message": "test",
-    "status": "Replied",
+    "status": "Open",
     "reply": "you camn't",
     "thread": [
       {
@@ -38,10 +38,17 @@
         "senderName": "Sufiane",
         "text": "you camn't",
         "createdAt": "2026-12-20T16:14:10.393Z"
+      },
+      {
+        "id": "t_c3baa2bb",
+        "sender": "customer",
+        "senderName": "soufiane belgana",
+        "text": "ok",
+        "createdAt": "2026-12-20T16:15:53.734Z"
       }
     ],
     "createdAt": "2026-12-20T16:11:06.439Z",
-    "updatedAt": "2026-12-20T16:14:10.393Z",
+    "updatedAt": "2026-12-20T16:15:53.734Z",
     "repliedAt": "2026-12-20T16:14:10.393Z"
   }
 ]

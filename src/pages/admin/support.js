@@ -12,8 +12,10 @@ export default function AdminSupportPage() {
   const [agentFilter, setAgentFilter] = useState("all");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState(null);
 
-  const fetchSupport = useCallback(async () => {
+  const fetchSupport = useCallback(async (includeAgents = true) => {
     const token = localStorage.getItem("admin_token");
     if (!token) return;
     try {
@@ -23,7 +25,10 @@ export default function AdminSupportPage() {
       const data = await res.json();
       if (res.ok) {
         setMessages(Array.isArray(data.messages) ? data.messages : []);
-        setAgents(Array.isArray(data.agents) ? data.agents : []);
+        if (includeAgents && Array.isArray(data.agents)) {
+          setAgents(data.agents);
+        }
+        setLastUpdated(new Date());
       }
     } catch (err) {
       console.error("Failed to fetch support:", err);
@@ -33,8 +38,17 @@ export default function AdminSupportPage() {
   }, []);
 
   useEffect(() => {
-    fetchSupport();
+    fetchSupport(true);
   }, [fetchSupport]);
+
+  // Auto-refresh customer support chats every 5 seconds so new responses appear live
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const id = setInterval(() => {
+      fetchSupport(false);
+    }, 5000);
+    return () => clearInterval(id);
+  }, [autoRefresh, fetchSupport]);
 
   const handleAgentChange = (idx, field, value) => {
     setAgents((prev) => prev.map((a, i) => (i === idx ? { ...a, [field]: value } : a)));
@@ -135,17 +149,40 @@ export default function AdminSupportPage() {
               Link each agent&rsquo;s WhatsApp number and reply directly to customer support chats.
             </p>
           </div>
-          <button type="button" onClick={fetchSupport} style={{
-            background: "rgba(255,255,255,0.06)",
-            border: "1px solid rgba(255,255,255,0.12)",
-            color: "#fff",
-            borderRadius: "10px",
-            padding: "10px 16px",
-            fontSize: "13px",
-            cursor: "pointer"
-          }}>
-            ↻ Refresh
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              onClick={() => setAutoRefresh((prev) => !prev)}
+              style={{
+                background: autoRefresh ? "rgba(34,197,94,0.14)" : "rgba(255,255,255,0.06)",
+                border: autoRefresh ? "1px solid rgba(34,197,94,0.35)" : "1px solid rgba(255,255,255,0.12)",
+                color: autoRefresh ? "#4ade80" : "#aaa",
+                borderRadius: "10px",
+                padding: "9px 14px",
+                fontSize: "12.5px",
+                fontWeight: "600",
+                cursor: "pointer",
+              }}
+            >
+              {autoRefresh ? "● Live Auto-Refresh (5s)" : "○ Auto-Refresh Paused"}
+            </button>
+            <button type="button" onClick={() => fetchSupport(true)} style={{
+              background: "rgba(255,255,255,0.06)",
+              border: "1px solid rgba(255,255,255,0.12)",
+              color: "#fff",
+              borderRadius: "10px",
+              padding: "10px 16px",
+              fontSize: "13px",
+              cursor: "pointer"
+            }}>
+              ↻ Refresh
+            </button>
+            {lastUpdated && (
+              <span style={{ fontSize: "11.5px", color: "#777" }}>
+                Updated {lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+              </span>
+            )}
+          </div>
         </div>
 
         {notice && (
