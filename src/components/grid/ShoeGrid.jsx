@@ -19,6 +19,7 @@ import { GridCanvas } from "./GridCanvas";
 import { UnifiedControlBar } from "../GridUI";
 import Header from "../Header";
 import ContactModal from "../ContactModal";
+import GalleryLightbox from "../GalleryLightbox";
 import { TopologyBackground } from "../TopologyBackground";
 import "../HoloCardMaterial"; // Registers <holoCardMaterial /> with R3F
 import Link from "next/link";
@@ -32,6 +33,7 @@ initialShoes.forEach((shoe) => {
 // --- MAIN EXPORT ---
 export default function ShoeGrid() {
     const [isContactOpen, setIsContactOpen] = useState(false);
+    const [galleryState, setGalleryState] = useState(null);
     const [products, setProducts] = useState(initialShoes);
     const [zoomTarget, setZoomTarget] = useState(null);
     const [initialZoom] = useState(DEFAULT_CONFIG.zoomOut);
@@ -298,6 +300,9 @@ export default function ShoeGrid() {
                                     ? colorFilter
                                     : EMPTY_COLORS
                             }
+                            onOpenGallery={(product, startIdx = 0) =>
+                                setGalleryState({ product, index: startIdx })
+                            }
                         />
                     ))}
                 </Suspense>
@@ -318,6 +323,11 @@ export default function ShoeGrid() {
                 activeProductData={activeProductData}
                 nikeFilter={nikeFilter}
                 onFilterChange={handleFilterChange}
+            />
+            <GalleryLightbox
+                product={galleryState?.product || null}
+                initialIndex={galleryState?.index || 0}
+                onClose={() => setGalleryState(null)}
             />
             <nav
                 className="policy-corner-links"

@@ -13,6 +13,7 @@ export function GridCanvas({
     interactive,
     filter = "all",
     colorFilter = EMPTY_COLORS,
+    onOpenGallery,
 }) {
     // Calculate filtered items and their new positions
     const { mappedItems, filteredGridDims } = useMemo(() => {
@@ -108,6 +109,7 @@ export function GridCanvas({
                         interactive={interactive && item.matchesFilter}
                         matchesFilter={item.matchesFilter}
                         gridHeight={filteredGridDims.height}
+                        onOpenGallery={onOpenGallery}
                     />
                 );
             })}

@@ -22,6 +22,7 @@ export function ShoeTile({
     interactive,
     matchesFilter = true,
     gridHeight,
+    onOpenGallery,
 }) {
     const ref = useRef();
     const imageRef = useRef();
@@ -429,7 +430,11 @@ export function ShoeTile({
         }
         e.stopPropagation();
         if (rigState.activeId === index) {
-            rigState.activeId = null;
+            if (onOpenGallery) {
+                onOpenGallery(data, 0);
+            } else {
+                rigState.activeId = null;
+            }
         } else {
             const isZoomedOut = rigState.zoom > CONFIG.zoomIn + 2;
             rigState.target.set(-basePos.x, -basePos.y, 0);
