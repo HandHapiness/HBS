@@ -1,5 +1,47 @@
 [
   {
+    "id": "handcrafted-leather-woven-duffle-bag-3-sizes",
+    "sku": "HBS20261220-002",
+    "title": "Handcrafted Leather Woven Duffle Bag | 3 Sizes",
+    "name": "Handcrafted Leather Woven Duffle Bag | 3 Sizes",
+    "price": 63.49,
+    "brand": "Moroccan Bags",
+    "category": "Bag Strap - Women's",
+    "image_url": "/images/uploads/handcrafted-leather-woven-duffle-bag-3-sizes-1797793205653-25zwt7-hbs-main.png",
+    "gallery": [
+      "/images/uploads/handcrafted-leather-woven-duffle-bag-3-sizes-1797793205653-25zwt7-hbs-main.png",
+      "/images/uploads/handcrafted-leather-woven-duffle-bag-3-sizes-1797793205653-25zwt7-faire-main.jpg",
+      "/images/uploads/handcrafted-leather-woven-duffle-bag-3-sizes-1797793205653-25zwt7-product-7304.jpg",
+      "/images/uploads/handcrafted-leather-woven-duffle-bag-3-sizes-1797793205653-25zwt7-product-7306.jpg",
+      "/images/uploads/handcrafted-leather-woven-duffle-bag-3-sizes-1797793205653-25zwt7-product-7308.jpg",
+      "/images/uploads/handcrafted-leather-woven-duffle-bag-3-sizes-1797793205653-25zwt7-product-7310.jpg",
+      "/images/uploads/handcrafted-leather-woven-duffle-bag-3-sizes-1797793205653-25zwt7-product-7312.jpg",
+      "/images/uploads/handcrafted-leather-woven-duffle-bag-3-sizes-1797793205653-25zwt7-product-7314.jpg",
+      "/images/uploads/handcrafted-leather-woven-duffle-bag-3-sizes-1797793205653-25zwt7-product-7316.jpg",
+      "/images/uploads/handcrafted-leather-woven-duffle-bag-3-sizes-1797793205653-25zwt7-product-7318.jpg"
+    ],
+    "description": "Bring authentic artisanal character and dependable everyday utility to your customers with this Handcrafted Leather Woven Duffle Bag, thoughtfully designed for boutique travel, weekend getaways, and stylish daily carry. Pairing rich black leather panels, sturdy handles, and structured trim with a deeply textured geometric weave in warm burgundy, ochre, cream, and charcoal tones, this bag balances tactile heritage craft with clean modern structure. Each piece showcases intricate loom work and crisp stitching that stand out on retail shelves while offering practical proportions tailored to real-world journeys.\n\nAvailable in three versatile sizes to suit different travel habits and merchandising needs, the collection lets shoppers choose the exact capacity they prefer without sacrificing proportion or polish:\n\nSmall: 38 cm (15 inches) x 20 cm (8 inches) x 20 cm (8 inches)\n\nMedium: 46 cm (18.11 inches) x 21 cm (8.26 inches) x 23 cm (9.05 inches)\n\nWide: 55 cm (21.6 inches) x 27 cm (10 inches) x 28 cm (11 inches)\n\nFor Faire wholesale buyers and independent retailers, this artisan travel bag offers strong visual shelf appeal, a cohesive multi-size assortment, and a timeless palette that transitions effortlessly across seasons. Whether styled in a concept store display, featured in an online boutique catalog, or selected by customers as a memorable gift or weekender bag, the contrast between smooth dark leather and richly patterned woven textile creates immediate perceived value.\n\nMaterial highlights include supple black leather accents and handles paired with a durable, tightly woven geometric fabric featuring multi-tone embroidery and reinforced seam construction. Subtle metallic hardware and structured straps complete the silhouette while keeping the focus on authentic hand-finished detail.\n\nCare instructions are simple to help extend the life of both the leather and the woven textile: wipe leather surfaces gently with a soft, dry or slightly damp cloth, spot-clean woven areas carefully without harsh bleaching agents, avoid prolonged soaking or direct high heat, and store stuffed lightly in a cool, dry place away from direct sunlight.",
+    "variants": [
+      {
+        "size": "Small",
+        "price": 63.49,
+        "sku": "HBS20261220-002"
+      },
+      {
+        "size": "Medium",
+        "price": 126.98,
+        "sku": "HBS20261220-003"
+      },
+      {
+        "size": "Large",
+        "price": 190.47,
+        "sku": "HBS20261220-004"
+      }
+    ],
+    "status": "active",
+    "updatedAt": "2026-12-20T19:17:23.915Z"
+  },
+  {
     "title": "Adjustable Leather Barefoot Sandals - black Flat Sandals for",
     "price": "$86",
     "image_url": "/bags/bag_0_adjustable_leather_b.png",
