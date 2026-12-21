@@ -27,15 +27,16 @@ import Link from "next/link";
 // --- IMAGEKIT WEBP OPTIMIZATION HELPER ---
 const toOptimizedWebp = (url) => {
     if (!url) return "";
-    if (url.includes("ik.imagekit.io")) return url;
+    // استثناء روابط ImageKit وروابط Faire CDN باش يبقاو أصليين بلا ImageKit
+    if (url.includes("ik.imagekit.io") || url.includes("cdn.faire.com")) {
+        return url;
+    }
     const cleanPath = url
         .replace("https://www.handmadebestseller.com", "")
         .replace("https://handmadebestseller.com", "");
     const formattedPath = cleanPath.startsWith("/") ? cleanPath : "/" + cleanPath;
-    // تحويل تلقائي لـ WebP + تصغير العرض لـ 800px وبجودة ممتازة خفيفة
     return `https://ik.imagekit.io/76nq6a6sq${formattedPath}?tr=w-800,f-webp,q-80`;
 };
-
 // تحويل جميع المنتجات الأولية للـ WebP المحسن
 const optimizedInitialShoes = initialShoes.map((shoe) => ({
     ...shoe,
