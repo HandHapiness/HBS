@@ -27,8 +27,13 @@ import Link from "next/link";
 // --- IMAGEKIT WEBP OPTIMIZATION HELPER ---
 const toOptimizedWebp = (url) => {
     if (!url) return "";
-    // استثناء روابط ImageKit وروابط Faire CDN باش يبقاو أصليين بلا ImageKit
-    if (url.includes("ik.imagekit.io") || url.includes("cdn.faire.com")) {
+    // Don't rewrite /api/media/... or external CDN URLs
+    if (
+        url.startsWith("/api/") ||
+        url.includes("ik.imagekit.io") ||
+        url.includes("cdn.faire.com") ||
+        (url.startsWith("http") && !url.includes("handmadebestseller.com"))
+    ) {
         return url;
     }
     const cleanPath = url
@@ -37,12 +42,16 @@ const toOptimizedWebp = (url) => {
     const formattedPath = cleanPath.startsWith("/") ? cleanPath : "/" + cleanPath;
     return `https://ik.imagekit.io/76nq6a6sq${formattedPath}?tr=w-800,f-webp,q-80`;
 };
+
 // تحويل جميع المنتجات الأولية للـ WebP المحسن
-const optimizedInitialShoes = initialShoes.map((shoe) => ({
-    ...shoe,
-    image_url: toOptimizedWebp(shoe.image_url),
-    gallery: Array.isArray(shoe.gallery) ? shoe.gallery.map(toOptimizedWebp) : [toOptimizedWebp(shoe.image_url)],
-}));
+// Filter out draft products from initial bundle too
+const optimizedInitialShoes = initialShoes
+    .filter((shoe) => shoe.status !== "draft")
+    .map((shoe) => ({
+        ...shoe,
+        image_url: toOptimizedWebp(shoe.image_url),
+        gallery: Array.isArray(shoe.gallery) ? shoe.gallery.map(toOptimizedWebp) : [toOptimizedWebp(shoe.image_url)],
+    }));
 
 // --- PRELOAD ALL TEXTURES (WEBP ONLY) ---
 optimizedInitialShoes.forEach((shoe) => {
@@ -125,13 +134,13 @@ export default function ShoeGrid() {
     // Refresh products from live API so bulk CSV uploads appear without rebuilding
     useEffect(() => {
         let cancelled = false;
-        fetch("/api/products")
+        fetch("/api/products", { cache: "no-store" })
             .then((res) => (res.ok ? res.json() : null))
             .then((liveProducts) => {
-                if (cancelled || !Array.isArray(liveProducts) || liveProducts.length === 0) return;
-                
-                // تحويل جميع المنتجات الحية القادمة من الـ API لـ ImageKit WebP
-                const optimizedLive = liveProducts.map((p) => ({
+                if (cancelled || !Array.isArray(liveProducts)) return;
+
+                const activeLive = liveProducts.filter((p) => p.status !== "draft");
+                const optimizedLive = activeLive.map((p) => ({
                     ...p,
                     image_url: toOptimizedWebp(p.image_url),
                     gallery: Array.isArray(p.gallery) ? p.gallery.map(toOptimizedWebp) : [toOptimizedWebp(p.image_url)],
@@ -141,7 +150,6 @@ export default function ShoeGrid() {
                 const nextSig = JSON.stringify(optimizedLive.map((p) => [p.title, p.sku, p.price, p.image_url, p.brand, p.description, p.gallery?.length || 0]));
                 if (prevSig === nextSig) return;
 
-                // Preload فقط للصور المحسنة WebP
                 optimizedLive.forEach((p) => {
                     if (p.image_url) useTexture.preload(p.image_url);
                 });
@@ -154,9 +162,7 @@ export default function ShoeGrid() {
                     const bags = optimizedLive.filter((s) => s.brand === "Moroccan Bags");
                     const decor = optimizedLive.filter((s) => s.brand === "Moroccan Home");
                     const byIdx = [footwear, bags, decor, optimizedLive];
-                    const nextItems = byIdx[0].length > 0 || activeCollectionIdx !== 0
-                        ? byIdx[activeCollectionIdx] || optimizedLive
-                        : optimizedLive;
+                    const nextItems = byIdx[activeCollectionIdx] ?? optimizedLive;
                     return prev.map((layer, idx) =>
                         idx === prev.length - 1 ? { ...layer, items: nextItems } : layer
                     );

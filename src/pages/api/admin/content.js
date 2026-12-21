@@ -11,7 +11,7 @@ function getContent() {
       header: {
         brandName: "Handmade",
         brandSuffix: "BestSeller",
-        tagline: "Est. 2026",
+        tagline: "Est. 2018",
         quoteText: "HANDMADE",
         logoUrl: "/logo.jpg",
       },

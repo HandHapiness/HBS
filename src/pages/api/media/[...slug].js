@@ -1,0 +1,70 @@
+// src/pages/api/media/[...slug].js
+import fs from "fs";
+import path from "path";
+
+const MIME_TYPES = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".svg": "image/svg+xml",
+  ".avif": "image/avif",
+};
+
+export default async function handler(req, res) {
+  if (req.method !== "GET") {
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const slug = req.query.slug;
+  if (!Array.isArray(slug) || slug.length === 0) {
+    return res.status(400).json({ error: "Invalid media path" });
+  }
+
+  // Prevent path traversal
+  const safeParts = slug.map((part) => path.basename(String(part)));
+  const relPath = safeParts.join("/");
+  const ext = path.extname(relPath).toLowerCase();
+  const contentType = MIME_TYPES[ext] || "application/octet-stream";
+
+  // 1. Serve from local public/ if available (localhost or post-build)
+  const localPath = path.join(process.cwd(), "public", ...safeParts);
+  if (fs.existsSync(localPath)) {
+    const buffer = fs.readFileSync(localPath);
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    return res.status(200).send(buffer);
+  }
+
+  // 2. Otherwise fetch directly from GitHub repo
+  const token = process.env.GITHUB_TOKEN;
+  const repoOwner = process.env.GITHUB_REPO_OWNER || "HandHapiness";
+  const repoName = process.env.GITHUB_REPO_NAME || "HBS";
+
+  try {
+    const ghRes = await fetch(
+      `https://api.github.com/repos/${repoOwner}/${repoName}/contents/public/${relPath}?ref=main`,
+      {
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          Accept: "application/vnd.github.raw+json",
+        },
+        cache: "no-store",
+      }
+    );
+
+    if (!ghRes.ok) {
+      return res.status(404).json({ error: "Image not found" });
+    }
+
+    const arrayBuffer = await ghRes.arrayBuffer();
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    return res.status(200).send(Buffer.from(arrayBuffer));
+  } catch (err) {
+    return res.status(500).json({ error: "Failed to load media" });
+  }
+}

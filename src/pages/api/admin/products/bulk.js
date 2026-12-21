@@ -1,25 +1,16 @@
+// src/pages/api/admin/products/bulk.js
 import formidable from "formidable";
 import fs from "fs";
-import path from "path";
+import os from "os";
 import { authenticateRequest } from "@/lib/adminAuth";
 import { parseProductsBuffer } from "@/lib/productImport";
+import { getProductsLive, saveProductsLive } from "@/lib/productsStore";
 
 export const config = {
   api: {
     bodyParser: false,
   },
 };
-
-const PRODUCTS_FILE = path.resolve(process.cwd(), "backend/bags.json");
-
-function getProducts() {
-  if (!fs.existsSync(PRODUCTS_FILE)) return [];
-  return JSON.parse(fs.readFileSync(PRODUCTS_FILE, "utf8"));
-}
-
-function saveProducts(products) {
-  fs.writeFileSync(PRODUCTS_FILE, JSON.stringify(products, null, 2), "utf8");
-}
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -33,12 +24,13 @@ export default async function handler(req, res) {
   }
 
   const form = formidable({
+    uploadDir: os.tmpdir(),
     maxFileSize: 50 * 1024 * 1024, // 50MB for CSV/XLSX bulk files
     keepExtensions: true,
   });
 
   return new Promise((resolve) => {
-    form.parse(req, (err, fields, files) => {
+    form.parse(req, async (err, fields, files) => {
       if (err) {
         console.error("Bulk upload parse error:", err);
         res.status(500).json({ error: "Failed to read uploaded file: " + err.message });
@@ -87,15 +79,17 @@ export default async function handler(req, res) {
           return resolve();
         }
 
-        const existing = getProducts();
+        const { products: existing, sha } = await getProductsLive();
         const now = new Date().toISOString();
         let added = 0;
         let updated = 0;
         let finalProducts = [];
 
         if (mode === "replace") {
-          finalProducts = parsed.products.map((p) => ({
+          finalProducts = parsed.products.map((p, i) => ({
             ...p,
+            id: p.id || `hbs-${Date.now()}-${i}`,
+            status: p.status === "draft" ? "draft" : "active",
             createdAt: now,
             updatedAt: now,
           }));
@@ -103,8 +97,10 @@ export default async function handler(req, res) {
         } else if (mode === "append") {
           finalProducts = [
             ...existing,
-            ...parsed.products.map((p) => ({
+            ...parsed.products.map((p, i) => ({
               ...p,
+              id: p.id || `hbs-${Date.now()}-${i}`,
+              status: p.status === "draft" ? "draft" : "active",
               createdAt: now,
               updatedAt: now,
             })),
@@ -132,6 +128,8 @@ export default async function handler(req, res) {
               finalProducts[matchIdx] = {
                 ...prev,
                 ...incoming,
+                id: prev.id || incoming.id || `hbs-${Date.now()}-${matchIdx}`,
+                status: incoming.status ? incoming.status : (prev.status || "active"),
                 image_url: incoming.image_url || prev.image_url,
                 gallery:
                   incoming.gallery && incoming.gallery.length > 0
@@ -150,6 +148,8 @@ export default async function handler(req, res) {
               const newIdx = finalProducts.length;
               finalProducts.push({
                 ...incoming,
+                id: incoming.id || `hbs-${Date.now()}-${newIdx}`,
+                status: incoming.status === "draft" ? "draft" : "active",
                 createdAt: now,
                 updatedAt: now,
               });
@@ -160,7 +160,11 @@ export default async function handler(req, res) {
           }
         }
 
-        saveProducts(finalProducts);
+        await saveProductsLive(
+          finalProducts,
+          `Bulk ${mode}: ${parsed.products.length} products [skip ci]`,
+          sha
+        );
 
         res.status(200).json({
           success: true,
@@ -177,12 +181,11 @@ export default async function handler(req, res) {
         console.error("Bulk import error:", parseErr);
         res.status(500).json({ error: "Import failed: " + parseErr.message });
       } finally {
-        // Clean up temp upload file
         try {
           if (uploaded.filepath && fs.existsSync(uploaded.filepath)) {
             fs.unlinkSync(uploaded.filepath);
           }
-        } catch {}
+        } catch { }
         resolve();
       }
     });

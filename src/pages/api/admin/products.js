@@ -1,64 +1,6 @@
-import fs from "fs";
-import path from "path";
+// src/pages/api/admin/products.js
 import { authenticateRequest } from "@/lib/adminAuth";
-
-const PRODUCTS_FILE = path.resolve(process.cwd(), "backend/bags.json");
-
-function getProducts() {
-  if (!fs.existsSync(PRODUCTS_FILE)) return [];
-  return JSON.parse(fs.readFileSync(PRODUCTS_FILE, "utf8"));
-}
-
-async function saveProducts(products, commitMessage = "Update products catalog [skip ci]") {
-  try {
-    fs.writeFileSync(PRODUCTS_FILE, JSON.stringify(products, null, 2), "utf8");
-    return;
-  } catch (err) {
-    // Fallback to GitHub API when running on a read-only filesystem (e.g. Vercel)
-    const token = process.env.GITHUB_TOKEN;
-    if (!token) throw err;
-
-    const repoOwner = process.env.GITHUB_REPO_OWNER || "HandHapiness";
-    const repoName = process.env.GITHUB_REPO_NAME || "HBS";
-    const filePath = "backend/bags.json";
-
-    const getRes = await fetch(
-      `https://api.github.com/repos/${repoOwner}/${repoName}/contents/${filePath}?ref=main`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: "application/vnd.github.v3+json",
-        },
-      }
-    );
-    let sha;
-    if (getRes.ok) {
-      const data = await getRes.json();
-      sha = data.sha;
-    }
-
-    const putRes = await fetch(
-      `https://api.github.com/repos/${repoOwner}/${repoName}/contents/${filePath}`,
-      {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: commitMessage,
-          content: Buffer.from(JSON.stringify(products, null, 2)).toString("base64"),
-          sha,
-          branch: "main",
-        }),
-      }
-    );
-    if (!putRes.ok) {
-      const putErr = await putRes.json().catch(() => ({}));
-      throw new Error(putErr.message || err.message);
-    }
-  }
-}
+import { getProductsLive, saveProductsLive } from "@/lib/productsStore";
 
 function normalizePrice(value) {
   const str = String(value ?? "").trim();
@@ -68,6 +10,39 @@ function normalizePrice(value) {
     : `$${str}`;
 }
 
+function resolveMatchingIndices(products, targets = []) {
+  const matched = new Set();
+
+  for (const target of targets) {
+    let foundIdx = -1;
+
+    // 1. Prefer matching by unique id if present
+    if (target.id) {
+      foundIdx = products.findIndex((p, i) => !matched.has(i) && p.id && p.id === target.id);
+    }
+    // 2. Fallback to index if title/sku matches at that index
+    if (foundIdx === -1 && typeof target.index === "number" && target.index >= 0 && target.index < products.length) {
+      const candidate = products[target.index];
+      const sameTitle = !target.title || candidate.title === target.title;
+      const sameSku = !target.sku || candidate.sku === target.sku;
+      if (!matched.has(target.index) && sameTitle && sameSku) {
+        foundIdx = target.index;
+      }
+    }
+    // 3. Fallback to sku + title
+    if (foundIdx === -1 && target.sku) {
+      foundIdx = products.findIndex((p, i) => !matched.has(i) && p.sku && String(p.sku) === String(target.sku));
+    }
+    if (foundIdx === -1 && target.title) {
+      foundIdx = products.findIndex((p, i) => !matched.has(i) && p.title && String(p.title) === String(target.title));
+    }
+
+    if (foundIdx !== -1) matched.add(foundIdx);
+  }
+
+  return matched;
+}
+
 export default async function handler(req, res) {
   const decoded = authenticateRequest(req);
   if (!decoded) {
@@ -75,22 +50,24 @@ export default async function handler(req, res) {
   }
 
   const { method } = req;
-  const products = getProducts();
 
-  switch (method) {
-    case "GET":
-      return res.status(200).json(products);
+  try {
+    const { products, sha } = await getProductsLive();
+    res.setHeader("Cache-Control", "no-store, max-age=0");
 
-    case "POST":
-      try {
+    switch (method) {
+      case "GET":
+        return res.status(200).json(products);
+
+      case "POST": {
         const product = req.body?.product || req.body || {};
         if (!product.title || !product.price || !product.image_url) {
           return res.status(400).json({ error: "Title, price, and image_url are required" });
         }
 
         const now = new Date().toISOString();
-        // Clean values
         const newProduct = {
+          id: product.id || `hbs-${Date.now()}-${Math.round(Math.random() * 1000)}`,
           title: String(product.title).trim(),
           sku: product.sku ? String(product.sku).trim() : "",
           price: normalizePrice(product.price),
@@ -103,6 +80,7 @@ export default async function handler(req, res) {
           gallery: Array.isArray(product.gallery)
             ? product.gallery.map((u) => String(u).trim()).filter(Boolean)
             : [],
+          status: product.status === "draft" ? "draft" : "active",
           createdAt: now,
           updatedAt: now,
           ...(product.details && typeof product.details === "object"
@@ -110,18 +88,13 @@ export default async function handler(req, res) {
             : {}),
         };
 
-        // Add to products array
         products.push(newProduct);
-        await saveProducts(products, `Add ${newProduct.title} [skip ci]`);
+        await saveProductsLive(products, `Add ${newProduct.title} [skip ci]`, sha);
 
         return res.status(201).json({ success: true, product: newProduct });
-      } catch (err) {
-        console.error("Error creating product:", err);
-        return res.status(500).json({ error: "Failed to create product" });
       }
 
-    case "PUT":
-      try {
+      case "PUT": {
         const { index, product } = req.body;
         if (index === undefined || index < 0 || index >= products.length) {
           return res.status(400).json({ error: "Invalid product index" });
@@ -133,6 +106,7 @@ export default async function handler(req, res) {
         const now = new Date().toISOString();
         const updatedProduct = {
           ...products[index],
+          id: products[index].id || `hbs-${Date.now()}-${index}`,
           title: String(product.title).trim(),
           sku: product.sku !== undefined ? String(product.sku).trim() : (products[index].sku || ""),
           price: normalizePrice(product.price),
@@ -145,6 +119,9 @@ export default async function handler(req, res) {
           gallery: Array.isArray(product.gallery)
             ? product.gallery.map((u) => String(u).trim()).filter(Boolean)
             : [],
+          status: product.status !== undefined
+            ? (product.status === "draft" ? "draft" : "active")
+            : (products[index].status || "active"),
           createdAt: products[index].createdAt || now,
           updatedAt: now,
           ...(product.details && typeof product.details === "object"
@@ -153,44 +130,73 @@ export default async function handler(req, res) {
         };
 
         products[index] = updatedProduct;
-        await saveProducts(products, `Update ${updatedProduct.title} [skip ci]`);
+        await saveProductsLive(products, `Update ${updatedProduct.title} [skip ci]`, sha);
 
         return res.status(200).json({ success: true, product: updatedProduct });
-      } catch (err) {
-        console.error("Error updating product:", err);
-        return res.status(500).json({ error: "Failed to update product" });
       }
 
-    case "DELETE":
-      try {
-        const { index, sku, title } = req.query;
-        let idx = parseInt(index, 10);
+      case "DELETE": {
+        const { index, sku, title, id } = req.query;
+        const idxNum = index !== undefined ? parseInt(index, 10) : undefined;
+        const matched = resolveMatchingIndices(products, [{ index: idxNum, sku, title, id }]);
 
-        if (isNaN(idx) || idx < 0 || idx >= products.length) {
-          idx = -1;
-          if (sku) {
-            idx = products.findIndex((p) => p.sku && String(p.sku) === String(sku));
-          }
-          if (idx === -1 && title) {
-            idx = products.findIndex((p) => p.title && String(p.title) === String(title));
-          }
-        }
-
-        if (idx < 0 || idx >= products.length) {
+        if (matched.size === 0) {
           return res.status(400).json({ error: "Product not found or invalid index" });
         }
 
+        const [idx] = Array.from(matched);
         const deleted = products.splice(idx, 1);
-        await saveProducts(products, `Delete ${deleted[0]?.title || "product"} [skip ci]`);
+        await saveProductsLive(products, `Delete ${deleted[0]?.title || "product"} [skip ci]`, sha);
 
         return res.status(200).json({ success: true, deleted: deleted[0] });
-      } catch (err) {
-        console.error("Error deleting product:", err);
-        return res.status(500).json({ error: "Failed to delete product: " + err.message });
       }
 
-    default:
-      res.setHeader("Allow", ["GET", "POST", "PUT", "DELETE"]);
-      return res.status(405).json({ error: `Method ${method} Not Allowed` });
+      // NEW: Shopify-style Bulk Edits (delete, publish, draft)
+      case "PATCH": {
+        const { action, items } = req.body || {};
+        if (!["delete", "publish", "draft"].includes(action)) {
+          return res.status(400).json({ error: "Invalid bulk action" });
+        }
+        if (!Array.isArray(items) || items.length === 0) {
+          return res.status(400).json({ error: "No items selected" });
+        }
+
+        const matchedIndices = resolveMatchingIndices(products, items);
+        if (matchedIndices.size === 0) {
+          return res.status(404).json({ error: "No matching products found" });
+        }
+
+        const now = new Date().toISOString();
+        let nextProducts;
+
+        if (action === "delete") {
+          nextProducts = products.filter((_, i) => !matchedIndices.has(i));
+          await saveProductsLive(nextProducts, `Bulk delete ${matchedIndices.size} products [skip ci]`, sha);
+        } else {
+          const targetStatus = action === "publish" ? "active" : "draft";
+          nextProducts = products.map((p, i) =>
+            matchedIndices.has(i) ? { ...p, status: targetStatus, updatedAt: now } : p
+          );
+          await saveProductsLive(
+            nextProducts,
+            `Bulk ${action} ${matchedIndices.size} products [skip ci]`,
+            sha
+          );
+        }
+
+        return res.status(200).json({
+          success: true,
+          action,
+          affected: matchedIndices.size,
+        });
+      }
+
+      default:
+        res.setHeader("Allow", ["GET", "POST", "PUT", "DELETE", "PATCH"]);
+        return res.status(405).json({ error: `Method ${method} Not Allowed` });
+    }
+  } catch (err) {
+    console.error("Admin products API error:", err);
+    return res.status(500).json({ error: err.message || "Internal server error" });
   }
 }

@@ -1,5 +1,7 @@
+// src/pages/api/admin/upload.js
 import formidable from "formidable";
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { authenticateRequest } from "@/lib/adminAuth";
 
@@ -19,51 +21,96 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
-  const uploadDir = path.join(process.cwd(), "public", "bags");
-
-  // Ensure upload directory exists
-  if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-  }
-
+  // ALWAYS use os.tmpdir() (/tmp) because public/ is read-only on Vercel
   const form = formidable({
-    uploadDir,
+    uploadDir: os.tmpdir(),
     keepExtensions: true,
     maxFileSize: 10 * 1024 * 1024, // 10MB
-    filename: (name, ext, part, form) => {
-      // Create a clean filename
+    filename: (name, ext, part) => {
       const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-      const originalName = part.originalFilename || "upload";
-      const cleanName = originalName.replace(/[^a-zA-Z0-9.]/g, "_");
+      const originalName = part.originalFilename || "upload.jpg";
+      const cleanName = originalName.replace(/[^a-zA-Z0-9._-]/g, "_");
       return `custom_${uniqueSuffix}_${cleanName}`;
-    }
+    },
   });
 
-  return new Promise((resolve, reject) => {
-    form.parse(req, (err, fields, files) => {
-      if (err) {
-        console.error("Formidable upload error:", err);
-        res.status(500).json({ error: "Upload failed: " + err.message });
-        return resolve();
+  let tempFilePath = null;
+
+  try {
+    const { files } = await new Promise((resolve, reject) => {
+      form.parse(req, (err, fields, parsedFiles) => {
+        if (err) reject(err);
+        else resolve({ fields, files: parsedFiles });
+      });
+    });
+
+    const fileKey = Object.keys(files)[0];
+    const file = files[fileKey];
+    if (!file) {
+      return res.status(400).json({ error: "No file was uploaded" });
+    }
+
+    const uploadedFile = Array.isArray(file) ? file[0] : file;
+    tempFilePath = uploadedFile.filepath;
+    const fileName = path.basename(tempFilePath);
+    const fileBuffer = fs.readFileSync(tempFilePath);
+
+    // Local development: save directly to public/bags/
+    if (!process.env.VERCEL) {
+      const localDir = path.join(process.cwd(), "public", "bags");
+      if (!fs.existsSync(localDir)) {
+        fs.mkdirSync(localDir, { recursive: true });
       }
-
-      // Check if file is uploaded
-      const fileKey = Object.keys(files)[0];
-      const file = files[fileKey];
-      
-      if (!file) {
-        res.status(400).json({ error: "No file was uploaded" });
-        return resolve();
-      }
-
-      // Support array of files or single file returned by formidable
-      const uploadedFile = Array.isArray(file) ? file[0] : file;
-      const fileName = path.basename(uploadedFile.filepath);
-
+      fs.writeFileSync(path.join(localDir, fileName), fileBuffer);
       return res.status(200).json({
         success: true,
         url: `/bags/${fileName}`,
       });
+    }
+
+    // Production (Vercel): commit image to GitHub public/bags/ & serve via /api/media/bags/
+    const token = process.env.GITHUB_TOKEN;
+    if (!token) {
+      return res.status(500).json({ error: "GITHUB_TOKEN is not configured" });
+    }
+
+    const repoOwner = process.env.GITHUB_REPO_OWNER || "HandHapiness";
+    const repoName = process.env.GITHUB_REPO_NAME || "HBS";
+    const githubPath = `public/bags/${fileName}`;
+
+    const putRes = await fetch(
+      `https://api.github.com/repos/${repoOwner}/${repoName}/contents/${githubPath}`,
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: `Upload product image ${fileName} [skip ci]`,
+          content: fileBuffer.toString("base64"),
+          branch: "main",
+        }),
+      }
+    );
+
+    if (!putRes.ok) {
+      const errData = await putRes.json().catch(() => ({}));
+      throw new Error(errData.message || "GitHub image upload failed");
+    }
+
+    return res.status(200).json({
+      success: true,
+      url: `/api/media/bags/${fileName}`,
     });
-  });
+  } catch (err) {
+    console.error("Upload error:", err);
+    return res.status(500).json({ error: "Upload failed: " + err.message });
+  } finally {
+    if (tempFilePath && fs.existsSync(tempFilePath)) {
+      try {
+        fs.unlinkSync(tempFilePath);
+      } catch {}
+    }
+  }
 }
