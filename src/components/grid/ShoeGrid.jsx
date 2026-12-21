@@ -24,23 +24,42 @@ import { TopologyBackground } from "../TopologyBackground";
 import "../HoloCardMaterial"; // Registers <holoCardMaterial /> with R3F
 import Link from "next/link";
 
-// --- PRELOAD ALL TEXTURES ---
-// This ensures all shoe images are cached before switching collections
-initialShoes.forEach((shoe) => {
+// --- IMAGEKIT WEBP OPTIMIZATION HELPER ---
+const toOptimizedWebp = (url) => {
+    if (!url) return "";
+    if (url.includes("ik.imagekit.io")) return url;
+    const cleanPath = url
+        .replace("https://www.handmadebestseller.com", "")
+        .replace("https://handmadebestseller.com", "");
+    const formattedPath = cleanPath.startsWith("/") ? cleanPath : "/" + cleanPath;
+    // تحويل تلقائي لـ WebP + تصغير العرض لـ 800px وبجودة ممتازة خفيفة
+    return `https://ik.imagekit.io/76nq6a6sq${formattedPath}?tr=w-800,f-webp,q-80`;
+};
+
+// تحويل جميع المنتجات الأولية للـ WebP المحسن
+const optimizedInitialShoes = initialShoes.map((shoe) => ({
+    ...shoe,
+    image_url: toOptimizedWebp(shoe.image_url),
+    gallery: Array.isArray(shoe.gallery) ? shoe.gallery.map(toOptimizedWebp) : [toOptimizedWebp(shoe.image_url)],
+}));
+
+// --- PRELOAD ALL TEXTURES (WEBP ONLY) ---
+optimizedInitialShoes.forEach((shoe) => {
     if (shoe.image_url) useTexture.preload(shoe.image_url);
 });
 
 // --- MAIN EXPORT ---
 export default function ShoeGrid() {
     const [isContactOpen, setIsContactOpen] = useState(false);
-    const [galleryState, setGalleryState] = useState(null);
-    const [products, setProducts] = useState(initialShoes);
     const [zoomTarget, setZoomTarget] = useState(null);
+    const [products, setProducts] = useState(optimizedInitialShoes);
+    const [galleryState, setGalleryState] = useState(null);
     const [initialZoom] = useState(DEFAULT_CONFIG.zoomOut);
     const [currentZoom, setCurrentZoom] = useState(
         rigState.zoom
     );
     const controls = useGridConfig();
+
     // Track zoom state for UI components
     useEffect(() => {
         const interval = setInterval(() => {
@@ -48,11 +67,10 @@ export default function ShoeGrid() {
         }, 50); // Update every 50ms
         return () => clearInterval(interval);
     }, []);
+
     // Track active selection state and active product data
-    const [hasActiveSelection, setHasActiveSelection] =
-        useState(false);
-    const [activeProductData, setActiveProductData] =
-        useState(null);
+    const [hasActiveSelection, setHasActiveSelection] = useState(false);
+    const [activeProductData, setActiveProductData] = useState(null);
     const isZoomedIn = currentZoom <= CONFIG.zoomIn + 0.5;
 
     // Responsive zoom for mobile viewports
@@ -91,20 +109,17 @@ export default function ShoeGrid() {
         const all = [...products]; // All products
         return [footwear, bags, decor, all];
     }, [products]);
-    // --- Grid Stack State ---
-    // Instead of one list of items, we keep a stack of "Rendered Layers".
-    // This allows us to have one layer exiting and one layer entering simultaneously.
-    // Initial grid uses Footwear collection (index 0)
+
+    // Initial grid uses Footwear collection (index 0) with WebP optimized items
     const [gridLayers, setGridLayers] = useState(() => [
         {
             id: "init",
-            items: initialShoes.filter((s) => s.brand === "Moroccan Footwear"),
+            items: optimizedInitialShoes.filter((s) => s.brand === "Moroccan Footwear"),
             mode: "enter", // 'enter' | 'exit'
             startTime: 0,
         },
     ]);
-    const [activeCollectionIdx, setActiveCollectionIdx] =
-        useState(0);
+    const [activeCollectionIdx, setActiveCollectionIdx] = useState(0);
 
     // Refresh products from live API so bulk CSV uploads appear without rebuilding
     useEffect(() => {
@@ -113,23 +128,34 @@ export default function ShoeGrid() {
             .then((res) => (res.ok ? res.json() : null))
             .then((liveProducts) => {
                 if (cancelled || !Array.isArray(liveProducts) || liveProducts.length === 0) return;
-                const prevSig = JSON.stringify(initialShoes.map((p) => [p.title, p.sku, p.price, p.image_url, p.brand, p.description, p.gallery?.length || 0]));
-                const nextSig = JSON.stringify(liveProducts.map((p) => [p.title, p.sku, p.price, p.image_url, p.brand, p.description, p.gallery?.length || 0]));
+                
+                // تحويل جميع المنتجات الحية القادمة من الـ API لـ ImageKit WebP
+                const optimizedLive = liveProducts.map((p) => ({
+                    ...p,
+                    image_url: toOptimizedWebp(p.image_url),
+                    gallery: Array.isArray(p.gallery) ? p.gallery.map(toOptimizedWebp) : [toOptimizedWebp(p.image_url)],
+                }));
+
+                const prevSig = JSON.stringify(optimizedInitialShoes.map((p) => [p.title, p.sku, p.price, p.image_url, p.brand, p.description, p.gallery?.length || 0]));
+                const nextSig = JSON.stringify(optimizedLive.map((p) => [p.title, p.sku, p.price, p.image_url, p.brand, p.description, p.gallery?.length || 0]));
                 if (prevSig === nextSig) return;
-                liveProducts.forEach((p) => {
+
+                // Preload فقط للصور المحسنة WebP
+                optimizedLive.forEach((p) => {
                     if (p.image_url) useTexture.preload(p.image_url);
                 });
-                setProducts(liveProducts);
+
+                setProducts(optimizedLive);
                 setGridLayers((prev) => {
                     const last = prev[prev.length - 1];
                     if (!last) return prev;
-                    const footwear = liveProducts.filter((s) => s.brand === "Moroccan Footwear");
-                    const bags = liveProducts.filter((s) => s.brand === "Moroccan Bags");
-                    const decor = liveProducts.filter((s) => s.brand === "Moroccan Home");
-                    const byIdx = [footwear, bags, decor, liveProducts];
+                    const footwear = optimizedLive.filter((s) => s.brand === "Moroccan Footwear");
+                    const bags = optimizedLive.filter((s) => s.brand === "Moroccan Bags");
+                    const decor = optimizedLive.filter((s) => s.brand === "Moroccan Home");
+                    const byIdx = [footwear, bags, decor, optimizedLive];
                     const nextItems = byIdx[0].length > 0 || activeCollectionIdx !== 0
-                        ? byIdx[activeCollectionIdx] || liveProducts
-                        : liveProducts;
+                        ? byIdx[activeCollectionIdx] || optimizedLive
+                        : optimizedLive;
                     return prev.map((layer, idx) =>
                         idx === prev.length - 1 ? { ...layer, items: nextItems } : layer
                     );
@@ -141,13 +167,13 @@ export default function ShoeGrid() {
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
-    // Track active product data (must be after gridLayers declaration)
+
+    // Track active product data
     useEffect(() => {
         const interval = setInterval(() => {
             const isActive = rigState.activeId !== null;
             setHasActiveSelection(isActive);
             if (isActive) {
-                // Find the active product from the current active layer
                 const currentItems = gridLayers[gridLayers.length - 1]?.items;
                 if (currentItems && rigState.activeId < currentItems.length) {
                     setActiveProductData(currentItems[rigState.activeId]);
@@ -158,19 +184,18 @@ export default function ShoeGrid() {
         }, 16);
         return () => clearInterval(interval);
     }, [gridLayers]);
+
     const handleCollectionSwitch = (index) => {
         if (index === activeCollectionIdx) return;
         const now = Date.now();
         setGridLayers((prev) => {
-            // 1. Mark existing 'enter' layers as 'exit'
             const exitingLayers = prev.map((layer) =>
                 layer.mode === "enter"
                     ? { ...layer, mode: "exit", startTime: now }
                     : layer
             );
-            // 2. Add new 'enter' layer
             const newLayer = {
-                id: `grid-${index}-${now}`, // Unique ID for key
+                id: `grid-${index}-${now}`,
                 items: collectionsData[index],
                 mode: "enter",
                 startTime: now,
@@ -178,27 +203,24 @@ export default function ShoeGrid() {
             return [...exitingLayers, newLayer];
         });
         setActiveCollectionIdx(index);
-        // Clear Nike filters when leaving Nike collection
         setNikeFilter("all");
         setColorFilter(EMPTY_COLORS);
         rigState.target.set(0, 2, 0);
         rigState.activeId = null;
-        // 3. Cleanup old layers after transition time
+
         setTimeout(() => {
             setGridLayers((prev) =>
                 prev.filter((layer) => layer.mode === "enter")
             );
         }, CONFIG.cleanupTimeout);
     };
-    // Handle filter change (for Nike collection) - just update filter state
-    // The grid will animate items in place
+
     const handleFilterChange = (filter) => {
         if (filter === nikeFilter) return;
         setNikeFilter(filter);
         rigState.activeId = null;
     };
 
-    // Handle color filter change (accepts array of colors)
     const handleColorFilterChange = (colors) => {
         setColorFilter(colors.length > 0 ? colors : EMPTY_COLORS);
         rigState.activeId = null;
@@ -215,10 +237,8 @@ export default function ShoeGrid() {
         }
         setZoomTarget(null);
     }, [zoomTarget]);
-    // Determine active grid dimensions for the Rig
-    // We use the dimensions of the LAST layer (the incoming one)
+
     const activeLayer = gridLayers[gridLayers.length - 1];
-    // Calculate filtered item count for Nike collection
     const filteredItemCount = useMemo(() => {
         if (activeCollectionIdx !== 0)
             return activeLayer.items.length;
@@ -239,7 +259,7 @@ export default function ShoeGrid() {
                 backgroundColor: "#f0f0f0",
                 position: "relative",
                 overflow: "hidden",
-                touchAction: "none", // Prevent mobile browser touch gestures
+                touchAction: "none",
             }}
         >
             <Leva collapsed={true} hidden={false} />
@@ -258,12 +278,10 @@ export default function ShoeGrid() {
                     toneMapping: THREE.NoToneMapping,
                 }}
             >
-                {/* Rig is now shared, based on the dimensions of the active grid */}
                 <Rig
                     gridW={activeDims.width}
                     gridH={activeDims.height}
                 />
-                {/* Tech Background - geometric lines and crosshairs for CAD/architectural feel */}
                 <TopologyBackground
                     isZoomedIn={isZoomedIn}
                     color={CONFIG.bgColor}
@@ -280,16 +298,14 @@ export default function ShoeGrid() {
                         controls?.fogFar ?? DEFAULT_CONFIG.fogFar,
                     ]}
                 />
-                {/* Suspense boundary for texture loading */}
                 <Suspense fallback={null}>
-                    {/* Render all active layers (Entering + Exiting) */}
-                    {gridLayers.map((layer, layerIdx) => (
+                    {gridLayers.map((layer) => (
                         <GridCanvas
-                            key={layer.id} // Essential for React to treat them as different trees
+                            key={layer.id}
                             items={layer.items}
                             gridVisible={layer.mode === "enter"}
                             transitionStartTime={layer.startTime}
-                            interactive={layer.mode === "enter"} // Only entering grid is clickable
+                            interactive={layer.mode === "enter"}
                             filter={
                                 activeCollectionIdx === 0
                                     ? nikeFilter

@@ -12,6 +12,15 @@ import { CONFIG } from "./gridConfig";
 import { rigState } from "./gridState";
 import { CloseButton } from "../CloseButton";
 
+const toOptimizedWebp = (url) => {
+    if (!url) return "";
+    if (url.includes("ik.imagekit.io")) return url;
+    const cleanPath = url
+        .replace("https://www.handmadebestseller.com", "")
+        .replace("https://handmadebestseller.com", "");
+    const formattedPath = cleanPath.startsWith("/") ? cleanPath : "/" + cleanPath;
+    return `https://ik.imagekit.io/76nq6a6sq${formattedPath}?tr=w-800,f-webp,q-80`;
+};
 // --- OPTIMIZED COMPONENT: SHOE TILE ---
 export function ShoeTile({
     data,
@@ -30,7 +39,7 @@ export function ShoeTile({
     const priceRef = useRef();
     const skuRef = useRef();
     const [hovered, setHovered] = useState(false);
-    const texture = useTexture(data.image_url);
+    const texture = useTexture(toOptimizedWebp(data.image_url));
     // Animation Refs
     const focusZ = useRef(0);
     const rotationX = useRef(0);
