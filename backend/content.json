@@ -32,9 +32,9 @@
     }
   ],
   "grid": {
-    "itemSize": 3.8,
-    "gap": 1.25,
-    "gridCols": 6
+    "itemSize": 4.5,
+    "gap": 1.5,
+    "gridCols": 4
   },
   "footer": {
     "copyright": "© 2018 handmadebestseller. All rights reserved.",
