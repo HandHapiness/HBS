@@ -1,195 +1,164 @@
 // src/pages/api/customer/orders.js
-import crypto from "crypto";
 import Stripe from "stripe";
+import crypto from "crypto";
 import {
   authenticateCustomer,
   getCustomers,
   saveCustomers,
   getOrders,
   saveOrders,
-  sanitizeCustomer,
 } from "@/lib/customerAuth";
-import {
-  getWholesaleOfferStatus,
-  getWholesalePrice,
-  parsePriceNumber,
-  summarizeCart,
-} from "@/lib/wholesale";
+import { computeCartSummary, getWholesalePrice } from "@/lib/wholesale";
 
 export default async function handler(req, res) {
-  const authed = await authenticateCustomer(req);
-  if (!authed) return res.status(401).json({ error: "Unauthorized" });
+  const customer = await authenticateCustomer(req);
+  if (!customer) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
 
   res.setHeader("Cache-Control", "no-store, max-age=0");
 
   if (req.method === "GET") {
-    const allOrders = await getOrders();
-    const myOrders = allOrders
-      .filter((o) => o.customerId === authed.id)
-      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-    return res.status(200).json({ success: true, orders: myOrders });
+    const orders = await getOrders();
+    const customerOrders = orders
+      .filter((o) => o.customerId === customer.id)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    return res.status(200).json({ success: true, orders: customerOrders });
   }
 
   if (req.method === "POST") {
-    const { action } = req.body || {};
-
-    // Reorder: copy an existing order's items back into the customer's wholesale cart
-    if (action === "reorder") {
-      const { orderId } = req.body || {};
-      const orders = await getOrders();
-      const order = orders.find((o) => o.id === orderId && o.customerId === authed.id);
-      if (!order) return res.status(404).json({ error: "Order not found." });
-
-      const customers = await getCustomers();
-      const idx = customers.findIndex((c) => c.id === authed.id);
-      if (idx === -1) return res.status(404).json({ error: "Account not found." });
-
-      const customer = customers[idx];
-      if (!Array.isArray(customer.cart)) customer.cart = [];
-
-      for (const item of order.items || []) {
-        const existing = customer.cart.find((c) => c.key === item.key);
-        if (existing) {
-          existing.qty = (existing.qty || 1) + (item.qty || 1);
-        } else {
-          customer.cart.push({
-            key: item.key,
-            title: item.title,
-            sku: item.sku || "",
-            price: item.retailPriceFormatted || `$${item.retailUnitPrice}`,
-            image_url: item.image_url || "",
-            product_url: item.product_url || "",
-            brand: item.brand || "",
-            qty: item.qty || 1,
-          });
-        }
+    try {
+      const { sessionId } = req.body || {};
+      if (!sessionId) {
+        return res.status(400).json({
+          error: "Stripe payment is required to place a wholesale order.",
+        });
       }
 
-      await saveCustomers(customers);
-      return res.status(200).json({ success: true, customer: sanitizeCustomer(customer) });
-    }
+      if (!process.env.STRIPE_SECRET_KEY) {
+        return res.status(500).json({ error: "Stripe is not configured on the server." });
+      }
 
-    // Place a wholesale order from the customer's cart
-    const customers = await getCustomers();
-    const idx = customers.findIndex((c) => c.id === authed.id);
-    if (idx === -1) return res.status(404).json({ error: "Account not found." });
-
-    const customer = customers[idx];
-    const cart = Array.isArray(customer.cart) ? customer.cart : [];
-    if (cart.length === 0) {
-      return res.status(400).json({ error: "Your wholesale cart is empty." });
-    }
-
-    const offer = getWholesaleOfferStatus(customer);
-    const summary = summarizeCart(cart, offer);
-
-    if (!summary.meetsMinimum) {
-      return res.status(400).json({
-        error: offer.isPromoActive
-          ? `Welcome wholesale offer requires a $${summary.minOrder} minimum order total. Add $${summary.remainingToMin.toFixed(2)} more to unlock 50% off wholesale pricing.`
-          : `Your 7-day welcome offer has expired. Wholesale pricing now requires a $${summary.minOrder} minimum order total. Add $${summary.remainingToMin.toFixed(2)} more.`,
-        minOrder: summary.minOrder,
-        wholesaleTotal: summary.wholesaleTotal,
-        remainingToMin: summary.remainingToMin,
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+      const session = await stripe.checkout.sessions.retrieve(String(sessionId), {
+        expand: ["line_items"],
       });
-    }
 
-    const now = new Date().toISOString();
-    const orderNumber = `HBS-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
-
-    const orderItems = cart.map((item) => {
-      const retailUnitPrice = parsePriceNumber(item.price);
-      const wholesaleUnitPrice = getWholesalePrice(retailUnitPrice);
-      const qty = Math.max(1, parseInt(item.qty, 10) || 1);
-      return {
-        key: item.key,
-        title: item.title,
-        sku: item.sku || "",
-        image_url: item.image_url || "",
-        product_url: item.product_url || "",
-        brand: item.brand || "",
-        qty,
-        retailUnitPrice,
-        retailPriceFormatted: item.price || `$${retailUnitPrice}`,
-        wholesaleUnitPrice,
-        lineTotal: Math.round(wholesaleUnitPrice * qty * 100) / 100,
-      };
-    });
-
-    const newOrder = {
-      id: `ord_${crypto.randomBytes(6).toString("hex")}`,
-      orderNumber,
-      customerId: customer.id,
-      customerName: customer.name,
-      customerEmail: customer.email,
-      businessName: customer.businessName || "",
-      orderType: "wholesale",
-      promoApplied: offer.isPromoActive,
-      minOrderApplied: summary.minOrder,
-      items: orderItems,
-      retailTotal: summary.retailTotal,
-      wholesaleTotal: summary.wholesaleTotal,
-      savings: summary.savings,
-      total: summary.wholesaleTotal,
-      status: "Pending",
-      trackingNumber: "",
-      carrier: "DHL / FedEx",
-      notes: String(req.body?.notes || "").trim(),
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    const orders = await getOrders();
-    orders.unshift(newOrder);
-    await saveOrders(orders);
-
-    // Clear customer cart after placing order
-    customer.cart = [];
-    await saveCustomers(customers);
-
-    // Optional: if Stripe is configured, offer checkout redirect URL
-    let checkoutUrl = null;
-    if (process.env.STRIPE_SECRET_KEY && req.body?.useStripe) {
-      try {
-        const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-          apiVersion: "2023-10-16",
-        });
-        const protocol = req.headers["x-forwarded-proto"] || "http";
-        const host = req.headers.host;
-        const origin = `${protocol}://${host}`;
-        const session = await stripe.checkout.sessions.create({
-          payment_method_types: ["card"],
-          customer_email: customer.email,
-          line_items: orderItems.map((item) => ({
-            price_data: {
-              currency: "usd",
-              product_data: {
-                name: `${item.title} (Wholesale 50% Off)`,
-                images: item.image_url
-                  ? [item.image_url.startsWith("http") ? item.image_url : `${origin}${item.image_url}`]
-                  : [],
-              },
-              unit_amount: Math.round(item.wholesaleUnitPrice * 100),
-            },
-            quantity: item.qty,
-          })),
-          mode: "payment",
-          success_url: `${origin}/account?tab=orders&order=${orderNumber}&paid=1`,
-          cancel_url: `${origin}/account?tab=cart`,
-          metadata: { orderId: newOrder.id, orderNumber },
-        });
-        checkoutUrl = session.url;
-      } catch (stripeErr) {
-        console.error("Stripe wholesale session skipped:", stripeErr.message);
+      if (!session || session.payment_status !== "paid") {
+        return res.status(400).json({ error: "Payment has not been completed." });
       }
-    }
 
-    return res.status(201).json({
-      success: true,
-      order: newOrder,
-      customer: sanitizeCustomer(customer),
-      checkoutUrl,
-    });
+      if (
+        session.metadata?.type !== "wholesale_order" ||
+        session.metadata?.customerId !== customer.id
+      ) {
+        return res.status(403).json({ error: "Invalid payment session for this account." });
+      }
+
+      const orders = await getOrders();
+
+      // Idempotency: if already confirmed, return existing order without duplicating
+      const existingOrder = orders.find((o) => o.stripeSessionId === session.id);
+      if (existingOrder) {
+        return res.status(200).json({
+          success: true,
+          order: existingOrder,
+          alreadyConfirmed: true,
+        });
+      }
+
+      const cart = Array.isArray(customer.cart) ? customer.cart : [];
+      const summary = computeCartSummary(cart, customer);
+
+      let orderItems = cart.map((item) => {
+        const unit = getWholesalePrice(item.retailPrice || item.price);
+        const qty = Number(item.qty) || 1;
+        return {
+          title: item.title,
+          sku: item.sku || "",
+          image_url: item.image_url || "",
+          brand: item.brand || "",
+          retailPrice: item.retailPrice || item.price || "",
+          wholesaleUnitPrice: unit,
+          qty,
+          lineTotal: Math.round(unit * qty * 100) / 100,
+        };
+      });
+
+      // Fallback to Stripe line items if cart was empty
+      if (orderItems.length === 0 && Array.isArray(session.line_items?.data)) {
+        orderItems = session.line_items.data.map((li) => ({
+          title: li.description || "Wholesale Product",
+          sku: "",
+          image_url: "",
+          brand: "",
+          retailPrice: "",
+          wholesaleUnitPrice: (li.price?.unit_amount || 0) / 100,
+          qty: li.quantity || 1,
+          lineTotal: (li.amount_total || 0) / 100,
+        }));
+      }
+
+      const paidAmount = (session.amount_total || 0) / 100;
+      const stripeShipping = session.shipping_details?.address
+        ? [
+            session.shipping_details.name,
+            session.shipping_details.address.line1,
+            session.shipping_details.address.line2,
+            session.shipping_details.address.city,
+            session.shipping_details.address.postal_code,
+            session.shipping_details.address.country,
+          ]
+            .filter(Boolean)
+            .join(", ")
+        : "";
+
+      const now = new Date().toISOString();
+      const newOrder = {
+        id: `ord_${crypto.randomBytes(5).toString("hex")}`,
+        orderNumber: `HBS-${Date.now().toString().slice(-6)}`,
+        customerId: customer.id,
+        customerName: customer.name,
+        customerEmail: customer.email,
+        businessName: customer.businessName || "",
+        items: orderItems,
+        totalQty: orderItems.reduce((acc, it) => acc + (Number(it.qty) || 1), 0),
+        subtotal: paidAmount || summary.subtotal,
+        minOrderRequired: summary.minOrder,
+        paymentMethod: "stripe",
+        paymentStatus: "paid",
+        stripeSessionId: session.id,
+        stripePaymentIntentId:
+          typeof session.payment_intent === "string"
+            ? session.payment_intent
+            : session.payment_intent?.id || "",
+        currency: String(session.currency || "usd").toUpperCase(),
+        shippingAddress:
+          String(session.metadata?.shippingAddress || "").trim() || stripeShipping,
+        notes: String(session.metadata?.notes || "").trim(),
+        status: "pending",
+        trackingNumber: "",
+        carrier: "",
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      orders.push(newOrder);
+      await saveOrders(orders);
+
+      // Clear customer cart after payment is confirmed
+      const customers = await getCustomers();
+      const idx = customers.findIndex((c) => c.id === customer.id);
+      if (idx !== -1) {
+        customers[idx] = { ...customers[idx], cart: [] };
+        await saveCustomers(customers);
+      }
+
+      return res.status(201).json({ success: true, order: newOrder });
+    } catch (err) {
+      console.error("Create Stripe wholesale order error:", err);
+      return res.status(500).json({ error: err.message || "Failed to confirm order." });
+    }
   }
 
   res.setHeader("Allow", ["GET", "POST"]);

@@ -1,241 +1,295 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
-import { getWholesaleOfferStatus, getProductKey, summarizeCart } from "@/lib/wholesale";
+// src/context/CustomerContext.jsx
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { computeCartSummary, getOfferStatus } from "@/lib/wholesale";
+import UnlockWholesaleModal from "@/components/UnlockWholesaleModal";
+import WholesaleCartDrawer from "@/components/WholesaleCartDrawer";
 
 const CustomerContext = createContext(null);
 const TOKEN_KEY = "hbs_customer_token";
 
 export function CustomerProvider({ children }) {
   const [customer, setCustomer] = useState(null);
-  const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [nowMs, setNowMs] = useState(() => Date.now());
-
-  const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState("register");
+  const [orders, setOrders] = useState([]);
+  const [unlockModalOpen, setUnlockModalOpen] = useState(false);
   const [pendingProduct, setPendingProduct] = useState(null);
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
 
-  // Hydrate customer session on mount
-  useEffect(() => {
-    let active = true;
-    const saved = typeof window !== "undefined" ? localStorage.getItem(TOKEN_KEY) : null;
-    if (!saved) {
-      Promise.resolve().then(() => {
-        if (active) setLoading(false);
-      });
-      return () => {
-        active = false;
-      };
+  const getToken = () =>
+    typeof window !== "undefined" ? localStorage.getItem(TOKEN_KEY) : null;
+
+  const refreshCustomer = useCallback(async () => {
+    const token = getToken();
+    if (!token) {
+      setCustomer(null);
+      setLoading(false);
+      return null;
     }
-    fetch("/api/customer/auth/me", {
-      headers: { Authorization: `Bearer ${saved}` },
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active) return;
-        if (data?.customer) {
-          setToken(saved);
-          setCustomer(data.customer);
-        } else {
-          localStorage.removeItem(TOKEN_KEY);
-          setToken(null);
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
+    try {
+      const res = await fetch("/api/customer/auth/me", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
       });
-    return () => {
-      active = false;
-    };
+      if (!res.ok) {
+        localStorage.removeItem(TOKEN_KEY);
+        setCustomer(null);
+        setLoading(false);
+        return null;
+      }
+      const data = await res.json();
+      setCustomer(data.customer || null);
+      setLoading(false);
+      return data.customer || null;
+    } catch {
+      setLoading(false);
+      return null;
+    }
   }, []);
 
-  // Tick every second when logged in so countdown stays live
-  useEffect(() => {
-    if (!customer) return;
-    const id = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [customer]);
-
-  const authHeaders = useCallback(
-    (tok = token) => ({
-      "Content-Type": "application/json",
-      ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
-    }),
-    [token]
-  );
-
-  const addToCart = useCallback(
-    async (product, qty = 1, tokOverride = null) => {
-      const activeTok = tokOverride || token;
-      if (!activeTok) {
-        setPendingProduct(product);
-        setAuthModalMode("register");
-        setAuthModalOpen(true);
-        return false;
-      }
-      const res = await fetch("/api/customer/cart", {
-        method: "POST",
-        headers: authHeaders(activeTok),
-        body: JSON.stringify({ product, qty }),
+  const refreshOrders = useCallback(async () => {
+    const token = getToken();
+    if (!token) {
+      setOrders([]);
+      return [];
+    }
+    try {
+      const res = await fetch("/api/customer/orders", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
       });
+      if (!res.ok) return [];
       const data = await res.json();
-      if (res.ok && data.customer) {
-        setCustomer(data.customer);
-        setCartDrawerOpen(true);
-        return true;
-      }
-      return false;
-    },
-    [token, authHeaders]
-  );
+      setOrders(data.orders || []);
+      return data.orders || [];
+    } catch {
+      return [];
+    }
+  }, []);
 
-  const setSession = useCallback(
-    async (newToken, newCustomer) => {
-      localStorage.setItem(TOKEN_KEY, newToken);
-      setToken(newToken);
-      setCustomer(newCustomer);
-      setAuthModalOpen(false);
-      if (pendingProduct) {
-        const prod = pendingProduct;
-        setPendingProduct(null);
-        await addToCart(prod, 1, newToken);
-      }
-    },
-    [pendingProduct, addToCart]
-  );
+  useEffect(() => {
+    refreshCustomer().then((cust) => {
+      if (cust) refreshOrders();
+    });
+  }, [refreshCustomer, refreshOrders]);
+
+  const login = useCallback(async ({ email, password }) => {
+    const res = await fetch("/api/customer/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Login failed");
+    localStorage.setItem(TOKEN_KEY, data.token);
+    setCustomer(data.customer);
+    await refreshOrders();
+    return data.customer;
+  }, [refreshOrders]);
+
+  const register = useCallback(async ({ name, email, password, businessName }) => {
+    const res = await fetch("/api/customer/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email, password, businessName }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Registration failed");
+    localStorage.setItem(TOKEN_KEY, data.token);
+    setCustomer(data.customer);
+    await refreshOrders();
+    return data.customer;
+  }, [refreshOrders]);
 
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
-    setToken(null);
     setCustomer(null);
-    setCartDrawerOpen(false);
+    setOrders([]);
   }, []);
 
-  const updateCartQty = useCallback(
-    async (key, qty) => {
-      if (!token) return;
-      const res = await fetch("/api/customer/cart", {
-        method: "PUT",
-        headers: authHeaders(),
-        body: JSON.stringify({ key, qty }),
-      });
-      const data = await res.json();
-      if (res.ok && data.customer) setCustomer(data.customer);
-    },
-    [token, authHeaders]
-  );
+  const toggleSaved = useCallback(async (product, list = "saved") => {
+    const token = getToken();
+    if (!token) {
+      setPendingProduct(product || null);
+      setUnlockModalOpen(true);
+      return null;
+    }
+    const res = await fetch("/api/customer/saved", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ product, list }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to update list");
+    setCustomer((prev) =>
+      prev
+        ? {
+            ...prev,
+            savedProducts: data.savedProducts ?? prev.savedProducts,
+            watchlist: data.watchlist ?? prev.watchlist,
+          }
+        : prev
+    );
+    return data;
+  }, []);
 
-  const removeFromCart = useCallback(
-    async (key) => {
-      if (!token) return;
-      const res = await fetch(`/api/customer/cart?key=${encodeURIComponent(key)}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      if (res.ok && data.customer) setCustomer(data.customer);
-    },
-    [token]
-  );
+  const addToCart = useCallback(async (product, qty = 1) => {
+    const token = getToken();
+    if (!token) {
+      setPendingProduct(product || null);
+      setUnlockModalOpen(true);
+      return null;
+    }
+    const res = await fetch("/api/customer/cart", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ action: "add", product, qty }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to add to cart");
+    setCustomer((prev) => (prev ? { ...prev, cart: data.cart || [] } : prev));
+    return data.cart;
+  }, []);
 
-  const toggleSaved = useCallback(
-    async (product, list = "saved") => {
-      if (!token) {
-        setPendingProduct(null);
-        setAuthModalMode("register");
-        setAuthModalOpen(true);
-        return false;
-      }
-      const res = await fetch("/api/customer/saved", {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({ product, list, toggle: true }),
-      });
-      const data = await res.json();
-      if (res.ok && data.customer) {
-        setCustomer(data.customer);
-        return data.saved;
-      }
-      return false;
-    },
-    [token, authHeaders]
-  );
+  const updateCartQty = useCallback(async (product, qty) => {
+    const token = getToken();
+    if (!token) return null;
+    const res = await fetch("/api/customer/cart", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ action: "update", product, qty }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to update cart");
+    setCustomer((prev) => (prev ? { ...prev, cart: data.cart || [] } : prev));
+    return data.cart;
+  }, []);
+
+  const removeFromCart = useCallback(async (product) => {
+    const token = getToken();
+    if (!token) return null;
+    const res = await fetch("/api/customer/cart", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ action: "remove", product }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to remove item");
+    setCustomer((prev) => (prev ? { ...prev, cart: data.cart || [] } : prev));
+    return data.cart;
+  }, []);
+
+  // Redirect to Stripe Checkout for Wholesale Orders
+  const placeOrder = useCallback(async ({ shippingAddress = "", notes = "" } = {}) => {
+    const token = getToken();
+    if (!token) throw new Error("Please sign in first.");
+    const res = await fetch("/api/customer/checkout", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ shippingAddress, notes }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to start Stripe checkout");
+    if (data.url && typeof window !== "undefined") {
+      window.location.href = data.url;
+      // Pause resolution briefly while browser navigates to Stripe
+      await new Promise(() => {});
+    }
+    return data;
+  }, []);
+
+  // Called after returning from Stripe Checkout with session_id
+  const confirmStripeOrder = useCallback(async (sessionId) => {
+    const token = getToken();
+    if (!token) throw new Error("Please sign in first.");
+    const res = await fetch("/api/customer/orders", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ sessionId }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to confirm Stripe payment");
+    setCustomer((prev) => (prev ? { ...prev, cart: [] } : prev));
+    await refreshOrders();
+    return data.order;
+  }, [refreshOrders]);
+
+  const openUnlockWholesale = useCallback((product = null) => {
+    setPendingProduct(product);
+    setUnlockModalOpen(true);
+  }, []);
 
   const isInList = useCallback(
     (product, list = "saved") => {
       if (!customer || !product) return false;
-      const key = getProductKey(product);
       const arr = list === "watchlist" ? customer.watchlist : customer.savedProducts;
-      return Array.isArray(arr) && arr.some((item) => item.key === key);
+      if (!Array.isArray(arr)) return false;
+      const key = String(product.sku || product.title || "").trim().toLowerCase();
+      return arr.some((p) => String(p.sku || p.title || "").trim().toLowerCase() === key);
     },
     [customer]
   );
 
-  const openUnlockWholesale = useCallback(
-    (product = null) => {
-      if (!token) {
-        setPendingProduct(product);
-        setAuthModalMode("register");
-        setAuthModalOpen(true);
-      } else if (product) {
-        addToCart(product, 1);
-      } else {
-        setCartDrawerOpen(true);
-      }
-    },
-    [token, addToCart]
-  );
-
-  const refreshCustomer = useCallback(async () => {
-    if (!token) return;
-    const res = await fetch("/api/customer/auth/me", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const data = await res.json();
-    if (res.ok && data.customer) setCustomer(data.customer);
-  }, [token]);
-
-  const offerStatus = useMemo(
-    () => getWholesaleOfferStatus(customer, nowMs),
-    [customer, nowMs]
-  );
-  const cartSummary = useMemo(
-    () => summarizeCart(customer?.cart || [], offerStatus),
-    [customer?.cart, offerStatus]
-  );
-
-  const value = {
-    customer,
-    token,
-    loading,
-    offerStatus,
-    cartSummary,
-    authModalOpen,
-    setAuthModalOpen,
-    authModalMode,
-    setAuthModalMode,
-    pendingProduct,
-    cartDrawerOpen,
-    setCartDrawerOpen,
-    setSession,
-    logout,
-    addToCart,
-    updateCartQty,
-    removeFromCart,
-    toggleSaved,
-    isInList,
-    openUnlockWholesale,
-    refreshCustomer,
-  };
+  const offerStatus = getOfferStatus(customer);
+  const cartSummary = computeCartSummary(customer?.cart || [], customer);
 
   return (
-    <CustomerContext.Provider value={value}>
+    <CustomerContext.Provider
+      value={{
+        customer,
+        loading,
+        orders,
+        offerStatus,
+        cartSummary,
+        unlockModalOpen,
+        setUnlockModalOpen,
+        pendingProduct,
+        setPendingProduct,
+        cartDrawerOpen,
+        setCartDrawerOpen,
+        openUnlockWholesale,
+        login,
+        register,
+        logout,
+        refreshCustomer,
+        refreshOrders,
+        toggleSaved,
+        addToCart,
+        updateCartQty,
+        removeFromCart,
+        placeOrder,
+        confirmStripeOrder,
+        isInList,
+      }}
+    >
       {children}
+      <UnlockWholesaleModal />
+      <WholesaleCartDrawer />
     </CustomerContext.Provider>
   );
 }
 
 export function useCustomer() {
-  return useContext(CustomerContext);
+  const ctx = useContext(CustomerContext);
+  if (!ctx) {
+    throw new Error("useCustomer must be used inside CustomerProvider");
+  }
+  return ctx;
 }
