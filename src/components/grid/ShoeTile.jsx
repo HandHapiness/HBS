@@ -1,3 +1,4 @@
+// src/components/grid/ShoeTile.jsx
 import React, {
     useRef,
     useMemo,
@@ -14,13 +15,21 @@ import { CloseButton } from "../CloseButton";
 
 const toOptimizedWebp = (url) => {
     if (!url) return "";
-    if (url.includes("ik.imagekit.io")) return url;
+    if (
+        url.startsWith("/api/") ||
+        url.includes("ik.imagekit.io") ||
+        url.includes("cdn.faire.com") ||
+        (url.startsWith("http") && !url.includes("handmadebestseller.com"))
+    ) {
+        return url;
+    }
     const cleanPath = url
         .replace("https://www.handmadebestseller.com", "")
         .replace("https://handmadebestseller.com", "");
     const formattedPath = cleanPath.startsWith("/") ? cleanPath : "/" + cleanPath;
     return `https://ik.imagekit.io/76nq6a6sq${formattedPath}?tr=w-800,f-webp,q-80`;
 };
+
 // --- OPTIMIZED COMPONENT: SHOE TILE ---
 export function ShoeTile({
     data,
@@ -31,15 +40,24 @@ export function ShoeTile({
     interactive,
     matchesFilter = true,
     gridHeight,
+    itemSize,
     onOpenGallery,
 }) {
     const ref = useRef();
     const imageRef = useRef();
     const titleRef = useRef();
-    const priceRef = useRef();
     const skuRef = useRef();
+    const badgePriceRef = useRef();
+    const badgeWholesaleRef = useRef();
+    const lockBodyMatRef = useRef();
+    const lockShackleMatRef = useRef();
+
     const [hovered, setHovered] = useState(false);
     const texture = useTexture(toOptimizedWebp(data.image_url));
+
+    const effectiveItemSize = itemSize || CONFIG.itemSize;
+    const sizeScale = effectiveItemSize / 2.5;
+
     // Animation Refs
     const focusZ = useRef(0);
     const rotationX = useRef(0);
@@ -48,29 +66,24 @@ export function ShoeTile({
     const transitionZ = useRef(0);
     const transitionY = useRef(0);
     const breathScale = useRef(1);
-    // Animated position for filter transitions
+
     const animatedPos = useRef({
         x: basePos.x,
         y: basePos.y,
     });
     const filterOpacity = useRef(1);
     const filterScale = useRef(1);
-    // State to track if we should stop processing entirely (optimization)
     const isSleep = useRef(false);
-    // Track if this item was dimmed due to focus mode (for fast recovery)
     const wasDimmedByFocus = useRef(false);
-    // RESET ANIMATION STATE ON MOUNT
 
     useLayoutEffect(() => {
         const normalizedY =
             gridHeight > 0 ? basePos.y / (gridHeight / 2) : 0;
         if (gridVisible) {
             transitionZ.current = CONFIG.enterStartZ;
-            transitionY.current =
-                normalizedY * CONFIG.enterSpreadY;
+            transitionY.current = normalizedY * CONFIG.enterSpreadY;
             if (imageRef.current)
-                imageRef.current.material.uOpacity =
-                    CONFIG.enterStartOpacity;
+                imageRef.current.material.uOpacity = CONFIG.enterStartOpacity;
             isSleep.current = false;
         } else {
             transitionZ.current = 0;
@@ -79,57 +92,35 @@ export function ShoeTile({
                 imageRef.current.material.uOpacity = 1;
         }
     }, []);
+
     const imageDims = useMemo(() => {
-        const maxSize = CONFIG.itemSize * 0.9;
+        const maxSize = effectiveItemSize * 0.9;
         if (!texture.image)
             return { width: maxSize, height: maxSize };
-        const imgAspect =
-            texture.image.width / texture.image.height;
+        const imgAspect = texture.image.width / texture.image.height;
         return imgAspect > 1
             ? { width: maxSize, height: maxSize / imgAspect }
             : { width: maxSize * imgAspect, height: maxSize };
-    }, [texture]);
+    }, [texture, effectiveItemSize]);
+
     useFrame((state, delta) => {
-        // OPTIMIZATION 1: If sleeping or ref missing, stop immediately.
         if (!ref.current || isSleep.current) return;
+
         // --- 0. Filter Animation ---
-        easing.damp(
-            animatedPos.current,
-            "x",
-            basePos.x,
-            0.2,
-            delta
-        );
-        easing.damp(
-            animatedPos.current,
-            "y",
-            basePos.y,
-            0.2,
-            delta
-        );
+        easing.damp(animatedPos.current, "x", basePos.x, 0.2, delta);
+        easing.damp(animatedPos.current, "y", basePos.y, 0.2, delta);
+
         const targetFilterOpacity = matchesFilter ? 1 : 0;
         const targetFilterScale = matchesFilter ? 1 : CONFIG.filterScaleTarget;
-        easing.damp(
-            filterOpacity,
-            "current",
-            targetFilterOpacity,
-            CONFIG.filterOpacityDamp,
-            delta
-        );
-        easing.damp(
-            filterScale,
-            "current",
-            targetFilterScale,
-            CONFIG.filterOpacityDamp,
-            delta
-        );
-        // Sleep check: If filtered out and visually invisible, stop processing
-        // Check actual material opacity, not filterOpacity ref, to avoid popping
+        easing.damp(filterOpacity, "current", targetFilterOpacity, CONFIG.filterOpacityDamp, delta);
+        easing.damp(filterScale, "current", targetFilterScale, CONFIG.filterOpacityDamp, delta);
+
         const actualOpacity = imageRef.current?.material?.uOpacity ?? 1;
         if (actualOpacity < 0.01 && !matchesFilter) {
             ref.current.visible = false;
             return;
         }
+
         // --- 1. Stagger Logic ---
         const now = Date.now();
         const timeSinceTrigger = now - transitionStartTime;
@@ -139,11 +130,10 @@ export function ShoeTile({
         // --- 2. Calculate Targets ---
         let targetTransitionOpacity = 1.0;
         let targetTransitionZ = 0;
-        const normalizedY =
-            gridHeight > 0 ? basePos.y / (gridHeight / 2) : 0;
+        const normalizedY = gridHeight > 0 ? basePos.y / (gridHeight / 2) : 0;
         let targetTransitionY = 0;
+
         if (gridVisible) {
-            // ENTERING
             if (canTransition) {
                 targetTransitionOpacity = 1.0;
                 targetTransitionZ = 0;
@@ -151,100 +141,73 @@ export function ShoeTile({
             } else {
                 targetTransitionOpacity = CONFIG.enterStartOpacity;
                 targetTransitionZ = CONFIG.enterStartZ;
-                targetTransitionY =
-                    normalizedY * CONFIG.enterSpreadY;
+                targetTransitionY = normalizedY * CONFIG.enterSpreadY;
             }
         } else {
-            // EXITING
             if (canTransition) {
                 targetTransitionOpacity = 0.0;
                 targetTransitionZ = CONFIG.exitEndZ;
-                targetTransitionY =
-                    normalizedY * CONFIG.exitSpreadY;
+                targetTransitionY = normalizedY * CONFIG.exitSpreadY;
             } else {
                 targetTransitionOpacity = 1.0;
                 targetTransitionZ = 0;
                 targetTransitionY = 0;
             }
         }
+
         // --- 3. Base Position ---
         const x = animatedPos.current.x + rigState.current.x;
         const y = animatedPos.current.y + rigState.current.y;
+
         // --- 4. Dynamic Culling ---
-        const currentCull =
-            CONFIG.cullDistance * (rigState.zoom / 8);
+        const currentCull = CONFIG.cullDistance * (rigState.zoom / 8);
         const isPositionVisible =
-            Math.abs(x) < currentCull &&
-            Math.abs(y) < currentCull;
-        // OPTIMIZATION 2: Strict Visibility Culling
-        // If exiting and invisible, stop running this loop forever
-        if (
-            !gridVisible &&
-            targetTransitionOpacity < 0.01 &&
-            filterOpacity.current < 0.01
-        ) {
+            Math.abs(x) < currentCull && Math.abs(y) < currentCull;
+
+        if (!gridVisible && targetTransitionOpacity < 0.01 && filterOpacity.current < 0.01) {
             ref.current.visible = false;
             isSleep.current = true;
             return;
         }
-        // Standard view culling
-        if (
-            !isPositionVisible &&
-            !(!gridVisible && canTransition)
-        ) {
+        if (!isPositionVisible && !(!gridVisible && canTransition)) {
             ref.current.visible = false;
             return;
         }
-        // If opacity is effectively 0, hide mesh to save GPU rasterization
-        if (
-            imageRef.current?.material.uOpacity < 0.01 &&
-            targetTransitionOpacity < 0.01
-        ) {
+        if (imageRef.current?.material.uOpacity < 0.01 && targetTransitionOpacity < 0.01) {
             ref.current.visible = false;
             return;
         }
         ref.current.visible = true;
+
         // --- 5. Curvature & Zoom ---
         const isZoomedIn = rigState.zoom <= CONFIG.zoomIn + 0.5;
         const maxZoom = CONFIG.zoomOut || 50;
         const zoomRatio = isZoomedIn
             ? 0
-            : THREE.MathUtils.clamp(
-                (rigState.zoom - CONFIG.zoomIn) /
-                (maxZoom - CONFIG.zoomIn),
-                0,
-                1
-            );
+            : THREE.MathUtils.clamp((rigState.zoom - CONFIG.zoomIn) / (maxZoom - CONFIG.zoomIn), 0, 1);
         const smoothRatio = easing.cubic.inOut(zoomRatio);
         const distSq = x * x + y * y;
         const dist = Math.sqrt(distSq);
-        const targetCurveZ =
-            -distSq * CONFIG.curvatureStrength * smoothRatio;
-        // Optimization: Skip complex rotation math if fading out
-        let rotX = 0,
-            rotY = 0;
+        const targetCurveZ = -distSq * CONFIG.curvatureStrength * smoothRatio;
+
+        let rotX = 0;
+        let rotY = 0;
         if (targetTransitionOpacity > 0.1) {
-            const rotationIntensity =
-                Math.min(dist * 0.4, 2.0) * smoothRatio;
-            rotX =
-                y *
-                CONFIG.curvatureStrength *
-                CONFIG.rotationStrength *
-                rotationIntensity;
-            rotY =
-                -x *
-                CONFIG.curvatureStrength *
-                CONFIG.rotationStrength *
-                rotationIntensity;
+            const rotationIntensity = Math.min(dist * 0.4, 2.0) * smoothRatio;
+            rotX = y * CONFIG.curvatureStrength * CONFIG.rotationStrength * rotationIntensity;
+            rotY = -x * CONFIG.curvatureStrength * CONFIG.rotationStrength * rotationIntensity;
         }
+
         // --- 6. Interaction State ---
         const isFocusMode = rigState.activeId !== null;
         const isActive = rigState.activeId === index;
         const isHovered = hovered && interactive;
+
         let interactionScale = 1.0;
         let interactionOpacity = 1.0;
         let targetTextOpacity = 0;
         let targetFocusZ = 0;
+
         if (isFocusMode) {
             if (isActive) {
                 interactionScale = CONFIG.focusScale;
@@ -256,64 +219,24 @@ export function ShoeTile({
                 interactionOpacity = CONFIG.dimOpacity;
                 targetTextOpacity = 0;
                 targetFocusZ = -0.5;
-                // Track that this item was dimmed
                 wasDimmedByFocus.current = true;
             }
         } else {
-            interactionScale =
-                isHovered && !rigState.isDragging ? 1.05 : 1.0;
-            targetFocusZ =
-                isHovered && !rigState.isDragging ? 0.5 : 0;
+            interactionScale = isHovered && !rigState.isDragging ? 1.05 : 1.0;
+            targetFocusZ = isHovered && !rigState.isDragging ? 0.5 : 0;
         }
-        const finalOpacity =
-            interactionOpacity *
-            targetTransitionOpacity *
-            filterOpacity.current;
-        const combinedScale =
-            interactionScale * filterScale.current;
+
+        const finalOpacity = interactionOpacity * targetTransitionOpacity * filterOpacity.current;
+        const combinedScale = interactionScale * filterScale.current;
+
         // --- 7. Apply Animations ---
-        easing.damp(
-            ref.current.scale,
-            "x",
-            combinedScale,
-            0.15,
-            delta
-        );
-        easing.damp(
-            ref.current.scale,
-            "y",
-            combinedScale,
-            0.15,
-            delta
-        );
-        easing.damp(
-            focusZ,
-            "current",
-            targetFocusZ,
-            0.2,
-            delta
-        );
-        easing.damp(
-            curveZ,
-            "current",
-            targetCurveZ,
-            0.2,
-            delta
-        );
-        easing.damp(
-            transitionZ,
-            "current",
-            targetTransitionZ,
-            CONFIG.transitionZDamp,
-            delta
-        );
-        easing.damp(
-            transitionY,
-            "current",
-            targetTransitionY,
-            CONFIG.transitionYDamp,
-            delta
-        );
+        easing.damp(ref.current.scale, "x", combinedScale, 0.15, delta);
+        easing.damp(ref.current.scale, "y", combinedScale, 0.15, delta);
+        easing.damp(focusZ, "current", targetFocusZ, 0.2, delta);
+        easing.damp(curveZ, "current", targetCurveZ, 0.2, delta);
+        easing.damp(transitionZ, "current", targetTransitionZ, CONFIG.transitionZDamp, delta);
+        easing.damp(transitionY, "current", targetTransitionY, CONFIG.transitionYDamp, delta);
+
         ref.current.position.set(
             x,
             y + transitionY.current,
@@ -321,38 +244,23 @@ export function ShoeTile({
         );
         easing.damp(rotationX, "current", rotX, 0.2, delta);
         easing.damp(rotationY, "current", rotY, 0.2, delta);
-        ref.current.rotation.set(
-            rotationX.current,
-            rotationY.current,
-            0
-        );
+        ref.current.rotation.set(rotationX.current, rotationY.current, 0);
+
+        let currentCardOpacity = finalOpacity;
+
         if (imageRef.current) {
-            // Update shader uniforms
-            imageRef.current.material.uTime =
-                state.clock.elapsedTime;
-            // Smoothly animate active state for shader effects
-            const isActive = rigState.activeId === index;
-            const activeDamp = isActive ? 0.6 : 0.15; // Slow open, fast close
-            easing.damp(
-                imageRef.current.material,
-                "uActive",
-                isActive ? 1 : 0,
-                activeDamp,
-                delta
-            );
-            // Animate opacity via shader uniform
-            // Use faster damp for filter transitions and focus recovery, slower for grid enter/exit
+            imageRef.current.material.uTime = state.clock.elapsedTime;
+            const activeDamp = isActive ? 0.6 : 0.15;
+            easing.damp(imageRef.current.material, "uActive", isActive ? 1 : 0, activeDamp, delta);
+
             let opacityDamp;
             const isFilterTransition = !matchesFilter || filterOpacity.current < 0.99;
-            // Focus recovery: item was dimmed and is now recovering
             const isFocusRecovery = !isFocusMode && wasDimmedByFocus.current;
+
             if (isFilterTransition && gridVisible) {
-                // Filtering in or out - use filter damp for faster fade
                 opacityDamp = CONFIG.filterOpacityDamp;
             } else if (isFocusRecovery && gridVisible) {
-                // Recovering from dimmed state after deselection - use faster damp
                 opacityDamp = CONFIG.filterOpacityDamp;
-                // Reset flag once opacity is recovered
                 if (imageRef.current.material.uOpacity > 0.95) {
                     wasDimmedByFocus.current = false;
                 }
@@ -361,73 +269,41 @@ export function ShoeTile({
             } else {
                 opacityDamp = CONFIG.exitOpacityDamp;
             }
-            easing.damp(
-                imageRef.current.material,
-                "uOpacity",
-                finalOpacity,
-                opacityDamp,
-                delta
-            );
+
+            easing.damp(imageRef.current.material, "uOpacity", finalOpacity, opacityDamp, delta);
+            currentCardOpacity = imageRef.current.material.uOpacity;
         }
-        // Only update text opacity if text is actually rendered
+
+        // Update always-visible Price + Wholesale Locked badge AND focus-only Title + SKU
         if (gridVisible) {
-            const textTarget =
-                targetTransitionOpacity < 0.8
-                    ? 0
-                    : targetTextOpacity;
+            const badgeTarget = targetTransitionOpacity < 0.5 ? 0 : currentCardOpacity;
+
+            if (badgePriceRef.current) {
+                easing.damp(badgePriceRef.current, "fillOpacity", badgeTarget, 0.1, delta);
+            }
+            if (badgeWholesaleRef.current) {
+                easing.damp(badgeWholesaleRef.current, "fillOpacity", badgeTarget, 0.1, delta);
+            }
+            if (lockBodyMatRef.current) {
+                lockBodyMatRef.current.opacity = badgeTarget;
+            }
+            if (lockShackleMatRef.current) {
+                lockShackleMatRef.current.opacity = badgeTarget;
+            }
+
+            const textTarget = targetTransitionOpacity < 0.8 ? 0 : targetTextOpacity;
             if (titleRef.current)
-                easing.damp(
-                    titleRef.current,
-                    "fillOpacity",
-                    textTarget,
-                    0.1,
-                    delta
-                );
-            if (priceRef.current)
-                easing.damp(
-                    priceRef.current,
-                    "fillOpacity",
-                    textTarget,
-                    0.1,
-                    delta
-                );
+                easing.damp(titleRef.current, "fillOpacity", textTarget, 0.1, delta);
             if (skuRef.current)
-                easing.damp(
-                    skuRef.current,
-                    "fillOpacity",
-                    textTarget * 0.75,
-                    0.1,
-                    delta
-                );
-            // Breathing animation for text when active
-            const isActiveItem = rigState.activeId === index;
-            const targetBreath = isActiveItem
-                ? 1 +
-                Math.sin(state.clock.elapsedTime * 2.0) * 0.035
+                easing.damp(skuRef.current, "fillOpacity", textTarget * 0.75, 0.1, delta);
+
+            const targetBreath = isActive
+                ? 1 + Math.sin(state.clock.elapsedTime * 2.0) * 0.035
                 : 1;
-            easing.damp(
-                breathScale,
-                "current",
-                targetBreath,
-                0.1,
-                delta
-            );
-            // Apply breathing scale to text
-            if (titleRef.current) {
-                titleRef.current.scale.setScalar(
-                    breathScale.current
-                );
-            }
-            if (priceRef.current) {
-                priceRef.current.scale.setScalar(
-                    breathScale.current
-                );
-            }
-            if (skuRef.current) {
-                skuRef.current.scale.setScalar(
-                    breathScale.current
-                );
-            }
+            easing.damp(breathScale, "current", targetBreath, 0.1, delta);
+
+            if (titleRef.current) titleRef.current.scale.setScalar(breathScale.current);
+            if (skuRef.current) skuRef.current.scale.setScalar(breathScale.current);
         }
     });
 
@@ -455,11 +331,16 @@ export function ShoeTile({
             }
         }
     };
-    const textY = -(imageDims.height / 2) - 0.25;
+
+    const labelY = -(imageDims.height / 2) - 0.1 * sizeScale;
     const isActive = rigState.activeId === index;
+    const hasPrice = Boolean(data.price);
+
     return (
         <group ref={ref}>
+            {/* Invisible Click Hitbox (covers image + price/wholesale row below) */}
             <mesh
+                position={[0, -0.1 * sizeScale, 0]}
                 onPointerOver={() => setHovered(true)}
                 onPointerOut={() => setHovered(false)}
                 onClick={handleClick}
@@ -467,55 +348,98 @@ export function ShoeTile({
                 <planeGeometry
                     args={[
                         imageDims.width * 1.1,
-                        imageDims.height * 1.1,
+                        imageDims.height * 1.1 + 0.3 * sizeScale,
                     ]}
                 />
                 <meshBasicMaterial visible={false} />
             </mesh>
+
+            {/* Product Photo */}
             <mesh ref={imageRef}>
-                <planeGeometry
-                    args={[imageDims.width, imageDims.height, 16, 16]}
-                />
-                <holoCardMaterial
-                    transparent={true}
-                    uTexture={texture}
-                />
+                <planeGeometry args={[imageDims.width, imageDims.height, 16, 16]} />
+                <holoCardMaterial transparent={true} uTexture={texture} />
             </mesh>
-            {/* OPTIMIZATION 3: CONDITIONAL TEXT RENDERING */}
-            {/* Do NOT render text if the grid is exiting. Saves massive CPU overhead. */}
+
+            {/* ALWAYS VISIBLE UNDER IMAGE (Before Click): Price + Locked Wholesale */}
             {gridVisible && (
-                <>
-                    <Text
-                        ref={titleRef}
-                        position={[0, textY, 0.01]}
-                        fontSize={0.1}
-                        color="#000"
-                        anchorY="top"
-                        anchorX="center"
-                        maxWidth={2.5}
-                        fillOpacity={0}
-                    >
-                        {data.title}
-                    </Text>
-                    {data.price && (
+                <group position={[0, labelY, 0.015]}>
+                    {hasPrice && (
                         <Text
-                            ref={priceRef}
-                            position={[0, textY - 0.22, 0.01]}
-                            fontSize={0.09}
-                            color="#555"
+                            ref={badgePriceRef}
+                            position={[-0.1 * sizeScale, 0, 0]}
+                            fontSize={0.135 * sizeScale}
+                            fontWeight={700}
+                            color="#111111"
                             anchorY="top"
-                            anchorX="center"
-                            fillOpacity={0}
+                            anchorX="right"
+                            fillOpacity={1}
                         >
                             {data.price}
                         </Text>
                     )}
+
+                    {/* 3D Padlock Icon */}
+                    <group
+                        position={[
+                            hasPrice ? 0.05 * sizeScale : -0.26 * sizeScale,
+                            -0.068 * sizeScale,
+                            0,
+                        ]}
+                    >
+                        <mesh position={[0, -0.015 * sizeScale, 0]}>
+                            <planeGeometry args={[0.08 * sizeScale, 0.065 * sizeScale]} />
+                            <meshBasicMaterial
+                                ref={lockBodyMatRef}
+                                color="#3b2314"
+                                transparent
+                                opacity={1}
+                            />
+                        </mesh>
+                        <mesh position={[0, 0.02 * sizeScale, 0]}>
+                            <ringGeometry
+                                args={[0.02 * sizeScale, 0.034 * sizeScale, 16, 1, 0, Math.PI]}
+                            />
+                            <meshBasicMaterial
+                                ref={lockShackleMatRef}
+                                color="#3b2314"
+                                transparent
+                                opacity={1}
+                            />
+                        </mesh>
+                    </group>
+
+                    <Text
+                        ref={badgeWholesaleRef}
+                        position={[hasPrice ? 0.12 * sizeScale : -0.19 * sizeScale, -0.008 * sizeScale, 0]}
+                        fontSize={0.115 * sizeScale}
+                        fontWeight={600}
+                        color="#3b2314"
+                        anchorY="top"
+                        anchorX="left"
+                        fillOpacity={1}
+                    >
+                        Wholesale
+                    </Text>
+
+                    {/* FOCUS-ONLY (After Click): Title + SKU */}
+                    <Text
+                        ref={titleRef}
+                        position={[0, -0.24 * sizeScale, 0]}
+                        fontSize={0.1 * sizeScale}
+                        color="#000000"
+                        anchorY="top"
+                        anchorX="center"
+                        maxWidth={effectiveItemSize}
+                        fillOpacity={0}
+                    >
+                        {data.title}
+                    </Text>
                     {data.sku && (
                         <Text
                             ref={skuRef}
-                            position={[0, textY - (data.price ? 0.36 : 0.22), 0.01]}
-                            fontSize={0.06}
-                            color="#777"
+                            position={[0, -0.44 * sizeScale, 0]}
+                            fontSize={0.065 * sizeScale}
+                            color="#777777"
                             anchorY="top"
                             anchorX="center"
                             fillOpacity={0}
@@ -523,8 +447,9 @@ export function ShoeTile({
                             {`SKU: ${data.sku}`}
                         </Text>
                     )}
-                </>
+                </group>
             )}
+
             <CloseButton
                 isActive={isActive}
                 position={[

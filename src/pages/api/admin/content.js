@@ -1,59 +1,160 @@
+// src/pages/api/admin/content.js
 import fs from "fs";
 import path from "path";
 import { authenticateRequest } from "@/lib/adminAuth";
 
 const CONTENT_FILE = path.resolve(process.cwd(), "backend/content.json");
+const REPO_OWNER = process.env.GITHUB_REPO_OWNER || "HandHapiness";
+const REPO_NAME = process.env.GITHUB_REPO_NAME || "HBS";
+const FILE_PATH = "backend/content.json";
+const BRANCH = "main";
 
-function getContent() {
-  if (!fs.existsSync(CONTENT_FILE)) {
-    // Return default if file not found
-    return {
-      header: {
-        brandName: "Handmade",
-        brandSuffix: "BestSeller",
-        tagline: "Est. 2018",
-        quoteText: "HANDMADE",
-        logoUrl: "/logo.jpg",
-      },
-      buttons: {
-        buyNow: "Buy Now",
-        description: "Description",
-        gallery: "Gallery",
-        contact: "Contact Us",
-      },
-      collections: [
-        { name: "Footwear", brand: "Moroccan Footwear" },
-        { name: "Bags & Backpacks", brand: "Moroccan Bags" },
-        { name: "Baskets & Decor", brand: "Moroccan Home" },
-        { name: "All Products", brand: "all" },
-      ],
-      footer: {
-        copyright: "© 2026 handmadebestseller. All rights reserved.",
-        links: [
-          { label: "About", url: "#" },
-          { label: "Shipping", url: "#" },
-          { label: "Returns", url: "#" },
-        ],
-      },
-      stripe: {
-        enabled: false,
-        currency: "usd",
-      },
-    };
-  }
-  return JSON.parse(fs.readFileSync(CONTENT_FILE, "utf8"));
+const DEFAULT_CONTENT = {
+  header: {
+    brandName: "Handmade",
+    brandSuffix: "BestSeller",
+    tagline: "Est. 2018",
+    quoteText: "HANDMADE",
+    logoUrl: "/logo.jpg",
+  },
+  buttons: {
+    buyNow: "Buy Now",
+    wholesale: "Wholesale",
+    description: "Description",
+    gallery: "Gallery",
+    contact: "Contact Us",
+  },
+  collections: [
+    { name: "Footwear", brand: "Moroccan Footwear" },
+    { name: "Bags & Backpacks", brand: "Moroccan Bags" },
+    { name: "Baskets & Decor", brand: "Moroccan Home" },
+    { name: "All Products", brand: "all" },
+  ],
+  grid: {
+    itemSize: 2.5,
+    gap: 0.55,
+    gridCols: 8,
+  },
+  footer: {
+    copyright: "© 2026 handmadebestseller. All rights reserved.",
+    links: [
+      { label: "About", url: "#" },
+      { label: "Shipping", url: "#" },
+      { label: "Returns", url: "#" },
+    ],
+  },
+  stripe: {
+    enabled: false,
+    currency: "usd",
+  },
+};
+
+function mergeDefaults(parsed) {
+  return {
+    ...DEFAULT_CONTENT,
+    ...(parsed || {}),
+    header: { ...DEFAULT_CONTENT.header, ...(parsed?.header || {}) },
+    buttons: { ...DEFAULT_CONTENT.buttons, ...(parsed?.buttons || {}) },
+    grid: { ...DEFAULT_CONTENT.grid, ...(parsed?.grid || {}) },
+    footer: { ...DEFAULT_CONTENT.footer, ...(parsed?.footer || {}) },
+    stripe: { ...DEFAULT_CONTENT.stripe, ...(parsed?.stripe || {}) },
+    collections: Array.isArray(parsed?.collections) ? parsed.collections : DEFAULT_CONTENT.collections,
+  };
 }
 
-function saveContent(content) {
-  fs.writeFileSync(CONTENT_FILE, JSON.stringify(content, null, 2), "utf8");
+const useGitHubStorage = () => Boolean(process.env.VERCEL && process.env.GITHUB_TOKEN);
+
+async function getContentLive() {
+  if (!useGitHubStorage()) {
+    if (!fs.existsSync(CONTENT_FILE)) return { content: DEFAULT_CONTENT, sha: null };
+    return { content: mergeDefaults(JSON.parse(fs.readFileSync(CONTENT_FILE, "utf8"))), sha: null };
+  }
+
+  const token = process.env.GITHUB_TOKEN;
+  const res = await fetch(
+    `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}?ref=${BRANCH}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github.v3+json",
+      },
+      cache: "no-store",
+    }
+  );
+
+  if (!res.ok) {
+    if (fs.existsSync(CONTENT_FILE)) {
+      return { content: mergeDefaults(JSON.parse(fs.readFileSync(CONTENT_FILE, "utf8"))), sha: null };
+    }
+    return { content: DEFAULT_CONTENT, sha: null };
+  }
+
+  const data = await res.json();
+  const decoded = Buffer.from(data.content, "base64").toString("utf8");
+  return { content: mergeDefaults(JSON.parse(decoded)), sha: data.sha || null };
+}
+
+async function saveContentLive(newContent, knownSha = null) {
+  const jsonString = JSON.stringify(newContent, null, 2);
+
+  if (!useGitHubStorage()) {
+    fs.writeFileSync(CONTENT_FILE, jsonString, "utf8");
+    return;
+  }
+
+  const token = process.env.GITHUB_TOKEN;
+  let sha = knownSha;
+  if (!sha) {
+    const getRes = await fetch(
+      `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}?ref=${BRANCH}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github.v3+json",
+        },
+        cache: "no-store",
+      }
+    );
+    if (getRes.ok) {
+      const data = await getRes.json();
+      sha = data.sha;
+    }
+  }
+
+  const putRes = await fetch(
+    `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}`,
+    {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        message: "Update CMS content [skip ci]",
+        content: Buffer.from(jsonString).toString("base64"),
+        sha: sha || undefined,
+        branch: BRANCH,
+      }),
+    }
+  );
+
+  if (!putRes.ok) {
+    const err = await putRes.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to commit content.json to GitHub");
+  }
 }
 
 export default async function handler(req, res) {
-  // Public GET, Admin-only PUT
   const { method } = req;
 
   if (method === "GET") {
-    return res.status(200).json(getContent());
+    try {
+      const { content } = await getContentLive();
+      res.setHeader("Cache-Control", "no-store, max-age=0");
+      return res.status(200).json(content);
+    } catch (err) {
+      return res.status(200).json(DEFAULT_CONTENT);
+    }
   }
 
   if (method === "PUT") {
@@ -68,11 +169,13 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: "Invalid content body" });
       }
 
-      saveContent(newContent);
-      return res.status(200).json({ success: true, content: newContent });
+      const { sha } = await getContentLive();
+      const merged = mergeDefaults(newContent);
+      await saveContentLive(merged, sha);
+      return res.status(200).json({ success: true, content: merged });
     } catch (err) {
       console.error("Error saving content:", err);
-      return res.status(500).json({ error: "Failed to save content" });
+      return res.status(500).json({ error: "Failed to save content: " + err.message });
     }
   }
 

@@ -1,6 +1,9 @@
+// src/pages/admin/content.js
 import Head from "next/head";
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
+
+const DEFAULT_GRID = { itemSize: 2.5, gap: 0.55, gridCols: 8 };
 
 export default function AdminContent() {
   const [loading, setLoading] = useState(true);
@@ -8,54 +11,70 @@ export default function AdminContent() {
     header: { brandName: "", brandSuffix: "", tagline: "", quoteText: "", logoUrl: "/logo.jpg" },
     buttons: { buyNow: "", wholesale: "", description: "", gallery: "", contact: "" },
     collections: [],
+    grid: DEFAULT_GRID,
     footer: { copyright: "", links: [] },
-    stripe: { enabled: false, currency: "usd" }
+    stripe: { enabled: false, currency: "usd" },
   });
   const [newCatName, setNewCatName] = useState("");
   const [newCatBrand, setNewCatBrand] = useState("");
-  
+
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    fetch("/api/admin/content")
-      .then(res => res.json())
-      .then(data => {
-        setContent(data);
+    fetch("/api/admin/content", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        setContent({
+          ...data,
+          header: data.header || { brandName: "", brandSuffix: "", tagline: "", quoteText: "", logoUrl: "/logo.jpg" },
+          buttons: data.buttons || { buyNow: "", wholesale: "", description: "", gallery: "", contact: "" },
+          collections: Array.isArray(data.collections) ? data.collections : [],
+          grid: { ...DEFAULT_GRID, ...(data.grid || {}) },
+          footer: data.footer || { copyright: "", links: [] },
+          stripe: data.stripe || { enabled: false, currency: "usd" },
+        });
         setLoading(false);
       })
-      .catch(err => {
+      .catch((err) => {
         console.error("Failed to load CMS content:", err);
         setLoading(false);
       });
   }, []);
 
   const handleHeaderChange = (field, val) => {
-    setContent(prev => ({
+    setContent((prev) => ({
       ...prev,
-      header: { ...prev.header, [field]: val }
+      header: { ...prev.header, [field]: val },
     }));
   };
 
   const handleButtonsChange = (field, val) => {
-    setContent(prev => ({
+    setContent((prev) => ({
       ...prev,
-      buttons: { ...prev.buttons, [field]: val }
+      buttons: { ...prev.buttons, [field]: val },
+    }));
+  };
+
+  const handleGridChange = (field, val) => {
+    setContent((prev) => ({
+      ...prev,
+      grid: { ...(prev.grid || DEFAULT_GRID), [field]: Number(val) },
     }));
   };
 
   const handleFooterChange = (field, val) => {
-    setContent(prev => ({
+    setContent((prev) => ({
       ...prev,
-      footer: { ...prev.footer, [field]: val }
+      footer: { ...prev.footer, [field]: val },
     }));
   };
 
   const handleStripeChange = (field, val) => {
-    setContent(prev => ({
+    setContent((prev) => ({
       ...prev,
-      stripe: { ...prev.stripe, [field]: val }
+      stripe: { ...prev.stripe, [field]: val },
     }));
   };
 
@@ -63,9 +82,9 @@ export default function AdminContent() {
     const cleanName = newCatName.trim();
     const cleanBrand = newCatBrand.trim() || cleanName;
     if (!cleanName) return;
-    setContent(prev => {
+    setContent((prev) => {
       const list = Array.isArray(prev.collections) ? [...prev.collections] : [];
-      const allIdx = list.findIndex(c => c.brand === "all");
+      const allIdx = list.findIndex((c) => c.brand === "all");
       const entry = { name: cleanName, brand: cleanBrand };
       if (allIdx >= 0) {
         list.splice(allIdx, 0, entry);
@@ -79,18 +98,18 @@ export default function AdminContent() {
   };
 
   const handleRemoveCategory = (idx) => {
-    setContent(prev => ({
+    setContent((prev) => ({
       ...prev,
-      collections: (prev.collections || []).filter((_, i) => i !== idx)
+      collections: (prev.collections || []).filter((_, i) => i !== idx),
     }));
   };
 
   const handleCategoryChange = (idx, field, val) => {
-    setContent(prev => ({
+    setContent((prev) => ({
       ...prev,
       collections: (prev.collections || []).map((c, i) =>
         i === idx ? { ...c, [field]: val } : c
-      )
+      ),
     }));
   };
 
@@ -107,9 +126,9 @@ export default function AdminContent() {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(content)
+        body: JSON.stringify(content),
       });
 
       const data = await res.json();
@@ -139,29 +158,33 @@ export default function AdminContent() {
 
       <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
         {/* Header */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
           <div>
             <h1 style={{ fontSize: "28px", fontWeight: "700", color: "#fff", margin: "0 0 6px" }}>
               CMS Website Editor
             </h1>
             <p style={{ fontSize: "14px", color: "#aaa", margin: 0 }}>
-              Edit header, footer, buttons labels, and toggle Stripe payments integration.
+              Edit header, footer, button labels, product card size, and toggle Stripe payments integration.
             </p>
           </div>
 
-          <button onClick={handleSave} disabled={saving} style={{
-            background: "#a855f7",
-            color: "#fff",
-            border: "none",
-            borderRadius: "10px",
-            padding: "10px 24px",
-            fontSize: "13.5px",
-            fontWeight: "600",
-            cursor: "pointer",
-            transition: "opacity 0.2s"
-          }}
-          onMouseEnter={e => e.currentTarget.style.opacity = 0.9}
-          onMouseLeave={e => e.currentTarget.style.opacity = 1}
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            style={{
+              background: "#a855f7",
+              color: "#fff",
+              border: "none",
+              borderRadius: "10px",
+              padding: "10px 24px",
+              fontSize: "13.5px",
+              fontWeight: "600",
+              cursor: saving ? "not-allowed" : "pointer",
+              transition: "opacity 0.2s",
+              opacity: saving ? 0.7 : 1,
+            }}
+            onMouseEnter={(e) => { if (!saving) e.currentTarget.style.opacity = 0.9; }}
+            onMouseLeave={(e) => { if (!saving) e.currentTarget.style.opacity = 1; }}
           >
             {saving ? "Saving..." : "Save Website Changes"}
           </button>
@@ -180,30 +203,85 @@ export default function AdminContent() {
         )}
 
         <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: "32px" }}>
-          
+          {/* Product Card Size & Grid Layout */}
+          <div style={sectionStyle}>
+            <h3 style={sectionTitleStyle}>Product Card Size & Grid Layout</h3>
+            <p style={{ fontSize: "13px", color: "#aaa", margin: "-12px 0 18px" }}>
+              Control the size of product cards on the 3D storefront grid, spacing between cards, and columns per row.
+            </p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "20px" }}>
+              <div style={inputGroupStyle}>
+                <label style={labelStyle}>
+                  Product Card Size: <strong style={{ color: "#fff" }}>{Number(content.grid?.itemSize ?? 2.5).toFixed(1)}</strong>
+                </label>
+                <input
+                  type="range"
+                  min="1.5"
+                  max="4.5"
+                  step="0.1"
+                  value={content.grid?.itemSize ?? 2.5}
+                  onChange={(e) => handleGridChange("itemSize", e.target.value)}
+                  style={{ accentColor: "#a855f7", cursor: "pointer" }}
+                />
+                <span style={{ fontSize: "11px", color: "#666" }}>Default: 2.5 (1.5 Compact → 4.5 Large)</span>
+              </div>
+
+              <div style={inputGroupStyle}>
+                <label style={labelStyle}>
+                  Card Spacing (Gap): <strong style={{ color: "#fff" }}>{Number(content.grid?.gap ?? 0.55).toFixed(2)}</strong>
+                </label>
+                <input
+                  type="range"
+                  min="0.25"
+                  max="1.5"
+                  step="0.05"
+                  value={content.grid?.gap ?? 0.55}
+                  onChange={(e) => handleGridChange("gap", e.target.value)}
+                  style={{ accentColor: "#a855f7", cursor: "pointer" }}
+                />
+                <span style={{ fontSize: "11px", color: "#666" }}>Default: 0.55 (Space for price & wholesale badge)</span>
+              </div>
+
+              <div style={inputGroupStyle}>
+                <label style={labelStyle}>Columns per Row</label>
+                <select
+                  value={content.grid?.gridCols ?? 8}
+                  onChange={(e) => handleGridChange("gridCols", e.target.value)}
+                  style={inputStyle}
+                >
+                  <option value={4}>4 columns</option>
+                  <option value={5}>5 columns</option>
+                  <option value={6}>6 columns</option>
+                  <option value={8}>8 columns (Default)</option>
+                  <option value={10}>10 columns</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
           {/* Header CMS Editor */}
           <div style={sectionStyle}>
             <h3 style={sectionTitleStyle}>Header Configuration</h3>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
               <div style={inputGroupStyle}>
                 <label style={labelStyle}>Brand First Name</label>
-                <input type="text" value={content.header.brandName} onChange={e => handleHeaderChange("brandName", e.target.value)} style={inputStyle} />
+                <input type="text" value={content.header.brandName} onChange={(e) => handleHeaderChange("brandName", e.target.value)} style={inputStyle} />
               </div>
               <div style={inputGroupStyle}>
                 <label style={labelStyle}>Brand Suffix Name</label>
-                <input type="text" value={content.header.brandSuffix} onChange={e => handleHeaderChange("brandSuffix", e.target.value)} style={inputStyle} />
+                <input type="text" value={content.header.brandSuffix} onChange={(e) => handleHeaderChange("brandSuffix", e.target.value)} style={inputStyle} />
               </div>
               <div style={inputGroupStyle}>
                 <label style={labelStyle}>Tagline (e.g. Est. 2026)</label>
-                <input type="text" value={content.header.tagline} onChange={e => handleHeaderChange("tagline", e.target.value)} style={inputStyle} />
+                <input type="text" value={content.header.tagline} onChange={(e) => handleHeaderChange("tagline", e.target.value)} style={inputStyle} />
               </div>
               <div style={inputGroupStyle}>
                 <label style={labelStyle}>Quote text</label>
-                <input type="text" value={content.header.quoteText} onChange={e => handleHeaderChange("quoteText", e.target.value)} style={inputStyle} />
+                <input type="text" value={content.header.quoteText} onChange={(e) => handleHeaderChange("quoteText", e.target.value)} style={inputStyle} />
               </div>
               <div style={{ ...inputGroupStyle, gridColumn: "1 / -1" }}>
                 <label style={labelStyle}>Logo URL</label>
-                <input type="text" value={content.header.logoUrl || "/logo.jpg"} onChange={e => handleHeaderChange("logoUrl", e.target.value)} style={inputStyle} />
+                <input type="text" value={content.header.logoUrl || "/logo.jpg"} onChange={(e) => handleHeaderChange("logoUrl", e.target.value)} style={inputStyle} />
               </div>
             </div>
           </div>
@@ -214,23 +292,23 @@ export default function AdminContent() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
               <div style={inputGroupStyle}>
                 <label style={labelStyle}>Buy Now Button Label</label>
-                <input type="text" value={content.buttons.buyNow} onChange={e => handleButtonsChange("buyNow", e.target.value)} style={inputStyle} />
+                <input type="text" value={content.buttons.buyNow} onChange={(e) => handleButtonsChange("buyNow", e.target.value)} style={inputStyle} />
               </div>
               <div style={inputGroupStyle}>
                 <label style={labelStyle}>Wholesale Button Label</label>
-                <input type="text" value={content.buttons.wholesale || ""} onChange={e => handleButtonsChange("wholesale", e.target.value)} style={inputStyle} />
+                <input type="text" value={content.buttons.wholesale || ""} onChange={(e) => handleButtonsChange("wholesale", e.target.value)} style={inputStyle} />
               </div>
               <div style={inputGroupStyle}>
                 <label style={labelStyle}>Description Button Label</label>
-                <input type="text" value={content.buttons.description} onChange={e => handleButtonsChange("description", e.target.value)} style={inputStyle} />
+                <input type="text" value={content.buttons.description} onChange={(e) => handleButtonsChange("description", e.target.value)} style={inputStyle} />
               </div>
               <div style={inputGroupStyle}>
                 <label style={labelStyle}>Gallery Button Label</label>
-                <input type="text" value={content.buttons.gallery} onChange={e => handleButtonsChange("gallery", e.target.value)} style={inputStyle} />
+                <input type="text" value={content.buttons.gallery} onChange={(e) => handleButtonsChange("gallery", e.target.value)} style={inputStyle} />
               </div>
               <div style={inputGroupStyle}>
                 <label style={labelStyle}>Contact Us Button Label</label>
-                <input type="text" value={content.buttons.contact} onChange={e => handleButtonsChange("contact", e.target.value)} style={inputStyle} />
+                <input type="text" value={content.buttons.contact} onChange={(e) => handleButtonsChange("contact", e.target.value)} style={inputStyle} />
               </div>
             </div>
           </div>
@@ -244,7 +322,7 @@ export default function AdminContent() {
                   type="checkbox"
                   id="stripe-enabled"
                   checked={content.stripe.enabled}
-                  onChange={e => handleStripeChange("enabled", e.target.checked)}
+                  onChange={(e) => handleStripeChange("enabled", e.target.checked)}
                   style={{ width: "18px", height: "18px", accentColor: "#a855f7", cursor: "pointer" }}
                 />
                 <label htmlFor="stripe-enabled" style={{ fontSize: "14px", fontWeight: "600", color: "#fff", cursor: "pointer" }}>
@@ -252,12 +330,12 @@ export default function AdminContent() {
                 </label>
               </div>
               <p style={{ fontSize: "13px", color: "#aaa", margin: "0 0 10px" }}>
-                When checked, clicking on "Buy Now" triggers a secure Checkout session redirecting the customer to Stripe hosted payment gateway.
+                When checked, clicking on &ldquo;Buy Now&rdquo; triggers a secure Checkout session redirecting the customer to Stripe hosted payment gateway.
               </p>
-              
+
               <div style={{ ...inputGroupStyle, maxWidth: "240px" }}>
                 <label style={labelStyle}>Billing Currency</label>
-                <select value={content.stripe.currency} onChange={e => handleStripeChange("currency", e.target.value)} style={inputStyle}>
+                <select value={content.stripe.currency} onChange={(e) => handleStripeChange("currency", e.target.value)} style={inputStyle}>
                   <option value="usd">USD ($)</option>
                   <option value="eur">EUR (€)</option>
                   <option value="mad">MAD (DH)</option>
@@ -278,14 +356,14 @@ export default function AdminContent() {
                   <input
                     type="text"
                     value={cat.name || ""}
-                    onChange={e => handleCategoryChange(idx, "name", e.target.value)}
+                    onChange={(e) => handleCategoryChange(idx, "name", e.target.value)}
                     placeholder="Display Name (e.g. Leather Poufs)"
                     style={inputStyle}
                   />
                   <input
                     type="text"
                     value={cat.brand || ""}
-                    onChange={e => handleCategoryChange(idx, "brand", e.target.value)}
+                    onChange={(e) => handleCategoryChange(idx, "brand", e.target.value)}
                     placeholder="Brand Key (e.g. Moroccan Poufs)"
                     disabled={cat.brand === "all"}
                     style={inputStyle}
@@ -301,7 +379,7 @@ export default function AdminContent() {
                       borderRadius: "10px",
                       padding: "10px 14px",
                       cursor: cat.brand === "all" ? "not-allowed" : "pointer",
-                      fontSize: "12.5px"
+                      fontSize: "12.5px",
                     }}
                   >
                     Remove
@@ -314,14 +392,14 @@ export default function AdminContent() {
               <input
                 type="text"
                 value={newCatName}
-                onChange={e => setNewCatName(e.target.value)}
+                onChange={(e) => setNewCatName(e.target.value)}
                 placeholder="New Category Name (e.g. Rugs & Carpets)"
                 style={inputStyle}
               />
               <input
                 type="text"
                 value={newCatBrand}
-                onChange={e => setNewCatBrand(e.target.value)}
+                onChange={(e) => setNewCatBrand(e.target.value)}
                 placeholder="Brand Key (optional)"
                 style={inputStyle}
               />
@@ -337,7 +415,7 @@ export default function AdminContent() {
                   fontSize: "13px",
                   fontWeight: "600",
                   cursor: "pointer",
-                  whiteSpace: "nowrap"
+                  whiteSpace: "nowrap",
                 }}
               >
                 + Add Category
@@ -350,10 +428,9 @@ export default function AdminContent() {
             <h3 style={sectionTitleStyle}>Footer Configuration</h3>
             <div style={inputGroupStyle}>
               <label style={labelStyle}>Copyright Line</label>
-              <input type="text" value={content.footer.copyright} onChange={e => handleFooterChange("copyright", e.target.value)} style={inputStyle} />
+              <input type="text" value={content.footer.copyright} onChange={(e) => handleFooterChange("copyright", e.target.value)} style={inputStyle} />
             </div>
           </div>
-          
         </form>
       </div>
     </AdminLayout>
@@ -371,19 +448,19 @@ const sectionTitleStyle = {
   fontSize: "18px",
   fontWeight: "600",
   color: "#fff",
-  margin: "0 0 20px 0"
+  margin: "0 0 20px 0",
 };
 
 const inputGroupStyle = {
   display: "flex",
   flexDirection: "column",
-  gap: "6px"
+  gap: "6px",
 };
 
 const labelStyle = {
   fontSize: "12px",
   color: "#aaa",
-  fontWeight: "500"
+  fontWeight: "500",
 };
 
 const inputStyle = {
@@ -395,5 +472,5 @@ const inputStyle = {
   fontSize: "14px",
   outline: "none",
   width: "100%",
-  boxSizing: "border-box"
+  boxSizing: "border-box",
 };

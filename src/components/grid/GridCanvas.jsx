@@ -13,8 +13,13 @@ export function GridCanvas({
     interactive,
     filter = "all",
     colorFilter = EMPTY_COLORS,
+    gridSettings,
     onOpenGallery,
 }) {
+    const itemSize = gridSettings?.itemSize || CONFIG.itemSize;
+    const gap = gridSettings?.gap ?? CONFIG.gap;
+    const gridCols = gridSettings?.gridCols || CONFIG.gridCols;
+
     // Calculate filtered items and their new positions
     const { mappedItems, filteredGridDims } = useMemo(() => {
         const spacing = CONFIG.itemSize + CONFIG.gap;
@@ -76,7 +81,7 @@ export function GridCanvas({
             mappedItems: mapped,
             filteredGridDims: filteredDims,
         };
-    }, [items, filter, colorFilter, gridVisible]);
+    }, [items, filter, colorFilter, gridVisible, itemSize, gap, gridCols]);
     // --- TIME-SLICED MOUNTING ---
     // Start with 0 items rendered for entering grids.
     // Every frame, add more items to prevent GPU texture upload spike.
@@ -109,6 +114,7 @@ export function GridCanvas({
                         interactive={interactive && item.matchesFilter}
                         matchesFilter={item.matchesFilter}
                         gridHeight={filteredGridDims.height}
+                        itemSize={itemSize}
                         onOpenGallery={onOpenGallery}
                     />
                 );

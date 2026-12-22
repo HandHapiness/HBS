@@ -1,9 +1,10 @@
+// src/components/grid/gridConfig.js
 // --- CONFIGURATION ---
-// Default values - will be overridden by controls
+// Default values - will be overridden by controls & Admin CMS
 export const DEFAULT_CONFIG = {
   gridCols: 8,
   itemSize: 2.5,
-  gap: 0.4,
+  gap: 0.55,
 
   // Physics
   dragSpeed: 2.2,
@@ -14,7 +15,7 @@ export const DEFAULT_CONFIG = {
 
   // Camera / Zoom
   zoomIn: 12,
-  zoomOut: 31, // Starting zoom level (configurable via Leva)
+  zoomOut: 31,
   zoomDamp: 0.25,
 
   // Visuals
@@ -23,8 +24,8 @@ export const DEFAULT_CONFIG = {
   dimOpacity: 0.15,
 
   // 3D Curvature Effect
-  curvatureStrength: 0.06, // How much it curves back
-  rotationStrength: 0, // How much tiles rotate to face center
+  curvatureStrength: 0.06,
+  rotationStrength: 0,
 
   // Culling
   cullDistance: 14,
@@ -47,11 +48,11 @@ export const DEFAULT_CONFIG = {
   enterStaggerDelay: 400,
   exitStaggerDelay: 300,
   cleanupTimeout: 700,
-  exitSpreadY: 0.5, // How far top/bottom items spread vertically when exiting
-  enterSpreadY: 1, // How far items start spread when entering (then settle to 0)
-  transitionYDamp: 0.08, // Y spread animates faster than Z (lower = faster)
-  filterOpacityDamp: 0.06, // Filter fade out (lower = faster, used when filtering within collection)
-  filterScaleTarget: 0.5, // Scale target when filtered out (smaller = more dramatic shrink)
+  exitSpreadY: 0.5,
+  enterSpreadY: 1,
+  transitionYDamp: 0.08,
+  filterOpacityDamp: 0.06,
+  filterScaleTarget: 0.5,
 
   // Tech Background
   bgColor: "#e0e0e0",
