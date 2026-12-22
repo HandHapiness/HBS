@@ -1,6 +1,6 @@
 // src/context/CustomerContext.jsx
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { computeCartSummary, getOfferStatus } from "@/lib/wholesale";
+import { computeCartSummary, getWholesaleOfferStatus } from "@/lib/wholesale";
 
 const CustomerContext = createContext(null);
 const TOKEN_KEY = "hbs_customer_token";
@@ -74,7 +74,11 @@ export function CustomerProvider({ children }) {
     });
   }, [refreshCustomer, refreshOrders]);
 
-  const login = useCallback(async ({ email, password }) => {
+  // Supports both login(email, password) and login({ email, password })
+  const login = useCallback(async (emailOrObj, maybePassword) => {
+    const email = typeof emailOrObj === "object" ? emailOrObj?.email : emailOrObj;
+    const password = typeof emailOrObj === "object" ? emailOrObj?.password : maybePassword;
+
     const res = await fetch("/api/customer/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -258,7 +262,11 @@ export function CustomerProvider({ children }) {
     [customer]
   );
 
-  const offerStatus = getOfferStatus(customer);
+  const rawOffer = getWholesaleOfferStatus(customer);
+  const offerStatus = {
+    ...rawOffer,
+    daysLeft: Math.max(0, Math.ceil((rawOffer.remainingMs || 0) / (24 * 60 * 60 * 1000))),
+  };
   const cartSummary = computeCartSummary(customer?.cart || [], customer);
 
   return (
