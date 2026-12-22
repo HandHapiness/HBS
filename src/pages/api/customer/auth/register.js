@@ -1,3 +1,4 @@
+// src/pages/api/customer/auth/register.js
 import crypto from "crypto";
 import {
   getCustomers,
@@ -9,7 +10,7 @@ import {
 } from "@/lib/customerAuth";
 import { WELCOME_DURATION_MS } from "@/lib/wholesale";
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", ["POST"]);
     return res.status(405).json({ error: "Method not allowed" });
@@ -30,7 +31,7 @@ export default function handler(req, res) {
       return res.status(400).json({ error: "Password must be at least 6 characters." });
     }
 
-    const customers = getCustomers();
+    const customers = await getCustomers();
     if (customers.some((c) => c.email.toLowerCase() === cleanEmail)) {
       return res.status(400).json({ error: "An account with this email already exists." });
     }
@@ -55,7 +56,7 @@ export default function handler(req, res) {
     };
 
     customers.push(newCustomer);
-    saveCustomers(customers);
+    await saveCustomers(customers);
 
     const token = signCustomerToken(newCustomer);
     return res.status(201).json({
@@ -65,6 +66,6 @@ export default function handler(req, res) {
     });
   } catch (err) {
     console.error("Customer register error:", err);
-    return res.status(500).json({ error: "Failed to create account." });
+    return res.status(500).json({ error: "Failed to create account: " + err.message });
   }
 }
