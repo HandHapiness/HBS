@@ -57,5 +57,18 @@
       }
     ],
     "cart": []
+  },
+  {
+    "id": "cust_dbe98b2125bf",
+    "name": "SOufiane Belgana",
+    "email": "sbelgana@gmail.com",
+    "businessName": "",
+    "salt": "7bf537cb3f17838dd704dd33e25ff5a6",
+    "passwordHash": "ed8d1f681ebc83b85be7d71019ca5edc9550fc76ccc87d629bd2a4747127b526633c83744c15081057619cf073e88e6aa31d127249256875be864ccbb6449e5a",
+    "createdAt": "2026-12-22T01:17:57.046Z",
+    "offerExpiresAt": "2026-12-29T01:17:57.046Z",
+    "savedProducts": [],
+    "watchlist": [],
+    "cart": []
   }
 ]
