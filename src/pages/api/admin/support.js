@@ -1,3 +1,4 @@
+// src/pages/api/admin/support.js
 import crypto from "crypto";
 import { authenticateRequest } from "@/lib/adminAuth";
 import {
@@ -7,15 +8,18 @@ import {
   saveAgentsConfig,
 } from "@/lib/customerAuth";
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
   const decoded = authenticateRequest(req);
   if (!decoded) return res.status(401).json({ error: "Unauthorized" });
 
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+
   if (req.method === "GET") {
-    const messages = getSupportMessages().sort(
+    const allMessages = await getSupportMessages();
+    const messages = allMessages.sort(
       (a, b) => Date.parse(b.updatedAt || b.createdAt) - Date.parse(a.updatedAt || a.createdAt)
     );
-    const agents = getAgentsConfig();
+    const agents = await getAgentsConfig();
     return res.status(200).json({ success: true, messages, agents });
   }
 
@@ -27,7 +31,7 @@ export default function handler(req, res) {
       return res.status(400).json({ error: "messageId and reply are required." });
     }
 
-    const messages = getSupportMessages();
+    const messages = await getSupportMessages();
     const idx = messages.findIndex((m) => m.id === messageId);
     if (idx === -1) return res.status(404).json({ error: "Support message not found." });
 
@@ -68,7 +72,7 @@ export default function handler(req, res) {
     msg.updatedAt = now;
     msg.status = status;
 
-    saveSupportMessages(messages);
+    await saveSupportMessages(messages);
     return res.status(200).json({ success: true, message: msg });
   }
 
@@ -101,7 +105,7 @@ export default function handler(req, res) {
       whatsappApiKey: String(a.whatsappApiKey || "").trim(),
     }));
 
-    saveAgentsConfig(cleaned);
+    await saveAgentsConfig(cleaned);
     return res.status(200).json({ success: true, agents: cleaned });
   }
 

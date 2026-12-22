@@ -1,3 +1,4 @@
+// src/pages/api/customer/saved.js
 import {
   authenticateCustomer,
   getCustomers,
@@ -21,11 +22,13 @@ function pickProductSnapshot(product) {
   };
 }
 
-export default function handler(req, res) {
-  const authed = authenticateCustomer(req);
+export default async function handler(req, res) {
+  const authed = await authenticateCustomer(req);
   if (!authed) return res.status(401).json({ error: "Unauthorized" });
 
-  const customers = getCustomers();
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+
+  const customers = await getCustomers();
   const idx = customers.findIndex((c) => c.id === authed.id);
   if (idx === -1) return res.status(404).json({ error: "Account not found" });
 
@@ -59,7 +62,7 @@ export default function handler(req, res) {
       customer[field].unshift(pickProductSnapshot(product));
     }
 
-    saveCustomers(customers);
+    await saveCustomers(customers);
     return res.status(200).json({
       success: true,
       saved: !exists || !toggle,
@@ -72,7 +75,7 @@ export default function handler(req, res) {
     const field = getListField(list);
     if (!key) return res.status(400).json({ error: "Product key is required." });
     customer[field] = customer[field].filter((item) => item.key !== key);
-    saveCustomers(customers);
+    await saveCustomers(customers);
     return res.status(200).json({ success: true, customer: sanitizeCustomer(customer) });
   }
 

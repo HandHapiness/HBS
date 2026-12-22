@@ -1,3 +1,4 @@
+// src/pages/api/customer/orders.js
 import crypto from "crypto";
 import Stripe from "stripe";
 import {
@@ -16,11 +17,13 @@ import {
 } from "@/lib/wholesale";
 
 export default async function handler(req, res) {
-  const authed = authenticateCustomer(req);
+  const authed = await authenticateCustomer(req);
   if (!authed) return res.status(401).json({ error: "Unauthorized" });
 
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+
   if (req.method === "GET") {
-    const allOrders = getOrders();
+    const allOrders = await getOrders();
     const myOrders = allOrders
       .filter((o) => o.customerId === authed.id)
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
@@ -33,11 +36,11 @@ export default async function handler(req, res) {
     // Reorder: copy an existing order's items back into the customer's wholesale cart
     if (action === "reorder") {
       const { orderId } = req.body || {};
-      const orders = getOrders();
+      const orders = await getOrders();
       const order = orders.find((o) => o.id === orderId && o.customerId === authed.id);
       if (!order) return res.status(404).json({ error: "Order not found." });
 
-      const customers = getCustomers();
+      const customers = await getCustomers();
       const idx = customers.findIndex((c) => c.id === authed.id);
       if (idx === -1) return res.status(404).json({ error: "Account not found." });
 
@@ -62,12 +65,12 @@ export default async function handler(req, res) {
         }
       }
 
-      saveCustomers(customers);
+      await saveCustomers(customers);
       return res.status(200).json({ success: true, customer: sanitizeCustomer(customer) });
     }
 
     // Place a wholesale order from the customer's cart
-    const customers = getCustomers();
+    const customers = await getCustomers();
     const idx = customers.findIndex((c) => c.id === authed.id);
     if (idx === -1) return res.status(404).json({ error: "Account not found." });
 
@@ -136,13 +139,13 @@ export default async function handler(req, res) {
       updatedAt: now,
     };
 
-    const orders = getOrders();
+    const orders = await getOrders();
     orders.unshift(newOrder);
-    saveOrders(orders);
+    await saveOrders(orders);
 
     // Clear customer cart after placing order
     customer.cart = [];
-    saveCustomers(customers);
+    await saveCustomers(customers);
 
     // Optional: if Stripe is configured, offer checkout redirect URL
     let checkoutUrl = null;

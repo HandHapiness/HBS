@@ -1,3 +1,4 @@
+// src/pages/api/customer/support.js
 import crypto from "crypto";
 import {
   authenticateCustomer,
@@ -22,13 +23,15 @@ function sanitizeAgentForClient(agent) {
 }
 
 export default async function handler(req, res) {
-  const authed = authenticateCustomer(req);
+  const authed = await authenticateCustomer(req);
   if (!authed) return res.status(401).json({ error: "Unauthorized" });
 
-  const agents = getAgentsConfig();
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+
+  const agents = await getAgentsConfig();
 
   if (req.method === "GET") {
-    const all = getSupportMessages();
+    const all = await getSupportMessages();
     const mine = all
       .filter((m) => m.customerId === authed.id)
       .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
@@ -50,7 +53,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Please enter a message." });
     }
 
-    const all = getSupportMessages();
+    const all = await getSupportMessages();
     const now = new Date().toISOString();
 
     let savedEntry;
@@ -119,7 +122,7 @@ export default async function handler(req, res) {
       all.unshift(savedEntry);
     }
 
-    saveSupportMessages(all);
+    await saveSupportMessages(all);
 
     const waText = `Hello ${agent.name}, I'm ${authed.name} (${authed.email}) from HandmadeBestSeller.\nSubject: ${savedEntry.subject}\n\n${cleanMsg}`;
     const whatsappUrl = buildWhatsAppUrl(agent.whatsappNumber, waText);

@@ -1,3 +1,4 @@
+// src/pages/api/customer/cart.js
 import {
   authenticateCustomer,
   getCustomers,
@@ -19,11 +20,13 @@ function pickProductSnapshot(product, qty = 1) {
   };
 }
 
-export default function handler(req, res) {
-  const authed = authenticateCustomer(req);
+export default async function handler(req, res) {
+  const authed = await authenticateCustomer(req);
   if (!authed) return res.status(401).json({ error: "Unauthorized" });
 
-  const customers = getCustomers();
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+
+  const customers = await getCustomers();
   const idx = customers.findIndex((c) => c.id === authed.id);
   if (idx === -1) return res.status(404).json({ error: "Account not found" });
 
@@ -46,7 +49,7 @@ export default function handler(req, res) {
     } else {
       customer.cart.push(pickProductSnapshot(product, qty));
     }
-    saveCustomers(customers);
+    await saveCustomers(customers);
     return res.status(200).json({ success: true, customer: sanitizeCustomer(customer) });
   }
 
@@ -61,7 +64,7 @@ export default function handler(req, res) {
         item.key === key ? { ...item, qty: targetQty } : item
       );
     }
-    saveCustomers(customers);
+    await saveCustomers(customers);
     return res.status(200).json({ success: true, customer: sanitizeCustomer(customer) });
   }
 
@@ -72,7 +75,7 @@ export default function handler(req, res) {
     } else if (key) {
       customer.cart = customer.cart.filter((item) => item.key !== key);
     }
-    saveCustomers(customers);
+    await saveCustomers(customers);
     return res.status(200).json({ success: true, customer: sanitizeCustomer(customer) });
   }
 

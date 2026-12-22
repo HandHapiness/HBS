@@ -1,14 +1,18 @@
+// src/pages/api/admin/orders.js
 import { authenticateRequest } from "@/lib/adminAuth";
 import { getOrders, saveOrders } from "@/lib/customerAuth";
 
 const ALLOWED_STATUSES = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"];
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
   const decoded = authenticateRequest(req);
   if (!decoded) return res.status(401).json({ error: "Unauthorized" });
 
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+
   if (req.method === "GET") {
-    const orders = getOrders().sort(
+    const allOrders = await getOrders();
+    const orders = allOrders.sort(
       (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
     );
     return res.status(200).json({ success: true, orders });
@@ -18,7 +22,7 @@ export default function handler(req, res) {
     const { orderId, status, trackingNumber, carrier } = req.body || {};
     if (!orderId) return res.status(400).json({ error: "orderId is required" });
 
-    const orders = getOrders();
+    const orders = await getOrders();
     const idx = orders.findIndex((o) => o.id === orderId);
     if (idx === -1) return res.status(404).json({ error: "Order not found" });
 
@@ -33,7 +37,7 @@ export default function handler(req, res) {
     }
     orders[idx].updatedAt = new Date().toISOString();
 
-    saveOrders(orders);
+    await saveOrders(orders);
     return res.status(200).json({ success: true, order: orders[idx] });
   }
 
