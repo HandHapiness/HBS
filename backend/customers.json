@@ -67,8 +67,7 @@
     "passwordHash": "ed8d1f681ebc83b85be7d71019ca5edc9550fc76ccc87d629bd2a4747127b526633c83744c15081057619cf073e88e6aa31d127249256875be864ccbb6449e5a",
     "createdAt": "2026-12-22T01:17:57.046Z",
     "offerExpiresAt": "2026-12-29T01:17:57.046Z",
-    "savedProducts": [],
-    "watchlist": [
+    "savedProducts": [
       {
         "key": "hbs202701969",
         "title": "Handwoven Moroccan Floral Straw Tote Pastel Blue Trim",
@@ -91,9 +90,10 @@
           "https://cdn.faire.com/fastly/055360cfd145050d5a4780342391c56c58cbda8ecaddda08d6ecc2194c4f40fa.jpeg",
           "https://cdn.faire.com/fastly/1b87fae218e20105f38b5d8b325740ee27beae0dc07382308a2668a71c9bed66.jpeg"
         ],
-        "addedAt": "2026-12-22T01:18:57.941Z"
+        "addedAt": "2026-12-22T01:18:58.726Z"
       }
     ],
+    "watchlist": [],
     "cart": [
       {
         "key": "hbs20261220-002",
