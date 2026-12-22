@@ -1,5 +1,54 @@
 [
   {
+    "id": "ord_a8b3db82bdd2",
+    "orderNumber": "HBS-356880-391",
+    "customerId": "cust_dbe98b2125bf",
+    "customerName": "SOufiane Belgana",
+    "customerEmail": "sbelgana@gmail.com",
+    "businessName": "",
+    "orderType": "wholesale",
+    "promoApplied": true,
+    "minOrderApplied": 100,
+    "items": [
+      {
+        "key": "hbs20261220-002",
+        "title": "Handcrafted Leather Woven Duffle Bag | 3 Sizes",
+        "sku": "HBS20261220-002",
+        "image_url": "https://ik.imagekit.io/76nq6a6sq/images/uploads/handcrafted-leather-woven-duffle-bag-3-sizes-1797793205653-25zwt7-hbs-main.png?tr=w-800,f-webp,q-80",
+        "product_url": "",
+        "brand": "Moroccan Bags",
+        "qty": 2,
+        "retailUnitPrice": 63.49,
+        "retailPriceFormatted": 63.49,
+        "wholesaleUnitPrice": 31.75,
+        "lineTotal": 63.5
+      },
+      {
+        "key": "hbs202701969",
+        "title": "Handwoven Moroccan Floral Straw Tote Pastel Blue Trim",
+        "sku": "HBS202701969",
+        "image_url": "https://ik.imagekit.io/76nq6a6sq/images/uploads/main-images-1797876712039-jfsc9e-product-7579.png?tr=w-800,f-webp,q-80",
+        "product_url": "https://www.faire.com/product/p_56663ftup8",
+        "brand": "Moroccan Bags",
+        "qty": 3,
+        "retailUnitPrice": 33.84,
+        "retailPriceFormatted": "£33.84",
+        "wholesaleUnitPrice": 16.92,
+        "lineTotal": 50.76
+      }
+    ],
+    "retailTotal": 228.5,
+    "wholesaleTotal": 114.26,
+    "savings": 114.24,
+    "total": 114.26,
+    "status": "Pending",
+    "trackingNumber": "",
+    "carrier": "DHL / FedEx",
+    "notes": "",
+    "createdAt": "2026-12-22T01:19:16.880Z",
+    "updatedAt": "2026-12-22T01:19:16.880Z"
+  },
+  {
     "id": "ord_9b5fccdeee14",
     "orderNumber": "HBS-400729-534",
     "customerId": "cust_6418257fe166",
