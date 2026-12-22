@@ -108,5 +108,18 @@
     "savedProducts": [],
     "watchlist": [],
     "cart": []
+  },
+  {
+    "id": "cust_23504a158fc6",
+    "name": "rofex souf",
+    "email": "xxnaikaxx@gmail.com",
+    "businessName": "",
+    "salt": "f89de4e332c3f3e567eb4fd31cdec866",
+    "passwordHash": "103be25fc86b6df2a91f835f5c92e832629232f49ee5bb9f242c444b6c2c0097d4b9f67673e5b402f52b22ccf4bc23bceca7f310317a00cea29a6d4c80fd45fc",
+    "createdAt": "2026-12-22T02:36:26.478Z",
+    "offerExpiresAt": "2026-12-29T02:36:26.478Z",
+    "savedProducts": [],
+    "watchlist": [],
+    "cart": []
   }
 ]
