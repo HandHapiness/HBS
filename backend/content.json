@@ -33,7 +33,7 @@
   ],
   "grid": {
     "itemSize": 4.5,
-    "gap": 1.5,
+    "gap": 1.1,
     "gridCols": 6
   },
   "footer": {
