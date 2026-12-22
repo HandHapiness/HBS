@@ -56,7 +56,38 @@
         "addedAt": "2026-12-18T19:55:15.965Z"
       }
     ],
-    "cart": []
+    "cart": [
+      {
+        "key": "hbs20261217-003",
+        "title": "Handmade Embroidered Straw Tote Bag | Woven Market Basket",
+        "sku": "HBS20261217-003",
+        "price": "£59.44",
+        "image_url": "https://ik.imagekit.io/76nq6a6sq/images/uploads/main-images-1797876712039-jfsc9e-product-7589.png?tr=w-800,f-webp,q-80",
+        "product_url": "https://www.faire.com/product/p_pefxyrykks",
+        "brand": "Moroccan Home",
+        "qty": 2
+      },
+      {
+        "key": "hbs202701033",
+        "title": "Artisan Moroccan Woven Leather Crossbody Handbag",
+        "sku": "HBS202701033",
+        "price": "£37.46",
+        "image_url": "https://cdn.faire.com/fastly/2ace95a446509e07c5d5ae8c8869e6d53990616cd6c2ec7a0ab7cd19c3df7704.jpeg",
+        "product_url": "https://www.faire.com/product/p_5wyxsh44u9",
+        "brand": "Moroccan Bags",
+        "qty": 4
+      },
+      {
+        "key": "hbs20261216-001",
+        "title": "Handwoven Seagrass Nested Serving Trays with Braided Handles",
+        "sku": "HBS20261216-001",
+        "price": "£24",
+        "image_url": "https://ik.imagekit.io/76nq6a6sq/images/uploads/main-images-1797876712039-jfsc9e-product-7587.png?tr=w-800,f-webp,q-80",
+        "product_url": "https://www.faire.com/product/p_g54rawsc4s",
+        "brand": "Moroccan Bags",
+        "qty": 1
+      }
+    ]
   },
   {
     "id": "cust_dbe98b2125bf",

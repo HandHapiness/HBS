@@ -10,6 +10,11 @@ export default function CustomerAuthModal() {
     authModalMode,
     setAuthModalMode,
     pendingProduct,
+    setPendingProduct,
+    setCartDrawerOpen,
+    refreshCustomer,
+    refreshOrders,
+    addToCart,
     setSession,
   } = useCustomer();
 
@@ -46,7 +51,23 @@ export default function CustomerAuthModal() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Authentication failed");
-      await setSession(data.token, data.customer);
+
+      if (typeof setSession === "function") {
+        await setSession(data.token, data.customer);
+      } else {
+        if (data.token && typeof window !== "undefined") {
+          localStorage.setItem("hbs_customer_token", data.token);
+        }
+        if (typeof refreshCustomer === "function") await refreshCustomer();
+        if (typeof refreshOrders === "function") await refreshOrders();
+        setAuthModalOpen(false);
+        if (pendingProduct && typeof addToCart === "function") {
+          await addToCart(pendingProduct, 1).catch(() => { });
+          if (typeof setPendingProduct === "function") setPendingProduct(null);
+          if (typeof setCartDrawerOpen === "function") setCartDrawerOpen(true);
+        }
+      }
+
       setName("");
       setBusinessName("");
       setEmail("");
@@ -281,8 +302,8 @@ export default function CustomerAuthModal() {
                 {submitting
                   ? "Please wait..."
                   : authModalMode === "register"
-                  ? "Unlock 50% Wholesale Offer"
-                  : "Sign In"}
+                    ? "Unlock 50% Wholesale Offer"
+                    : "Sign In"}
               </button>
             </form>
           </motion.div>
