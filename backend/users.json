@@ -6,5 +6,12 @@
     "passwordHash": "2f2519eee9c9252f43bce7959c005ccc247cd75fa2babf32ee7cfee08d97e407de7d8d80cba8f74c360e828bd59443412334372acc9f387a41e68e32e2415f99",
     "role": "admin",
     "createdAt": "2026-12-18T17:34:51.563Z"
+  },
+  {
+    "username": "xxnaikaxx@gmail.com",
+    "salt": "8c9387fed762ec0aba59c248042171cd",
+    "passwordHash": "1ebb397ec8329d499fe7d8ee6aefc18ca34f4cfece58e7baded0b6f91443bf688c94729ea8866691a92d31322bbb2da41a0949a2d2be58cc5ebdd5c234bd81b0",
+    "role": "admin",
+    "createdAt": "2026-12-22T02:44:11.735Z"
   }
 ]
