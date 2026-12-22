@@ -74,6 +74,57 @@ export function CustomerProvider({ children }) {
     });
   }, [refreshCustomer, refreshOrders]);
 
+  // Used by CustomerAuthModal.jsx after login/register
+  const setSession = useCallback(
+    async (newToken, newCustomer) => {
+      if (newToken && typeof window !== "undefined") {
+        localStorage.setItem(TOKEN_KEY, newToken);
+      }
+      setToken(newToken || null);
+      let updatedCustomer = newCustomer || null;
+      setCustomer(updatedCustomer);
+      setAuthModalOpen(false);
+
+      if (pendingProduct && newToken) {
+        try {
+          const res = await fetch("/api/customer/cart", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${newToken}`,
+            },
+            body: JSON.stringify({ action: "add", product: pendingProduct, qty: 1 }),
+          });
+          const data = await res.json();
+          if (res.ok && Array.isArray(data.cart)) {
+            updatedCustomer = { ...(updatedCustomer || {}), cart: data.cart };
+            setCustomer(updatedCustomer);
+          } else {
+            console.error("Add pendingProduct to cart failed:", data);
+          }
+        } catch (e) {
+          console.error("Add pendingProduct error:", e);
+        }
+        setPendingProduct(null);
+        setCartDrawerOpen(true);
+      }
+
+      if (newToken) {
+        try {
+          const res = await fetch("/api/customer/orders", {
+            headers: { Authorization: `Bearer ${newToken}` },
+            cache: "no-store",
+          });
+          if (res.ok) {
+            const data = await res.json();
+            setOrders(data.orders || []);
+          }
+        } catch { }
+      }
+    },
+    [pendingProduct]
+  );
+
   // Supports both login(email, password) and login({ email, password })
   const login = useCallback(async (emailOrObj, maybePassword) => {
     const email = typeof emailOrObj === "object" ? emailOrObj?.email : emailOrObj;
@@ -136,10 +187,10 @@ export function CustomerProvider({ children }) {
     setCustomer((prev) =>
       prev
         ? {
-            ...prev,
-            savedProducts: data.savedProducts ?? prev.savedProducts,
-            watchlist: data.watchlist ?? prev.watchlist,
-          }
+          ...prev,
+          savedProducts: data.savedProducts ?? prev.savedProducts,
+          watchlist: data.watchlist ?? prev.watchlist,
+        }
         : prev
     );
     return data;
@@ -221,7 +272,7 @@ export function CustomerProvider({ children }) {
     if (!res.ok) throw new Error(data.error || "Failed to start Stripe checkout");
     if (data.url && typeof window !== "undefined") {
       window.location.href = data.url;
-      await new Promise(() => {});
+      await new Promise(() => { });
     }
     return data;
   }, []);
@@ -245,11 +296,26 @@ export function CustomerProvider({ children }) {
     return data.order;
   }, [refreshOrders]);
 
-  const openUnlockWholesale = useCallback((product = null) => {
-    setPendingProduct(product);
-    setAuthModalMode("register");
-    setAuthModalOpen(true);
-  }, []);
+  const openUnlockWholesale = useCallback(
+    async (product = null) => {
+      const t = getStoredToken();
+      if (t && customer) {
+        if (product) {
+          try {
+            await addToCart(product, 1);
+          } catch (err) {
+            console.error("Failed to add to wholesale cart:", err);
+          }
+        }
+        setCartDrawerOpen(true);
+        return;
+      }
+      setPendingProduct(product);
+      setAuthModalMode("register");
+      setAuthModalOpen(true);
+    },
+    [customer, addToCart]
+  );
 
   const isInList = useCallback(
     (product, list = "saved") => {
@@ -289,6 +355,7 @@ export function CustomerProvider({ children }) {
         cartDrawerOpen,
         setCartDrawerOpen,
         openUnlockWholesale,
+        setSession,
         login,
         register,
         logout,

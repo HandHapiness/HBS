@@ -14,7 +14,6 @@ export default function CustomerAuthModal() {
     setCartDrawerOpen,
     refreshCustomer,
     refreshOrders,
-    addToCart,
     setSession,
   } = useCustomer();
 
@@ -58,13 +57,22 @@ export default function CustomerAuthModal() {
         if (data.token && typeof window !== "undefined") {
           localStorage.setItem("hbs_customer_token", data.token);
         }
+        if (pendingProduct && data.token) {
+          await fetch("/api/customer/cart", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${data.token}`,
+            },
+            body: JSON.stringify({ action: "add", product: pendingProduct, qty: 1 }),
+          }).catch(() => { });
+          if (typeof setPendingProduct === "function") setPendingProduct(null);
+        }
         if (typeof refreshCustomer === "function") await refreshCustomer();
         if (typeof refreshOrders === "function") await refreshOrders();
         setAuthModalOpen(false);
-        if (pendingProduct && typeof addToCart === "function") {
-          await addToCart(pendingProduct, 1).catch(() => { });
-          if (typeof setPendingProduct === "function") setPendingProduct(null);
-          if (typeof setCartDrawerOpen === "function") setCartDrawerOpen(true);
+        if (pendingProduct && typeof setCartDrawerOpen === "function") {
+          setCartDrawerOpen(true);
         }
       }
 
