@@ -31,6 +31,11 @@
       "brand": "all"
     }
   ],
+  "grid": {
+    "itemSize": 3.8,
+    "gap": 1.25,
+    "gridCols": 6
+  },
   "footer": {
     "copyright": "© 2018 handmadebestseller. All rights reserved.",
     "links": [
