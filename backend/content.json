@@ -32,7 +32,7 @@
     }
   ],
   "grid": {
-    "itemSize": 4.5,
+    "itemSize": 3.7,
     "gap": 1.1,
     "gridCols": 6
   },
