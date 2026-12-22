@@ -8,7 +8,12 @@ import {
   getOrders,
   saveOrders,
 } from "@/lib/customerAuth";
-import { computeCartSummary, getWholesalePrice, parsePriceNumber } from "@/lib/wholesale";
+import {
+  getWholesaleOfferStatus,
+  getWholesalePrice,
+  parsePriceNumber,
+  summarizeCart,
+} from "@/lib/wholesale";
 
 export default async function handler(req, res) {
   const customer = await authenticateCustomer(req);
@@ -57,6 +62,7 @@ export default async function handler(req, res) {
 
       const orders = await getOrders();
 
+      // Prevent duplicate orders if page is refreshed
       const existingOrder = orders.find((o) => o.stripeSessionId === session.id);
       if (existingOrder) {
         return res.status(200).json({
@@ -67,10 +73,11 @@ export default async function handler(req, res) {
       }
 
       const cart = Array.isArray(customer.cart) ? customer.cart : [];
-      const summary = computeCartSummary(cart, customer);
+      const offerStatus = getWholesaleOfferStatus(customer);
+      const summary = summarizeCart(cart, offerStatus);
 
       let orderItems = cart.map((item) => {
-        const retail = parsePriceNumber(item.retailPrice || item.price);
+        const retail = parsePriceNumber(item.price || item.retailPrice);
         const unit = getWholesalePrice(retail);
         const qty = Number(item.qty) || 1;
         return {
@@ -78,7 +85,7 @@ export default async function handler(req, res) {
           sku: item.sku || "",
           image_url: item.image_url || "",
           brand: item.brand || "",
-          retailPrice: item.retailPrice || item.price || "",
+          retailPrice: item.price || item.retailPrice || "",
           wholesaleUnitPrice: unit,
           qty,
           lineTotal: Math.round(unit * qty * 100) / 100,
@@ -101,15 +108,15 @@ export default async function handler(req, res) {
       const paidAmount = (session.amount_total || 0) / 100;
       const stripeShipping = session.shipping_details?.address
         ? [
-            session.shipping_details.name,
-            session.shipping_details.address.line1,
-            session.shipping_details.address.line2,
-            session.shipping_details.address.city,
-            session.shipping_details.address.postal_code,
-            session.shipping_details.address.country,
-          ]
-            .filter(Boolean)
-            .join(", ")
+          session.shipping_details.name,
+          session.shipping_details.address.line1,
+          session.shipping_details.address.line2,
+          session.shipping_details.address.city,
+          session.shipping_details.address.postal_code,
+          session.shipping_details.address.country,
+        ]
+          .filter(Boolean)
+          .join(", ")
         : "";
 
       const now = new Date().toISOString();

@@ -163,8 +163,8 @@ export default function AccountPage() {
               color: offerStatus.isPromoActive ? "#92400e" : "#444",
             }}>
               {offerStatus.isPromoActive
-                ? `Welcome Offer Active: 50% off with $50 min (${offerStatus.daysLeft}d left)`
-                : "Wholesale Pricing: 50% off ($300 minimum order)"}
+                ? `Welcome Offer Active: 50% off with $${offerStatus.minOrder} min (${offerStatus.daysLeft}d left)`
+                : `Wholesale Pricing: 50% off ($${offerStatus.standardMinOrder || offerStatus.minOrder} minimum order)`}
             </div>
           </div>
 
@@ -293,7 +293,7 @@ function ProductListGrid({ items, emptyMessage, onRemove, onAddToCart }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "16px" }}>
       {items.map((item, idx) => {
-        const wholesale = getWholesalePrice(item.retailPrice || item.price);
+        const wholesale = getWholesalePrice(item.price || item.retailPrice);
         return (
           <div key={`${item.sku || item.title}-${idx}`} style={{ background: "#fff", borderRadius: "14px", border: "1px solid rgba(0,0,0,0.07)", overflow: "hidden", display: "flex", flexDirection: "column" }}>
             <div style={{ aspectRatio: "1", background: "#f4f4f4" }}>

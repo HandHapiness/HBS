@@ -1,6 +1,6 @@
 // src/context/CustomerContext.jsx
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { computeCartSummary, getWholesaleOfferStatus } from "@/lib/wholesale";
+import { summarizeCart, getWholesaleOfferStatus } from "@/lib/wholesale";
 
 const CustomerContext = createContext(null);
 const TOKEN_KEY = "hbs_customer_token";
@@ -267,7 +267,7 @@ export function CustomerProvider({ children }) {
     ...rawOffer,
     daysLeft: Math.max(0, Math.ceil((rawOffer.remainingMs || 0) / (24 * 60 * 60 * 1000))),
   };
-  const cartSummary = computeCartSummary(customer?.cart || [], customer);
+  const cartSummary = summarizeCart(customer?.cart || [], offerStatus);
 
   return (
     <CustomerContext.Provider
