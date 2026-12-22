@@ -94,8 +94,8 @@ export default function ShippingPolicyPage() {
           </li>
           <li>
             <strong>Direct Website Orders:</strong> Contact us at{" "}
-            <a href="mailto:sbelgana@gmail.com" style={{ color: "#3b2314" }}>
-              sbelgana@gmail.com
+            <a href="mailto:contact@handmadebestseller.com" style={{ color: "#3b2314" }}>
+              contact@handmadebestseller.com
             </a>{" "}
             with your order number and photos of the package/items so we can resolve the issue quickly.
           </li>
@@ -105,8 +105,8 @@ export default function ShippingPolicyPage() {
       <PolicySection heading="7. Contact Us">
         <p>
           For shipping questions, bulk freight requests, or custom order timelines, reach us at{" "}
-          <a href="mailto:sbelgana@gmail.com" style={{ color: "#3b2314" }}>
-            sbelgana@gmail.com
+          <a href="mailto:contact@handmadebestseller.com" style={{ color: "#3b2314" }}>
+            contact@handmadebestseller.com
           </a>{" "}
           or message us on Instagram{" "}
           <a

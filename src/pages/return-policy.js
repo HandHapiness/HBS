@@ -79,8 +79,8 @@ export default function ReturnPolicyPage() {
           </li>
           <li>
             <strong>Direct Website Orders:</strong> Email{" "}
-            <a href="mailto:sbelgana@gmail.com" style={{ color: "#3b2314" }}>
-              sbelgana@gmail.com
+            <a href="mailto:contact@handmadebestseller.com" style={{ color: "#3b2314" }}>
+              contact@handmadebestseller.com
             </a>{" "}
             within <strong>14 days of delivery</strong> with your order details and photos so our team can arrange a
             replacement or refund promptly.
@@ -99,8 +99,8 @@ export default function ReturnPolicyPage() {
       <PolicySection heading="7. Questions &amp; Support">
         <p>
           Need help with a return, replacement, or order inquiry? Please reach out at{" "}
-          <a href="mailto:sbelgana@gmail.com" style={{ color: "#3b2314" }}>
-            sbelgana@gmail.com
+          <a href="mailto:contact@handmadebestseller.com" style={{ color: "#3b2314" }}>
+            contact@handmadebestseller.com
           </a>{" "}
           or via Faire messages / Instagram{" "}
           <a

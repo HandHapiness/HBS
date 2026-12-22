@@ -16,8 +16,8 @@ export default function PrivacyPolicyPage() {
         </p>
         <p>
           Privacy contact:{" "}
-          <a href="mailto:sbelgana@gmail.com" style={{ color: "#3b2314" }}>
-            sbelgana@gmail.com
+          <a href="mailto:contact@handmadebestseller.com" style={{ color: "#3b2314" }}>
+            contact@handmadebestseller.com
           </a>
         </p>
       </PolicySection>
@@ -121,8 +121,8 @@ export default function PrivacyPolicyPage() {
         </ul>
         <p>
           To exercise any of these rights, email{" "}
-          <a href="mailto:sbelgana@gmail.com" style={{ color: "#3b2314" }}>
-            sbelgana@gmail.com
+          <a href="mailto:contact@handmadebestseller.com" style={{ color: "#3b2314" }}>
+            contact@handmadebestseller.com
           </a>
           . For data held inside your Faire account, please also consult your Faire account settings or Faire&rsquo;s
           Privacy Policy.

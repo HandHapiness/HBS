@@ -277,10 +277,10 @@ export default function PolicyLayout({ title, subtitle, lastUpdated, children })
             <div>
               © 2026 <strong>HandmadeBestSeller</strong> · Handcrafted in Marrakech, Morocco ·{" "}
               <a
-                href="mailto:sbelgana@gmail.com"
+                href="mailto:contact@handmadebestseller.com"
                 style={{ color: "#3b2314", textDecoration: "underline" }}
               >
-                sbelgana@gmail.com
+                contact@handmadebestseller.com
               </a>
             </div>
             <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
