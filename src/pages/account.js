@@ -172,7 +172,7 @@ export default function AccountPage() {
             <div style={{ textAlign: "right" }}>
               <div style={{ fontSize: "11px", color: "#888", textTransform: "uppercase" }}>Wholesale Cart</div>
               <div style={{ fontSize: "18px", fontWeight: "700" }}>
-                {cartSummary.totalQty} items · {formatMoney(cartSummary.subtotal)}
+                {cartSummary.totalQty} items · {formatMoney(cartSummary.wholesaleTotal ?? cartSummary.subtotal ?? 0)}
               </div>
             </div>
             <button

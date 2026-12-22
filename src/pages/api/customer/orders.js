@@ -8,7 +8,7 @@ import {
   getOrders,
   saveOrders,
 } from "@/lib/customerAuth";
-import { computeCartSummary, getWholesalePrice } from "@/lib/wholesale";
+import { computeCartSummary, getWholesalePrice, parsePriceNumber } from "@/lib/wholesale";
 
 export default async function handler(req, res) {
   const customer = await authenticateCustomer(req);
@@ -57,7 +57,6 @@ export default async function handler(req, res) {
 
       const orders = await getOrders();
 
-      // Idempotency: if already confirmed, return existing order without duplicating
       const existingOrder = orders.find((o) => o.stripeSessionId === session.id);
       if (existingOrder) {
         return res.status(200).json({
@@ -71,7 +70,8 @@ export default async function handler(req, res) {
       const summary = computeCartSummary(cart, customer);
 
       let orderItems = cart.map((item) => {
-        const unit = getWholesalePrice(item.retailPrice || item.price);
+        const retail = parsePriceNumber(item.retailPrice || item.price);
+        const unit = getWholesalePrice(retail);
         const qty = Number(item.qty) || 1;
         return {
           title: item.title,
@@ -85,7 +85,6 @@ export default async function handler(req, res) {
         };
       });
 
-      // Fallback to Stripe line items if cart was empty
       if (orderItems.length === 0 && Array.isArray(session.line_items?.data)) {
         orderItems = session.line_items.data.map((li) => ({
           title: li.description || "Wholesale Product",
@@ -123,7 +122,7 @@ export default async function handler(req, res) {
         businessName: customer.businessName || "",
         items: orderItems,
         totalQty: orderItems.reduce((acc, it) => acc + (Number(it.qty) || 1), 0),
-        subtotal: paidAmount || summary.subtotal,
+        subtotal: paidAmount || summary.wholesaleTotal || 0,
         minOrderRequired: summary.minOrder,
         paymentMethod: "stripe",
         paymentStatus: "paid",
@@ -146,7 +145,6 @@ export default async function handler(req, res) {
       orders.push(newOrder);
       await saveOrders(orders);
 
-      // Clear customer cart after payment is confirmed
       const customers = await getCustomers();
       const idx = customers.findIndex((c) => c.id === customer.id);
       if (idx !== -1) {

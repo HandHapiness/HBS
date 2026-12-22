@@ -1,3 +1,4 @@
+// src/components/WholesaleCartDrawer.jsx
 import React, { useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -7,20 +8,17 @@ import { formatCountdown, formatMoney, getWholesalePrice, parsePriceNumber } fro
 export default function WholesaleCartDrawer() {
   const {
     customer,
-    token,
     offerStatus,
     cartSummary,
     cartDrawerOpen,
     setCartDrawerOpen,
     updateCartQty,
     removeFromCart,
-    setAuthModalOpen,
-    setAuthModalMode,
-    refreshCustomer,
+    openUnlockWholesale,
+    placeOrder,
   } = useCustomer();
 
   const [placing, setPlacing] = useState(false);
-  const [orderMsg, setOrderMsg] = useState("");
   const [orderErr, setOrderErr] = useState("");
 
   const countdown = formatCountdown(offerStatus.remainingMs);
@@ -28,29 +26,15 @@ export default function WholesaleCartDrawer() {
 
   const handleCheckout = async () => {
     setOrderErr("");
-    setOrderMsg("");
-    if (!token) {
-      setAuthModalMode("register");
-      setAuthModalOpen(true);
+    if (!customer) {
+      openUnlockWholesale(null);
       return;
     }
     setPlacing(true);
     try {
-      const res = await fetch("/api/customer/orders", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ useStripe: false }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not place wholesale order");
-      await refreshCustomer();
-      setOrderMsg(`Order ${data.order.orderNumber} placed at 50% wholesale! Track it inside your dashboard.`);
+      await placeOrder();
     } catch (err) {
-      setOrderErr(err.message);
-    } finally {
+      setOrderErr(err.message || "Could not start Stripe checkout");
       setPlacing(false);
     }
   };
@@ -133,16 +117,6 @@ export default function WholesaleCartDrawer() {
 
             {/* Items */}
             <div style={{ flex: 1, overflowY: "auto", padding: "16px 22px", display: "flex", flexDirection: "column", gap: "12px" }}>
-              {orderMsg && (
-                <div style={{ padding: "12px", borderRadius: "12px", background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#166534", fontSize: "12.5px" }}>
-                  {orderMsg}
-                  <div style={{ marginTop: "8px" }}>
-                    <Link href="/account?tab=orders" onClick={() => setCartDrawerOpen(false)} style={{ fontWeight: "700", color: "#166534" }}>
-                      View My Orders &amp; Tracking →
-                    </Link>
-                  </div>
-                </div>
-              )}
               {orderErr && (
                 <div style={{ padding: "12px", borderRadius: "12px", background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", fontSize: "12.5px" }}>
                   {orderErr}
@@ -154,11 +128,11 @@ export default function WholesaleCartDrawer() {
                   Your wholesale cart is empty.<br />Select any product and click <strong>Unlock 50%</strong> to add it.
                 </div>
               ) : (
-                cart.map((item) => {
-                  const retail = parsePriceNumber(item.price);
+                cart.map((item, idx) => {
+                  const retail = parsePriceNumber(item.retailPrice || item.price);
                   const wholesale = getWholesalePrice(retail);
                   return (
-                    <div key={item.key} style={{ display: "flex", gap: "12px", padding: "10px", border: "1px solid rgba(0,0,0,0.07)", borderRadius: "12px", alignItems: "center" }}>
+                    <div key={`${item.key || item.sku || item.title}-${idx}`} style={{ display: "flex", gap: "12px", padding: "10px", border: "1px solid rgba(0,0,0,0.07)", borderRadius: "12px", alignItems: "center" }}>
                       <img src={item.image_url} alt="" style={{ width: "56px", height: "56px", borderRadius: "8px", objectFit: "cover", background: "#f4f4f4", flexShrink: 0 }} />
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: "12.5px", fontWeight: "600", color: "#111", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -172,11 +146,11 @@ export default function WholesaleCartDrawer() {
                       </div>
                       <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "6px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "4px", background: "#f3f3f3", borderRadius: "8px", padding: "2px" }}>
-                          <button type="button" onClick={() => updateCartQty(item.key, (item.qty || 1) - 1)} style={qtyBtnStyle}>−</button>
+                          <button type="button" onClick={() => updateCartQty(item, (item.qty || 1) - 1)} style={qtyBtnStyle}>−</button>
                           <span style={{ fontSize: "12px", fontWeight: "600", minWidth: "18px", textAlign: "center" }}>{item.qty || 1}</span>
-                          <button type="button" onClick={() => updateCartQty(item.key, (item.qty || 1) + 1)} style={qtyBtnStyle}>+</button>
+                          <button type="button" onClick={() => updateCartQty(item, (item.qty || 1) + 1)} style={qtyBtnStyle}>+</button>
                         </div>
-                        <button type="button" onClick={() => removeFromCart(item.key)} style={{ border: "none", background: "transparent", color: "#dc2626", fontSize: "11px", cursor: "pointer" }}>
+                        <button type="button" onClick={() => removeFromCart(item)} style={{ border: "none", background: "transparent", color: "#dc2626", fontSize: "11px", cursor: "pointer" }}>
                           Remove
                         </button>
                       </div>
@@ -216,11 +190,14 @@ export default function WholesaleCartDrawer() {
                 }}
               >
                 {placing
-                  ? "Placing Order..."
+                  ? "Redirecting to Stripe..."
                   : cartSummary.meetsMinimum
-                  ? `Place Wholesale Order (${formatMoney(cartSummary.wholesaleTotal)})`
+                  ? `Pay with Stripe (${formatMoney(cartSummary.wholesaleTotal)})`
                   : `Reach $${cartSummary.minOrder} Min to Unlock Checkout`}
               </button>
+              <div style={{ textAlign: "center", fontSize: "11px", color: "#777" }}>
+                Secure payment powered by Stripe · Orders confirmed after payment
+              </div>
               <Link
                 href="/account"
                 onClick={() => setCartDrawerOpen(false)}

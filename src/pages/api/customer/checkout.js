@@ -3,7 +3,7 @@ import Stripe from "stripe";
 import fs from "fs";
 import path from "path";
 import { authenticateCustomer } from "@/lib/customerAuth";
-import { computeCartSummary, getWholesalePrice } from "@/lib/wholesale";
+import { computeCartSummary, getWholesalePrice, parsePriceNumber } from "@/lib/wholesale";
 
 function getStripeCurrency() {
   try {
@@ -38,9 +38,9 @@ export default async function handler(req, res) {
     }
 
     const summary = computeCartSummary(cart, customer);
-    if (!summary.meetsMin) {
+    if (!summary.meetsMinimum) {
       return res.status(400).json({
-        error: `Minimum wholesale order is $${summary.minOrder}. Add $${summary.remainingForMin.toFixed(2)} more to continue.`,
+        error: `Minimum wholesale order is $${summary.minOrder}. Add $${Number(summary.remainingToMin || 0).toFixed(2)} more to continue.`,
       });
     }
 
@@ -54,7 +54,8 @@ export default async function handler(req, res) {
 
     const lineItems = cart
       .map((item) => {
-        const unitPrice = getWholesalePrice(item.retailPrice || item.price);
+        const retail = parsePriceNumber(item.retailPrice || item.price);
+        const unitPrice = getWholesalePrice(retail);
         const unitAmount = Math.round(unitPrice * 100);
         const qty = Math.max(1, Number(item.qty) || 1);
         if (!unitAmount || unitAmount <= 0) return null;
