@@ -121,5 +121,18 @@
     "savedProducts": [],
     "watchlist": [],
     "cart": []
+  },
+  {
+    "id": "cust_3ace4d2dd6a7",
+    "name": "rofex souf",
+    "email": "ebayoffcie@gmail.com",
+    "businessName": "",
+    "salt": "304823d0e8b56ec8976f703499d24d36",
+    "passwordHash": "855cb0ea50225f8663226312f18f127d8b0eea6d0cbfdf8338a7e5d80f8217a45cccb58388917571588ebcda1df98cdff5e8bcfae75b6e5db5f915957799ee10",
+    "createdAt": "2026-12-22T04:56:39.575Z",
+    "offerExpiresAt": "2026-12-29T04:56:39.575Z",
+    "savedProducts": [],
+    "watchlist": [],
+    "cart": []
   }
 ]
