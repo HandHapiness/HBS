@@ -1,37 +1,39 @@
 // src/context/CustomerContext.jsx
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { computeCartSummary, getOfferStatus } from "@/lib/wholesale";
-import UnlockWholesaleModal from "@/components/UnlockWholesaleModal";
-import WholesaleCartDrawer from "@/components/WholesaleCartDrawer";
 
 const CustomerContext = createContext(null);
 const TOKEN_KEY = "hbs_customer_token";
 
 export function CustomerProvider({ children }) {
   const [customer, setCustomer] = useState(null);
+  const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
   const [orders, setOrders] = useState([]);
-  const [unlockModalOpen, setUnlockModalOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState("register");
   const [pendingProduct, setPendingProduct] = useState(null);
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
 
-  const getToken = () =>
+  const getStoredToken = () =>
     typeof window !== "undefined" ? localStorage.getItem(TOKEN_KEY) : null;
 
   const refreshCustomer = useCallback(async () => {
-    const token = getToken();
-    if (!token) {
+    const t = getStoredToken();
+    setToken(t);
+    if (!t) {
       setCustomer(null);
       setLoading(false);
       return null;
     }
     try {
       const res = await fetch("/api/customer/auth/me", {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${t}` },
         cache: "no-store",
       });
       if (!res.ok) {
         localStorage.removeItem(TOKEN_KEY);
+        setToken(null);
         setCustomer(null);
         setLoading(false);
         return null;
@@ -47,14 +49,14 @@ export function CustomerProvider({ children }) {
   }, []);
 
   const refreshOrders = useCallback(async () => {
-    const token = getToken();
-    if (!token) {
+    const t = getStoredToken();
+    if (!t) {
       setOrders([]);
       return [];
     }
     try {
       const res = await fetch("/api/customer/orders", {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${t}` },
         cache: "no-store",
       });
       if (!res.ok) return [];
@@ -81,6 +83,7 @@ export function CustomerProvider({ children }) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Login failed");
     localStorage.setItem(TOKEN_KEY, data.token);
+    setToken(data.token);
     setCustomer(data.customer);
     await refreshOrders();
     return data.customer;
@@ -95,6 +98,7 @@ export function CustomerProvider({ children }) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Registration failed");
     localStorage.setItem(TOKEN_KEY, data.token);
+    setToken(data.token);
     setCustomer(data.customer);
     await refreshOrders();
     return data.customer;
@@ -102,22 +106,24 @@ export function CustomerProvider({ children }) {
 
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
+    setToken(null);
     setCustomer(null);
     setOrders([]);
   }, []);
 
   const toggleSaved = useCallback(async (product, list = "saved") => {
-    const token = getToken();
-    if (!token) {
+    const t = getStoredToken();
+    if (!t) {
       setPendingProduct(product || null);
-      setUnlockModalOpen(true);
+      setAuthModalMode("register");
+      setAuthModalOpen(true);
       return null;
     }
     const res = await fetch("/api/customer/saved", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${t}`,
       },
       body: JSON.stringify({ product, list }),
     });
@@ -136,17 +142,18 @@ export function CustomerProvider({ children }) {
   }, []);
 
   const addToCart = useCallback(async (product, qty = 1) => {
-    const token = getToken();
-    if (!token) {
+    const t = getStoredToken();
+    if (!t) {
       setPendingProduct(product || null);
-      setUnlockModalOpen(true);
+      setAuthModalMode("register");
+      setAuthModalOpen(true);
       return null;
     }
     const res = await fetch("/api/customer/cart", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${t}`,
       },
       body: JSON.stringify({ action: "add", product, qty }),
     });
@@ -156,14 +163,16 @@ export function CustomerProvider({ children }) {
     return data.cart;
   }, []);
 
-  const updateCartQty = useCallback(async (product, qty) => {
-    const token = getToken();
-    if (!token) return null;
+  const updateCartQty = useCallback(async (productOrKey, qty) => {
+    const t = getStoredToken();
+    if (!t) return null;
+    const product =
+      typeof productOrKey === "string" ? { key: productOrKey } : productOrKey;
     const res = await fetch("/api/customer/cart", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${t}`,
       },
       body: JSON.stringify({ action: "update", product, qty }),
     });
@@ -173,14 +182,16 @@ export function CustomerProvider({ children }) {
     return data.cart;
   }, []);
 
-  const removeFromCart = useCallback(async (product) => {
-    const token = getToken();
-    if (!token) return null;
+  const removeFromCart = useCallback(async (productOrKey) => {
+    const t = getStoredToken();
+    if (!t) return null;
+    const product =
+      typeof productOrKey === "string" ? { key: productOrKey } : productOrKey;
     const res = await fetch("/api/customer/cart", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${t}`,
       },
       body: JSON.stringify({ action: "remove", product }),
     });
@@ -192,13 +203,13 @@ export function CustomerProvider({ children }) {
 
   // Redirect to Stripe Checkout for Wholesale Orders
   const placeOrder = useCallback(async ({ shippingAddress = "", notes = "" } = {}) => {
-    const token = getToken();
-    if (!token) throw new Error("Please sign in first.");
+    const t = getStoredToken();
+    if (!t) throw new Error("Please sign in first.");
     const res = await fetch("/api/customer/checkout", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${t}`,
       },
       body: JSON.stringify({ shippingAddress, notes }),
     });
@@ -206,7 +217,6 @@ export function CustomerProvider({ children }) {
     if (!res.ok) throw new Error(data.error || "Failed to start Stripe checkout");
     if (data.url && typeof window !== "undefined") {
       window.location.href = data.url;
-      // Pause resolution briefly while browser navigates to Stripe
       await new Promise(() => {});
     }
     return data;
@@ -214,13 +224,13 @@ export function CustomerProvider({ children }) {
 
   // Called after returning from Stripe Checkout with session_id
   const confirmStripeOrder = useCallback(async (sessionId) => {
-    const token = getToken();
-    if (!token) throw new Error("Please sign in first.");
+    const t = getStoredToken();
+    if (!t) throw new Error("Please sign in first.");
     const res = await fetch("/api/customer/orders", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${t}`,
       },
       body: JSON.stringify({ sessionId }),
     });
@@ -233,7 +243,8 @@ export function CustomerProvider({ children }) {
 
   const openUnlockWholesale = useCallback((product = null) => {
     setPendingProduct(product);
-    setUnlockModalOpen(true);
+    setAuthModalMode("register");
+    setAuthModalOpen(true);
   }, []);
 
   const isInList = useCallback(
@@ -254,12 +265,17 @@ export function CustomerProvider({ children }) {
     <CustomerContext.Provider
       value={{
         customer,
+        token,
         loading,
         orders,
         offerStatus,
         cartSummary,
-        unlockModalOpen,
-        setUnlockModalOpen,
+        authModalOpen,
+        setAuthModalOpen,
+        authModalMode,
+        setAuthModalMode,
+        unlockModalOpen: authModalOpen,
+        setUnlockModalOpen: setAuthModalOpen,
         pendingProduct,
         setPendingProduct,
         cartDrawerOpen,
@@ -280,8 +296,6 @@ export function CustomerProvider({ children }) {
       }}
     >
       {children}
-      <UnlockWholesaleModal />
-      <WholesaleCartDrawer />
     </CustomerContext.Provider>
   );
 }
