@@ -63,6 +63,7 @@ export default function AdminLayout({ children }) {
     { label: "Orders & Tracking", path: "/admin/orders", icon: "📦" },
     { label: "Support & WhatsApp", path: "/admin/support", icon: "💬" },
     { label: "CMS Website Editor", path: "/admin/content", icon: "⚙️" },
+    { label: "3D Grid & Motion Studio", path: "/admin/studio", icon: "🎛️" },
     { label: "View Storefront", path: "/", icon: "↗", external: true },
   ];
 

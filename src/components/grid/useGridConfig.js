@@ -1,315 +1,177 @@
-import { useEffect } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useControls } from "leva";
-import { DEFAULT_CONFIG, CONFIG } from "./gridConfig";
+import { DEFAULT_CONFIG, sanitizeGridConfig, applyGridConfig } from "./gridConfig";
 
-// Hook to set up Leva controls and sync them to CONFIG
-export function useGridConfig() {
-  // Controls for main config values
-  const controls = useControls(
-    "Shoe Grid",
-    {
-      curvatureStrength: {
-        value: DEFAULT_CONFIG.curvatureStrength,
-        min: 0,
-        max: 0.2,
-        step: 0.001,
-        label: "Curvature Strength",
-      },
-      rotationStrength: {
-        value: DEFAULT_CONFIG.rotationStrength,
-        min: 0,
-        max: 5,
-        step: 0.1,
-        label: "Rotation Strength",
-      },
-      focusScale: {
-        value: DEFAULT_CONFIG.focusScale,
-        min: 1,
-        max: 3,
-        step: 0.1,
-        label: "Focus Scale",
-      },
-      dimScale: {
-        value: DEFAULT_CONFIG.dimScale,
-        min: 0,
-        max: 1,
-        step: 0.05,
-        label: "Dim Scale",
-      },
-      dimOpacity: {
-        value: DEFAULT_CONFIG.dimOpacity,
-        min: 0,
-        max: 1,
-        step: 0.05,
-        label: "Dim Opacity",
-      },
-      dragSpeed: {
-        value: DEFAULT_CONFIG.dragSpeed,
-        min: 0.1,
-        max: 3,
-        step: 0.1,
-        label: "Drag Speed",
-      },
-      dampFactor: {
-        value: DEFAULT_CONFIG.dampFactor,
-        min: 0.05,
-        max: 0.5,
-        step: 0.05,
-        label: "Damp Factor",
-      },
-      tiltFactor: {
-        value: DEFAULT_CONFIG.tiltFactor,
-        min: 0,
-        max: 0.2,
-        step: 0.01,
-        label: "Tilt Factor",
-      },
-      zoomIn: {
-        value: DEFAULT_CONFIG.zoomIn,
-        min: 5,
-        max: 30,
-        step: 1,
-        label: "Zoom In",
-      },
-      zoomDamp: {
-        value: DEFAULT_CONFIG.zoomDamp,
-        min: 0.05,
-        max: 0.5,
-        step: 0.05,
-        label: "Zoom Damp",
-      },
-      zoomOut: {
-        value: DEFAULT_CONFIG.zoomOut,
-        min: 10,
-        max: 100,
-        step: 1,
-        label: "Zoom Out",
-      },
-    },
-    { collapsed: true, order: 0 }
-  );
-  // Animation controls
-
-  const animationControls = useControls(
-    "Transition",
-    {
-      enterStartOpacity: {
-        value: DEFAULT_CONFIG.enterStartOpacity,
-        min: 0,
-        max: 1,
-        step: 0.05,
-        label: "Enter Start Opacity",
-      },
-      enterStartZ: {
-        value: DEFAULT_CONFIG.enterStartZ,
-        min: -50,
-        max: 0,
-        step: 1,
-        label: "Enter Start Z",
-      },
-      exitEndZ: {
-        value: DEFAULT_CONFIG.exitEndZ,
-        min: 0,
-        max: 50,
-        step: 1,
-        label: "Exit End Z",
-      },
-      transitionZDamp: {
-        value: DEFAULT_CONFIG.transitionZDamp,
-        min: 0.05,
-        max: 1,
-        step: 0.05,
-        label: "Transition Z Damp",
-      },
-      enterOpacityDamp: {
-        value: DEFAULT_CONFIG.enterOpacityDamp,
-        min: 0.05,
-        max: 1,
-        step: 0.05,
-        label: "Enter Opacity Damp",
-      },
-      exitOpacityDamp: {
-        value: DEFAULT_CONFIG.exitOpacityDamp,
-        min: 0.05,
-        max: 1,
-        step: 0.05,
-        label: "Exit Opacity Damp",
-      },
-      enterStaggerDelay: {
-        value: DEFAULT_CONFIG.enterStaggerDelay,
-        min: 0,
-        max: 2000,
-        step: 50,
-        label: "Enter Stagger Delay (ms)",
-      },
-      exitStaggerDelay: {
-        value: DEFAULT_CONFIG.exitStaggerDelay,
-        min: 0,
-        max: 1000,
-        step: 50,
-        label: "Exit Stagger Delay (ms)",
-      },
-      cleanupTimeout: {
-        value: DEFAULT_CONFIG.cleanupTimeout,
-        min: 500,
-        max: 3000,
-        step: 100,
-        label: "Cleanup Timeout (ms)",
-      },
-      exitSpreadY: {
-        value: DEFAULT_CONFIG.exitSpreadY,
-        min: 0,
-        max: 10,
-        step: 0.5,
-        label: "Exit Spread Y",
-      },
-      enterSpreadY: {
-        value: DEFAULT_CONFIG.enterSpreadY,
-        min: 0,
-        max: 10,
-        step: 0.5,
-        label: "Enter Spread Y",
-      },
-      transitionYDamp: {
-        value: DEFAULT_CONFIG.transitionYDamp,
-        min: 0.01,
-        max: 0.5,
-        step: 0.01,
-        label: "Y Damp (lower=faster)",
-      },
-      filterOpacityDamp: {
-        value: DEFAULT_CONFIG.filterOpacityDamp,
-        min: 0.01,
-        max: 0.3,
-        step: 0.01,
-        label: "Filter Opacity Damp",
-      },
-    },
-    { collapsed: true, order: 1 }
+// Full Leva control panel mounted ONLY inside Admin 3D Studio (/admin/studio)
+// Regular storefront visitors never mount this component, so saved settings are never overwritten.
+export function StudioLevaControls({ initialConfig, onUpdate, controlsApiRef }) {
+  const init = useMemo(
+    () => sanitizeGridConfig(initialConfig, DEFAULT_CONFIG),
+    // Initialize sliders once from the loaded saved config; Reset button updates via Leva set()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
   );
 
-  // TopologyBackground controls
-  const techBgControls = useControls(
-    "BG Shader",
-    {
-      bgColor: {
-        value: "#e0e0e0",
-        label: "Color",
-      },
-      bgOpacity: {
-        value: 0.4,
-        min: 0,
-        max: 1,
-        step: 0.05,
-        label: "Opacity",
-      },
-      bgSpeed: {
-        value: 0.05,
-        min: 0,
-        max: 0.2,
-        step: 0.01,
-        label: "Speed",
-      },
-      bgScale: {
-        value: 3.0,
-        min: 1,
-        max: 10,
-        step: 0.5,
-        label: "Scale",
-      },
-      bgLineThickness: {
-        value: 0.03,
-        min: 0.01,
-        max: 0.1,
-        step: 0.01,
-        label: "Thickness",
-      },
-    },
+  const [layout, setLayout] = useControls(
+    "Grid Layout",
+    () => ({
+      gridCols: { value: init.gridCols, min: 2, max: 16, step: 1, label: "Columns" },
+      itemSize: { value: init.itemSize, min: 1.0, max: 6.0, step: 0.1, label: "Card Size" },
+      gap: { value: init.gap, min: 0.0, max: 3.0, step: 0.05, label: "Card Gap" },
+      titleFontSize: { value: init.titleFontSize, min: 0.6, max: 3.0, step: 0.05, label: "Title Size" },
+      priceFontSize: { value: init.priceFontSize, min: 0.6, max: 3.0, step: 0.05, label: "Price Size" },
+    }),
+    { collapsed: false, order: 0 }
+  );
+
+  const [view, setView] = useControls(
+    "Curve & Camera",
+    () => ({
+      curvatureStrength: { value: init.curvatureStrength, min: 0, max: 0.2, step: 0.001, label: "Curve Strength" },
+      rotationStrength: { value: init.rotationStrength, min: 0, max: 5, step: 0.1, label: "Curve Rotation" },
+      zoomOut: { value: init.zoomOut, min: 10, max: 100, step: 1, label: "Zoom Out" },
+      zoomIn: { value: init.zoomIn, min: 4, max: 40, step: 1, label: "Zoom In" },
+      zoomDamp: { value: init.zoomDamp, min: 0.02, max: 1.0, step: 0.01, label: "Zoom Smoothness" },
+      fogNear: { value: init.fogNear, min: 5, max: 150, step: 1, label: "Fog Start" },
+      fogFar: { value: init.fogFar, min: 20, max: 300, step: 1, label: "Fog End" },
+      cullDistance: { value: init.cullDistance, min: 6, max: 80, step: 1, label: "Render Distance" },
+    }),
+    { collapsed: false, order: 1 }
+  );
+
+  const [focus, setFocus] = useControls(
+    "Focus & Dim",
+    () => ({
+      focusScale: { value: init.focusScale, min: 0.8, max: 3.5, step: 0.05, label: "Selected Scale" },
+      dimScale: { value: init.dimScale, min: 0.05, max: 1.0, step: 0.05, label: "Others Scale" },
+      dimOpacity: { value: init.dimOpacity, min: 0, max: 1, step: 0.05, label: "Others Opacity" },
+      filterScaleTarget: { value: init.filterScaleTarget, min: 0.1, max: 1.0, step: 0.05, label: "Filtered Scale" },
+    }),
     { collapsed: true, order: 2 }
   );
 
-  // Update CONFIG object when controls change
-  useEffect(() => {
-    if (controls) {
-      CONFIG.curvatureStrength =
-        controls.curvatureStrength ??
-        DEFAULT_CONFIG.curvatureStrength;
-      CONFIG.rotationStrength =
-        controls.rotationStrength ??
-        DEFAULT_CONFIG.rotationStrength;
-      CONFIG.fogNear =
-        controls.fogNear ?? DEFAULT_CONFIG.fogNear;
-      CONFIG.fogFar =
-        controls.fogFar ?? DEFAULT_CONFIG.fogFar;
-      CONFIG.focusScale =
-        controls.focusScale ?? DEFAULT_CONFIG.focusScale;
-      CONFIG.dimScale =
-        controls.dimScale ?? DEFAULT_CONFIG.dimScale;
-      CONFIG.dimOpacity =
-        controls.dimOpacity ?? DEFAULT_CONFIG.dimOpacity;
-      CONFIG.dragSpeed =
-        controls.dragSpeed ?? DEFAULT_CONFIG.dragSpeed;
-      CONFIG.dampFactor =
-        controls.dampFactor ?? DEFAULT_CONFIG.dampFactor;
-      CONFIG.tiltFactor =
-        controls.tiltFactor ?? DEFAULT_CONFIG.tiltFactor;
-      CONFIG.zoomIn =
-        controls.zoomIn ?? DEFAULT_CONFIG.zoomIn;
-      CONFIG.zoomDamp =
-        controls.zoomDamp ?? DEFAULT_CONFIG.zoomDamp;
-      CONFIG.zoomOut =
-        controls.zoomOut ?? DEFAULT_CONFIG.zoomOut;
-    }
-    if (animationControls) {
-      CONFIG.enterStartOpacity =
-        animationControls.enterStartOpacity ??
-        DEFAULT_CONFIG.enterStartOpacity;
-      CONFIG.enterStartZ =
-        animationControls.enterStartZ ??
-        DEFAULT_CONFIG.enterStartZ;
-      CONFIG.exitEndZ =
-        animationControls.exitEndZ ??
-        DEFAULT_CONFIG.exitEndZ;
-      CONFIG.transitionZDamp =
-        animationControls.transitionZDamp ??
-        DEFAULT_CONFIG.transitionZDamp;
-      CONFIG.enterOpacityDamp =
-        animationControls.enterOpacityDamp ??
-        DEFAULT_CONFIG.enterOpacityDamp;
-      CONFIG.exitOpacityDamp =
-        animationControls.exitOpacityDamp ??
-        DEFAULT_CONFIG.exitOpacityDamp;
-      CONFIG.enterStaggerDelay =
-        animationControls.enterStaggerDelay ??
-        DEFAULT_CONFIG.enterStaggerDelay;
-      CONFIG.exitStaggerDelay =
-        animationControls.exitStaggerDelay ??
-        DEFAULT_CONFIG.exitStaggerDelay;
-      CONFIG.cleanupTimeout =
-        animationControls.cleanupTimeout ??
-        DEFAULT_CONFIG.cleanupTimeout;
-      CONFIG.exitSpreadY =
-        animationControls.exitSpreadY ??
-        DEFAULT_CONFIG.exitSpreadY;
-      CONFIG.enterSpreadY =
-        animationControls.enterSpreadY ??
-        DEFAULT_CONFIG.enterSpreadY;
-      CONFIG.transitionYDamp =
-        animationControls.transitionYDamp ??
-        DEFAULT_CONFIG.transitionYDamp;
-      CONFIG.filterOpacityDamp =
-        animationControls.filterOpacityDamp ??
-        DEFAULT_CONFIG.filterOpacityDamp;
-    }
-    if (techBgControls) {
-      CONFIG.bgColor = techBgControls.bgColor ?? "#e0e0e0";
-      CONFIG.bgOpacity = techBgControls.bgOpacity ?? 0.4;
-      CONFIG.bgSpeed = techBgControls.bgSpeed ?? 0.05;
-      CONFIG.bgScale = techBgControls.bgScale ?? 3.0;
-      CONFIG.bgLineThickness =
-        techBgControls.bgLineThickness ?? 0.03;
-    }
-  }, [controls, animationControls, techBgControls]);
+  const [physics, setPhysics] = useControls(
+    "Physics & Moves",
+    () => ({
+      dragSpeed: { value: init.dragSpeed, min: 0.1, max: 5.0, step: 0.1, label: "Drag Speed" },
+      dampFactor: { value: init.dampFactor, min: 0.02, max: 1.0, step: 0.01, label: "Inertia / Damp" },
+      tiltFactor: { value: init.tiltFactor, min: 0, max: 0.4, step: 0.01, label: "Camera Tilt" },
+      dragResistance: { value: init.dragResistance, min: 0, max: 1.0, step: 0.05, label: "Edge Resistance" },
+      clickThreshold: { value: init.clickThreshold, min: 1, max: 30, step: 1, label: "Click Threshold" },
+    }),
+    { collapsed: true, order: 3 }
+  );
 
-  return controls;
+  const [transition, setTransition] = useControls(
+    "Transitions",
+    () => ({
+      enterStartOpacity: { value: init.enterStartOpacity, min: 0, max: 1, step: 0.05, label: "Enter Opacity" },
+      enterStartZ: { value: init.enterStartZ, min: -100, max: 0, step: 1, label: "Enter Z Depth" },
+      exitEndZ: { value: init.exitEndZ, min: 0, max: 100, step: 1, label: "Exit Z Depth" },
+      transitionZDamp: { value: init.transitionZDamp, min: 0.02, max: 1.0, step: 0.01, label: "Z Speed" },
+      enterOpacityDamp: { value: init.enterOpacityDamp, min: 0.02, max: 1.0, step: 0.01, label: "Fade In Speed" },
+      exitOpacityDamp: { value: init.exitOpacityDamp, min: 0.02, max: 1.0, step: 0.01, label: "Fade Out Speed" },
+      enterStaggerDelay: { value: init.enterStaggerDelay, min: 0, max: 2500, step: 50, label: "Enter Stagger (ms)" },
+      exitStaggerDelay: { value: init.exitStaggerDelay, min: 0, max: 2000, step: 50, label: "Exit Stagger (ms)" },
+      cleanupTimeout: { value: init.cleanupTimeout, min: 200, max: 4000, step: 100, label: "Cleanup (ms)" },
+      exitSpreadY: { value: init.exitSpreadY, min: 0, max: 15, step: 0.5, label: "Exit Spread Y" },
+      enterSpreadY: { value: init.enterSpreadY, min: 0, max: 15, step: 0.5, label: "Enter Spread Y" },
+      transitionYDamp: { value: init.transitionYDamp, min: 0.01, max: 1.0, step: 0.01, label: "Y Speed" },
+      filterOpacityDamp: { value: init.filterOpacityDamp, min: 0.01, max: 1.0, step: 0.01, label: "Filter Fade Speed" },
+    }),
+    { collapsed: true, order: 4 }
+  );
+
+  const [bg, setBg] = useControls(
+    "BG Shader",
+    () => ({
+      bgColor: { value: init.bgColor, label: "Line Color" },
+      bgOpacity: { value: init.bgOpacity, min: 0, max: 1, step: 0.02, label: "Opacity" },
+      bgSpeed: { value: init.bgSpeed, min: 0, max: 0.5, step: 0.005, label: "Wave Speed" },
+      bgScale: { value: init.bgScale, min: 0.5, max: 15, step: 0.25, label: "Pattern Scale" },
+      bgLineThickness: { value: init.bgLineThickness, min: 0.005, max: 0.2, step: 0.005, label: "Line Thickness" },
+    }),
+    { collapsed: true, order: 5 }
+  );
+
+  const onUpdateRef = useRef(onUpdate);
+  useEffect(() => {
+    onUpdateRef.current = onUpdate;
+  }, [onUpdate]);
+
+  useEffect(() => {
+    const merged = applyGridConfig({
+      ...layout,
+      ...view,
+      ...focus,
+      ...physics,
+      ...transition,
+      ...bg,
+    });
+    if (onUpdateRef.current) onUpdateRef.current(merged);
+  }, [layout, view, focus, physics, transition, bg]);
+
+  // Expose reset/apply helpers to the floating Admin Studio toolbar
+  useEffect(() => {
+    if (!controlsApiRef) return;
+    controlsApiRef.current = {
+      applyPreset: (targetRaw) => {
+        const next = sanitizeGridConfig(targetRaw, DEFAULT_CONFIG);
+        setLayout({
+          gridCols: next.gridCols,
+          itemSize: next.itemSize,
+          gap: next.gap,
+          titleFontSize: next.titleFontSize,
+          priceFontSize: next.priceFontSize,
+        });
+        setView({
+          curvatureStrength: next.curvatureStrength,
+          rotationStrength: next.rotationStrength,
+          zoomOut: next.zoomOut,
+          zoomIn: next.zoomIn,
+          zoomDamp: next.zoomDamp,
+          fogNear: next.fogNear,
+          fogFar: next.fogFar,
+          cullDistance: next.cullDistance,
+        });
+        setFocus({
+          focusScale: next.focusScale,
+          dimScale: next.dimScale,
+          dimOpacity: next.dimOpacity,
+          filterScaleTarget: next.filterScaleTarget,
+        });
+        setPhysics({
+          dragSpeed: next.dragSpeed,
+          dampFactor: next.dampFactor,
+          tiltFactor: next.tiltFactor,
+          dragResistance: next.dragResistance,
+          clickThreshold: next.clickThreshold,
+        });
+        setTransition({
+          enterStartOpacity: next.enterStartOpacity,
+          enterStartZ: next.enterStartZ,
+          exitEndZ: next.exitEndZ,
+          transitionZDamp: next.transitionZDamp,
+          enterOpacityDamp: next.enterOpacityDamp,
+          exitOpacityDamp: next.exitOpacityDamp,
+          enterStaggerDelay: next.enterStaggerDelay,
+          exitStaggerDelay: next.exitStaggerDelay,
+          cleanupTimeout: next.cleanupTimeout,
+          exitSpreadY: next.exitSpreadY,
+          enterSpreadY: next.enterSpreadY,
+          transitionYDamp: next.transitionYDamp,
+          filterOpacityDamp: next.filterOpacityDamp,
+        });
+        setBg({
+          bgColor: next.bgColor,
+          bgOpacity: next.bgOpacity,
+          bgSpeed: next.bgSpeed,
+          bgScale: next.bgScale,
+          bgLineThickness: next.bgLineThickness,
+        });
+      },
+    };
+  }, [controlsApiRef, setLayout, setView, setFocus, setPhysics, setTransition, setBg]);
+
+  return null;
 }

@@ -2,6 +2,7 @@
 import fs from "fs";
 import path from "path";
 import { authenticateRequest } from "@/lib/adminAuth";
+import { DEFAULT_CONFIG, sanitizeGridConfig } from "@/components/grid/gridConfig";
 
 const CONTENT_FILE = path.resolve(process.cwd(), "backend/content.json");
 const REPO_OWNER = process.env.GITHUB_REPO_OWNER || "HandHapiness";
@@ -30,13 +31,7 @@ const DEFAULT_CONTENT = {
     { name: "Baskets & Decor", brand: "Moroccan Home" },
     { name: "All Products", brand: "all" },
   ],
-  grid: {
-    itemSize: 2.5,
-    gap: 0.55,
-    gridCols: 8,
-    titleFontSize: 1.35,
-    priceFontSize: 1.35,
-  },
+  grid: { ...DEFAULT_CONFIG },
   footer: {
     copyright: "© 2026 handmadebestseller. All rights reserved.",
     links: [
@@ -57,7 +52,7 @@ function mergeDefaults(parsed) {
     ...(parsed || {}),
     header: { ...DEFAULT_CONTENT.header, ...(parsed?.header || {}) },
     buttons: { ...DEFAULT_CONTENT.buttons, ...(parsed?.buttons || {}) },
-    grid: { ...DEFAULT_CONTENT.grid, ...(parsed?.grid || {}) },
+    grid: sanitizeGridConfig(parsed?.grid, DEFAULT_CONTENT.grid),
     footer: { ...DEFAULT_CONTENT.footer, ...(parsed?.footer || {}) },
     stripe: { ...DEFAULT_CONTENT.stripe, ...(parsed?.stripe || {}) },
     collections: Array.isArray(parsed?.collections) ? parsed.collections : DEFAULT_CONTENT.collections,

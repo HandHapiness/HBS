@@ -1,5 +1,6 @@
 // src/pages/admin/content.js
 import Head from "next/head";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 
@@ -205,10 +206,30 @@ export default function AdminContent() {
         <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: "32px" }}>
           {/* Product Card Size & Grid Layout */}
           <div style={sectionStyle}>
-            <h3 style={sectionTitleStyle}>Product Card Size & Grid Layout</h3>
-            <p style={{ fontSize: "13px", color: "#aaa", margin: "-12px 0 18px" }}>
-              Control the size of product cards on the 3D storefront grid, spacing between cards, and columns per row.
-            </p>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "16px", flexWrap: "wrap", marginBottom: "18px" }}>
+              <div>
+                <h3 style={{ ...sectionTitleStyle, margin: "0 0 6px" }}>Product Card Size & Grid Layout</h3>
+                <p style={{ fontSize: "13px", color: "#aaa", margin: 0 }}>
+                  Control card sizes, spacing, columns, or launch the Live 3D Studio to visually adjust curve, zoom, camera physics, transitions, fog, and background shader.
+                </p>
+              </div>
+              <Link
+                href="/admin/studio"
+                style={{
+                  background: "linear-gradient(135deg, #a855f7, #7c3aed)",
+                  color: "#fff",
+                  textDecoration: "none",
+                  borderRadius: "10px",
+                  padding: "10px 16px",
+                  fontSize: "13px",
+                  fontWeight: "600",
+                  whiteSpace: "nowrap",
+                  boxShadow: "0 6px 20px rgba(168, 85, 247, 0.25)",
+                }}
+              >
+                Open Live 3D Studio →
+              </Link>
+            </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "20px" }}>
               <div style={inputGroupStyle}>
                 <label style={labelStyle}>
