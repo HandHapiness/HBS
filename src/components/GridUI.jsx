@@ -58,7 +58,18 @@ export function UnifiedControlBar({
     initialCmsConfig && initialCmsConfig.buttons ? initialCmsConfig : fetchedCmsConfig;
 
   const [checkoutLoading, setCheckoutLoading] = useState(false);
-  const { openUnlockWholesale, toggleSaved, isInList, offerStatus } = useCustomer();
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [addedToCart, setAddedToCart] = useState(false);
+  const {
+    customer,
+    openUnlockWholesale,
+    addToCart,
+    addManyToCart,
+    setCartDrawerOpen,
+    toggleSaved,
+    isInList,
+    offerStatus,
+  } = useCustomer();
   const isSaved = isInList(activeProductData, "saved");
   const isWatched = isInList(activeProductData, "watchlist");
 
@@ -328,6 +339,29 @@ export function UnifiedControlBar({
       if (activeProductData.product_url) {
         window.open(activeProductData.product_url, "_blank");
       }
+    }
+  };
+
+  const handleAddToCartClick = async () => {
+    if (!activeProductData || addingToCart) return;
+    const itemsList = getCheckoutItemsList();
+    if (itemsList.length === 0) return;
+    setAddingToCart(true);
+    try {
+      const res =
+        itemsList.length === 1
+          ? await addToCart(itemsList[0], itemsList[0].qty || 1)
+          : await addManyToCart(itemsList);
+      if (res) {
+        if (stagedItems.length > 0) handleClearStaged();
+        setAddedToCart(true);
+        setTimeout(() => setAddedToCart(false), 1800);
+        if (customer) setCartDrawerOpen(true);
+      }
+    } catch (err) {
+      console.error("Add to cart error:", err);
+    } finally {
+      setAddingToCart(false);
     }
   };
 
@@ -1119,6 +1153,44 @@ export function UnifiedControlBar({
                   : stagedTotals.totalUnits > 1
                   ? `${cmsConfig.buttons.buyNow} (${stagedTotals.totalUnits})`
                   : cmsConfig.buttons.buyNow}
+              </motion.button>
+
+              {/* Add to Cart Button */}
+              <motion.button
+                type="button"
+                onClick={handleAddToCartClick}
+                disabled={addingToCart}
+                style={{
+                  background: addedToCart ? "#15803d" : "#fff",
+                  color: addedToCart ? "#fff" : "#111",
+                  border: addedToCart ? "1px solid #15803d" : "1px solid rgba(0,0,0,0.16)",
+                  borderRadius: "16px",
+                  padding: "0 11px",
+                  height: "30px",
+                  fontSize: "11px",
+                  fontWeight: "600",
+                  cursor: addingToCart ? "not-allowed" : "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "4px",
+                  whiteSpace: "nowrap",
+                  opacity: addingToCart ? 0.7 : 1,
+                }}
+                whileHover={addingToCart ? {} : { scale: 1.03 }}
+                whileTap={addingToCart ? {} : { scale: 0.95 }}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="9" cy="21" r="1" />
+                  <circle cx="20" cy="21" r="1" />
+                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                </svg>
+                {addingToCart
+                  ? "Adding..."
+                  : addedToCart
+                  ? "Added!"
+                  : stagedTotals.totalUnits > 1
+                  ? `Add to Cart (${stagedTotals.totalUnits})`
+                  : "Add to Cart"}
               </motion.button>
 
               {/* Wholesale Button (Faire redirect — kept untouched) */}
