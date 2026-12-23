@@ -69,11 +69,11 @@
     "transitionYDamp": 0.57,
     "filterOpacityDamp": 0.53,
     "filterScaleTarget": 0.75,
-    "bgColor": "#693b3b",
-    "bgOpacity": 0.30000000000000004,
-    "bgSpeed": 0.18,
-    "bgScale": 5,
-    "bgLineThickness": 0.034999999999999996
+    "bgColor": "#864d4d",
+    "bgOpacity": 0.06,
+    "bgSpeed": 0.065,
+    "bgScale": 7,
+    "bgLineThickness": 0.055
   },
   "footer": {
     "copyright": "© 2018 handmadebestseller. All rights reserved.",
