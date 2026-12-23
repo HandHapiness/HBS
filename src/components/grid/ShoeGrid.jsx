@@ -22,9 +22,20 @@ import { Rig } from "./Rig";
 import { GridCanvas } from "./GridCanvas";
 import { UnifiedControlBar } from "../GridUI";
 import Header from "../Header";
+import FooterLeftNav from "../FooterLeftNav";
+import FooterNav from "../FooterNav";
+import MobileMenus from "../MobileMenus";
 import ContactModal from "../ContactModal";
 import GalleryLightbox from "../GalleryLightbox";
 import { TopologyBackground } from "../TopologyBackground";
+import {
+    DEFAULT_LAYOUT,
+    sanitizeLayout,
+    SLOT_POSITION_CSS,
+    DEFAULT_BUTTON_COLORS,
+    sanitizeButtonColors,
+    buildButtonColorCss,
+} from "@/lib/layoutConfig";
 import "../HoloCardMaterial"; // Registers <holoCardMaterial /> with R3F
 import Link from "next/link";
 
@@ -116,31 +127,28 @@ export default function ShoeGrid({
     const [activeProductData, setActiveProductData] = useState(null);
     const isZoomedIn = currentZoom <= CONFIG.zoomIn + 0.5;
 
-    // Responsive zoom for mobile viewports (keeps admin desktop zoomOut intact)
+    // Responsive viewport tracking for mobile edge-to-edge grid fitting
+    const [viewport, setViewport] = useState({ width: 1280, height: 800, ready: false });
     useEffect(() => {
-        const updateResponsiveZoom = () => {
-            const width = window.innerWidth;
-            let newZoomOut;
-            if (width < 480) {
-                newZoomOut = Math.max(48, gridSettings.zoomOut);
-            } else if (width < 768) {
-                newZoomOut = Math.max(38, gridSettings.zoomOut);
-            } else {
-                newZoomOut = gridSettings.zoomOut;
-            }
-            if (width < 768) {
-                CONFIG.zoomOut = newZoomOut;
-                if (rigState.zoom > CONFIG.zoomIn + 2) {
-                    rigState.zoom = newZoomOut;
-                }
-            } else {
-                CONFIG.zoomOut = gridSettings.zoomOut;
-            }
+        const updateViewport = () => {
+            setViewport({ width: window.innerWidth, height: window.innerHeight, ready: true });
         };
-        updateResponsiveZoom();
-        window.addEventListener("resize", updateResponsiveZoom);
-        return () => window.removeEventListener("resize", updateResponsiveZoom);
-    }, [gridSettings.zoomOut]);
+        updateViewport();
+        window.addEventListener("resize", updateViewport);
+        return () => window.removeEventListener("resize", updateViewport);
+    }, []);
+
+    const isMobileViewport = viewport.ready && viewport.width < 768 && !adminStudioMode;
+    const effectiveGridSettings = useMemo(() => {
+        if (!isMobileViewport) return gridSettings;
+        const mobileCols = viewport.width < 540 ? 2 : 3;
+        return {
+            ...gridSettings,
+            gridCols: mobileCols,
+            // Slightly tighter curvature on narrow mobile columns so edges stay aligned straight
+            curvatureStrength: Math.min(gridSettings.curvatureStrength, 0.008),
+        };
+    }, [isMobileViewport, viewport.width, gridSettings]);
 
     // Filter state for Footwear collection
     const [nikeFilter, setNikeFilter] = useState("all");
@@ -170,19 +178,33 @@ export default function ShoeGrid({
         activeCollectionIdxRef.current = activeCollectionIdx;
     }, [activeCollectionIdx]);
 
-    // Load saved CMS grid, curve, physics, transition, fog & shader settings for regular visitors
+    const [layoutConfig, setLayoutConfig] = useState(DEFAULT_LAYOUT);
+    const [buttonColors, setButtonColors] = useState(DEFAULT_BUTTON_COLORS);
+    const [headerLogoUrl, setHeaderLogoUrl] = useState("/logo.jpg");
+
+    // Load saved CMS grid, layout slots, button colors, header logo & physics settings
     useEffect(() => {
-        if (adminStudioMode) return;
         let cancelled = false;
         fetch("/api/admin/content", { cache: "no-store" })
             .then((res) => (res.ok ? res.json() : null))
             .then((data) => {
-                if (cancelled || !data?.grid) return;
-                const nextGrid = applyGridConfig(data.grid);
-                setGridSettings(nextGrid);
-                if (window.innerWidth >= 768 && rigState.activeId === null) {
-                    rigState.zoom = nextGrid.zoomOut;
-                    setCurrentZoom(nextGrid.zoomOut);
+                if (cancelled || !data) return;
+                if (data.layout) {
+                    setLayoutConfig(sanitizeLayout(data.layout));
+                }
+                if (data.buttonColors) {
+                    setButtonColors(sanitizeButtonColors(data.buttonColors));
+                }
+                if (data.header?.logoUrl) {
+                    setHeaderLogoUrl(data.header.logoUrl);
+                }
+                if (!adminStudioMode && data.grid) {
+                    const nextGrid = applyGridConfig(data.grid);
+                    setGridSettings(nextGrid);
+                    if (window.innerWidth >= 768 && rigState.activeId === null) {
+                        rigState.zoom = nextGrid.zoomOut;
+                        setCurrentZoom(nextGrid.zoomOut);
+                    }
                 }
             })
             .catch(() => {});
@@ -303,7 +325,20 @@ export default function ShoeGrid({
         setActiveCollectionIdx(index);
         setNikeFilter("all");
         setColorFilter(EMPTY_COLORS);
-        rigState.target.set(0, 2, 0);
+        if (isMobileViewport) {
+            const nextItems = collectionsData[index] || [];
+            const nextDims = calculateGridDimensions(nextItems.length, effectiveGridSettings);
+            const stageH = Math.max(280, viewport.height - 62 - 56);
+            const aspect = Math.max(0.35, viewport.width / stageH);
+            const tanHalf = Math.tan(((45 * Math.PI) / 180) / 2);
+            const fitZ = Math.max(18, (nextDims.width * 1.07) / (2 * tanHalf * aspect));
+            const visibleH = 2 * tanHalf * fitZ;
+            const topY = nextDims.height > visibleH ? -(nextDims.height - visibleH) / 2 : 0;
+            rigState.zoom = fitZ;
+            rigState.target.set(0, topY, 0);
+        } else {
+            rigState.target.set(0, 0, 0);
+        }
         rigState.activeId = null;
 
         setTimeout(() => {
@@ -318,7 +353,7 @@ export default function ShoeGrid({
         const now = Date.now();
         const items = collectionsData[activeCollectionIdx] || products;
         rigState.activeId = null;
-        rigState.target.set(0, 2, 0);
+        rigState.target.set(0, 0, 0);
         setGridLayers([
             {
                 id: `replay-exit-${now}`,
@@ -345,7 +380,7 @@ export default function ShoeGrid({
             controlsApiRef.current.applyPreset(defaults);
         }
         rigState.activeId = null;
-        rigState.target.set(0, 2, 0);
+        rigState.target.set(0, 0, 0);
         if (window.innerWidth >= 768) {
             rigState.zoom = defaults.zoomOut;
         }
@@ -358,7 +393,7 @@ export default function ShoeGrid({
             controlsApiRef.current.applyPreset(saved);
         }
         rigState.activeId = null;
-        rigState.target.set(0, 2, 0);
+        rigState.target.set(0, 0, 0);
         if (window.innerWidth >= 768) {
             rigState.zoom = saved.zoomOut;
         }
@@ -382,7 +417,7 @@ export default function ShoeGrid({
         if (zoomTarget === "OUT") {
             rigState.zoom = CONFIG.zoomOut;
             setCurrentZoom(CONFIG.zoomOut);
-            rigState.target.set(0, 2, 0);
+            rigState.target.set(0, 0, 0);
         } else if (typeof zoomTarget === "number") {
             rigState.zoom = zoomTarget;
             setCurrentZoom(zoomTarget);
@@ -399,9 +434,43 @@ export default function ShoeGrid({
     }, [activeLayer.items, activeCollectionIdx, nikeFilter, colorFilter]);
 
     const activeDims = useMemo(
-        () => calculateGridDimensions(filteredItemCount, gridSettings),
-        [filteredItemCount, gridSettings]
+        () => calculateGridDimensions(filteredItemCount, effectiveGridSettings),
+        [filteredItemCount, effectiveGridSettings]
     );
+
+    // Keep mobile camera tightly fitted edge-to-edge starting at the top row (zero horizontal pan)
+    const mobileInitialCenteredRef = useRef(false);
+    useEffect(() => {
+        if (!viewport.ready) return;
+        if (!isMobileViewport) {
+            CONFIG.zoomOut = gridSettings.zoomOut;
+            CONFIG.zoomIn = gridSettings.zoomIn;
+            mobileInitialCenteredRef.current = false;
+            return;
+        }
+        const stageH = Math.max(280, viewport.height - 62 - 56);
+        const aspect = Math.max(0.35, viewport.width / stageH);
+        const tanHalf = Math.tan(((45 * Math.PI) / 180) / 2);
+        const fitZ = Math.max(
+            18,
+            (activeDims.width * 1.07) / (2 * tanHalf * aspect)
+        );
+        const mobileZoomIn = Math.max(9.5, Math.min(gridSettings.zoomIn, fitZ * 0.48));
+        CONFIG.zoomOut = fitZ;
+        CONFIG.zoomIn = mobileZoomIn;
+        if (rigState.activeId === null) {
+            rigState.zoom = fitZ;
+            const visibleH = 2 * tanHalf * fitZ;
+            const topY = activeDims.height > visibleH ? -(activeDims.height - visibleH) / 2 : 0;
+            if (!mobileInitialCenteredRef.current) {
+                rigState.target.set(0, topY, 0);
+                rigState.current.set(0, topY, 0);
+                mobileInitialCenteredRef.current = true;
+            } else {
+                rigState.target.x = 0;
+            }
+        }
+    }, [isMobileViewport, viewport.ready, viewport.width, viewport.height, activeDims.width, activeDims.height, gridSettings.zoomOut, gridSettings.zoomIn]);
 
     return (
         <div
@@ -558,60 +627,68 @@ export default function ShoeGrid({
 
             {!adminStudioMode && (
                 <>
-                    <Header
-                        onContactClick={() => setIsContactOpen(true)}
-                        collectionsData={collectionsData}
-                        activeCollectionIdx={activeCollectionIdx}
-                        onCollectionSwitch={handleCollectionSwitch}
-                    />
+                    <Header layout={layoutConfig} logoUrl={headerLogoUrl} />
                     <ContactModal isOpen={isContactOpen} onClose={() => setIsContactOpen(false)} />
                 </>
             )}
 
-            <Canvas
-                camera={{ position: [0, 0, initialZoom], fov: 45 }}
-                dpr={[1, 2]}
-                gl={{
-                    antialias: true,
-                    toneMapping: THREE.NoToneMapping,
+            <div
+                className={adminStudioMode ? "storefront-stage studio" : "storefront-stage"}
+                style={{
+                    position: "absolute",
+                    top: adminStudioMode ? 0 : "70px",
+                    bottom: adminStudioMode ? 0 : "62px",
+                    left: 0,
+                    right: 0,
+                    overflow: "hidden",
+                    backgroundColor: "#f0f0f0",
                 }}
             >
-                <Rig gridW={activeDims.width} gridH={activeDims.height} />
-                <TopologyBackground
-                    isZoomedIn={isZoomedIn}
-                    color={gridSettings.bgColor}
-                    opacity={gridSettings.bgOpacity}
-                    speed={gridSettings.bgSpeed}
-                    scale={gridSettings.bgScale}
-                    lineThickness={gridSettings.bgLineThickness}
-                />
-                <fog
-                    attach="fog"
-                    args={[
-                        "#f0f0f0",
-                        gridSettings.fogNear,
-                        gridSettings.fogFar,
-                    ]}
-                />
-                <Suspense fallback={null}>
-                    {gridLayers.map((layer) => (
-                        <GridCanvas
-                            key={layer.id}
-                            items={layer.items}
-                            gridVisible={layer.mode === "enter"}
-                            transitionStartTime={layer.startTime}
-                            interactive={layer.mode === "enter"}
-                            filter={activeCollectionIdx === 0 ? nikeFilter : "all"}
-                            colorFilter={activeCollectionIdx === 0 ? colorFilter : EMPTY_COLORS}
-                            gridSettings={gridSettings}
-                            onOpenGallery={(product, startIdx = 0) =>
-                                setGalleryState({ product, index: startIdx })
-                            }
-                            galleryOpen={Boolean(galleryState)}
-                        />
-                    ))}
-                </Suspense>
-            </Canvas>
+                <Canvas
+                    camera={{ position: [0, 0, initialZoom], fov: 45 }}
+                    dpr={[1, 2]}
+                    gl={{
+                        antialias: true,
+                        toneMapping: THREE.NoToneMapping,
+                    }}
+                >
+                    <Rig gridW={activeDims.width} gridH={activeDims.height} />
+                    <TopologyBackground
+                        isZoomedIn={isZoomedIn}
+                        color={gridSettings.bgColor}
+                        opacity={gridSettings.bgOpacity}
+                        speed={gridSettings.bgSpeed}
+                        scale={gridSettings.bgScale}
+                        lineThickness={gridSettings.bgLineThickness}
+                    />
+                    <fog
+                        attach="fog"
+                        args={[
+                            "#f0f0f0",
+                            gridSettings.fogNear,
+                            gridSettings.fogFar,
+                        ]}
+                    />
+                    <Suspense fallback={null}>
+                        {gridLayers.map((layer) => (
+                            <GridCanvas
+                                key={layer.id}
+                                items={layer.items}
+                                gridVisible={layer.mode === "enter"}
+                                transitionStartTime={layer.startTime}
+                                interactive={layer.mode === "enter"}
+                                filter={activeCollectionIdx === 0 ? nikeFilter : "all"}
+                                colorFilter={activeCollectionIdx === 0 ? colorFilter : EMPTY_COLORS}
+                                gridSettings={effectiveGridSettings}
+                                onOpenGallery={(product, startIdx = 0) =>
+                                    setGalleryState({ product, index: startIdx })
+                                }
+                                galleryOpen={Boolean(galleryState)}
+                            />
+                        ))}
+                    </Suspense>
+                </Canvas>
+            </div>
             <MiniMap
                 gridDims={activeDims}
                 rigState={rigState}
@@ -628,6 +705,7 @@ export default function ShoeGrid({
                 activeProductData={activeProductData}
                 nikeFilter={nikeFilter}
                 onFilterChange={handleFilterChange}
+                slot={adminStudioMode ? "bottom-center" : layoutConfig.categoryBar}
             />
             <GalleryLightbox
                 product={galleryState?.product || null}
@@ -635,40 +713,55 @@ export default function ShoeGrid({
                 onClose={() => setGalleryState(null)}
             />
             {!adminStudioMode && (
-                <nav
-                    className="policy-corner-links"
-                    aria-label="Policies"
-                    style={{
-                        position: "fixed",
-                        bottom: "20px",
-                        left: "24px",
-                        zIndex: 60,
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "12px",
-                        fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
-                        fontSize: "11px",
-                        letterSpacing: "0.04em",
-                        color: "rgba(0,0,0,0.45)",
-                    }}
-                >
-                    <Link href="/shipping-policy" style={{ color: "inherit", textDecoration: "none" }}>
-                        Shipping
-                    </Link>
-                    <span>·</span>
-                    <Link href="/return-policy" style={{ color: "inherit", textDecoration: "none" }}>
-                        Returns
-                    </Link>
-                    <span>·</span>
-                    <Link href="/privacy-policy" style={{ color: "inherit", textDecoration: "none" }}>
-                        Privacy
-                    </Link>
-                </nav>
+                <>
+                    <div
+                        className="storefront-footer-bar"
+                        aria-hidden="true"
+                        style={{
+                            position: "fixed",
+                            bottom: 0,
+                            left: 0,
+                            right: 0,
+                            height: "62px",
+                            zIndex: 55,
+                            background: "rgba(240, 240, 240, 0.9)",
+                            backdropFilter: "blur(14px)",
+                            WebkitBackdropFilter: "blur(14px)",
+                            borderTop: "1px solid rgba(0, 0, 0, 0.06)",
+                            pointerEvents: "none",
+                        }}
+                    />
+                    <FooterLeftNav
+                        onChatClick={() => setIsContactOpen(true)}
+                        slot={layoutConfig.customerActions}
+                    />
+                    <FooterNav
+                        onContactClick={() => setIsContactOpen(true)}
+                        collectionsData={collectionsData}
+                        activeCollectionIdx={activeCollectionIdx}
+                        onCollectionSwitch={handleCollectionSwitch}
+                        slot={layoutConfig.storeNav}
+                    />
+                    <MobileMenus
+                        onContactClick={() => setIsContactOpen(true)}
+                        activeCollectionIdx={activeCollectionIdx}
+                        onCollectionSwitch={handleCollectionSwitch}
+                    />
+                </>
             )}
             <style>{`
-                .policy-corner-links a:hover { color: rgba(0,0,0,0.9); }
-                @media (max-width: 900px) {
-                    .policy-corner-links { display: none !important; }
+                ${buildButtonColorCss(buttonColors)}
+                ${SLOT_POSITION_CSS}
+                @media (max-width: 768px) {
+                    .storefront-stage:not(.studio) {
+                        top: 62px !important;
+                        bottom: 56px !important;
+                    }
+                    .storefront-footer-bar {
+                        height: 56px !important;
+                    }
+                }
+                @media (max-width: 960px) {
                     .admin-studio-toolbar { max-width: calc(100vw - 32px) !important; }
                 }
             `}</style>

@@ -3,6 +3,12 @@ import fs from "fs";
 import path from "path";
 import { authenticateRequest } from "@/lib/adminAuth";
 import { DEFAULT_CONFIG, sanitizeGridConfig } from "@/components/grid/gridConfig";
+import {
+  DEFAULT_LAYOUT,
+  sanitizeLayout,
+  DEFAULT_BUTTON_COLORS,
+  sanitizeButtonColors,
+} from "@/lib/layoutConfig";
 
 const CONTENT_FILE = path.resolve(process.cwd(), "backend/content.json");
 const REPO_OWNER = process.env.GITHUB_REPO_OWNER || "HandHapiness";
@@ -32,6 +38,8 @@ const DEFAULT_CONTENT = {
     { name: "All Products", brand: "all" },
   ],
   grid: { ...DEFAULT_CONFIG },
+  layout: { ...DEFAULT_LAYOUT },
+  buttonColors: { ...DEFAULT_BUTTON_COLORS },
   footer: {
     copyright: "© 2026 handmadebestseller. All rights reserved.",
     links: [
@@ -53,6 +61,8 @@ function mergeDefaults(parsed) {
     header: { ...DEFAULT_CONTENT.header, ...(parsed?.header || {}) },
     buttons: { ...DEFAULT_CONTENT.buttons, ...(parsed?.buttons || {}) },
     grid: sanitizeGridConfig(parsed?.grid, DEFAULT_CONTENT.grid),
+    layout: sanitizeLayout(parsed?.layout),
+    buttonColors: sanitizeButtonColors(parsed?.buttonColors),
     footer: { ...DEFAULT_CONTENT.footer, ...(parsed?.footer || {}) },
     stripe: { ...DEFAULT_CONTENT.stripe, ...(parsed?.stripe || {}) },
     collections: Array.isArray(parsed?.collections) ? parsed.collections : DEFAULT_CONTENT.collections,

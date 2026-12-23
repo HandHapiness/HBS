@@ -3,8 +3,8 @@ import { CONFIG } from "./gridConfig";
 
 // --- GLOBAL STATE ---
 export const rigState = {
-    target: new THREE.Vector3(0, 2, 0),
-    current: new THREE.Vector3(0, 2, 0),
+    target: new THREE.Vector3(0, 0, 0),
+    current: new THREE.Vector3(0, 0, 0),
     velocity: new THREE.Vector3(0, 0, 0),
     zoom: CONFIG.zoomOut,
     isDragging: false,

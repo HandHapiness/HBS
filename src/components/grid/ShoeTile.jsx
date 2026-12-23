@@ -302,8 +302,8 @@ export function ShoeTile({
                 const visibleH = 2 * Math.tan(vFov / 2) * camDist;
                 const visibleW = visibleH * state.camera.aspect;
                 const viewportH = Math.max(420, state.size.height);
-                const topMarginFrac = Math.min(0.16, Math.max(0.1, 82 / viewportH));
-                const bottomMarginFrac = Math.min(0.26, Math.max(0.15, 118 / viewportH));
+                const topMarginFrac = 0.05;
+                const bottomMarginFrac = Math.min(0.24, Math.max(0.14, 108 / viewportH));
                 const safeH = visibleH * (1 - topMarginFrac - bottomMarginFrac);
                 const safeW = visibleW * 0.88;
                 const safeCenterY = visibleH * ((bottomMarginFrac - topMarginFrac) / 2);

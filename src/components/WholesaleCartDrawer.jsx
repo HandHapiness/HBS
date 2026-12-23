@@ -101,7 +101,7 @@ export default function WholesaleCartDrawer() {
               <button
                 type="button"
                 onClick={() => setCartDrawerOpen(false)}
-                style={{ width: "32px", height: "32px", borderRadius: "50%", border: "none", background: "#f2f2f2", cursor: "pointer", fontSize: "18px" }}
+                style={{ width: "32px", height: "32px", borderRadius: "50%", border: "none", background: "#f2f2f2", color: "#111", cursor: "pointer", fontSize: "18px", display: "flex", alignItems: "center", justifyContent: "center" }}
               >
                 ×
               </button>
@@ -178,9 +178,9 @@ export default function WholesaleCartDrawer() {
                         </div>
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "6px" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: "4px", background: "#f3f3f3", borderRadius: "8px", padding: "2px" }}>
-                            <button type="button" onClick={() => updateCartQty(item, (item.qty || 1) - 1)} style={qtyBtnStyle}>−</button>
-                            <span style={{ fontSize: "12px", fontWeight: "600", minWidth: "18px", textAlign: "center" }}>{item.qty || 1}</span>
-                            <button type="button" onClick={() => updateCartQty(item, (item.qty || 1) + 1)} style={qtyBtnStyle}>+</button>
+                            <button type="button" onClick={() => updateCartQty(item, (item.qty || 1) - 1)} style={qtyBtnStyle} aria-label="Decrease quantity">−</button>
+                            <span style={{ fontSize: "12.5px", fontWeight: "700", color: "#111", minWidth: "20px", textAlign: "center" }}>{item.qty || 1}</span>
+                            <button type="button" onClick={() => updateCartQty(item, (item.qty || 1) + 1)} style={qtyBtnStyle} aria-label="Increase quantity">+</button>
                           </div>
                           <button type="button" onClick={() => removeFromCart(item)} style={{ border: "none", background: "transparent", color: "#dc2626", fontSize: "11px", cursor: "pointer" }}>
                             Remove

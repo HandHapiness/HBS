@@ -22,15 +22,16 @@ export function Rig({ gridW, gridH }) {
         const vFov = (camera.fov * Math.PI) / 180;
         const visibleHeight = 2 * Math.tan(vFov / 2) * dist;
         const visibleWidth = visibleHeight * camera.aspect;
-        const xLimit = Math.max(
-            0,
-            (gridW - visibleWidth) / 2 + 2
-        );
+        const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+        const isZoomedOut = dist > CONFIG.zoomIn + 1;
+        const xLimit = isMobile && isZoomedOut
+            ? 0
+            : Math.max(0, (gridW - visibleWidth) / 2 + 2);
         const yLimit = Math.max(
             0,
-            (gridH - visibleHeight) / 2 + 2
+            (gridH - visibleHeight) / 2 + (isMobile ? 0.8 : 0.6)
         );
-        return { x: xLimit, y: yLimit, visibleHeight };
+        return { x: xLimit, y: yLimit, visibleHeight, isMobile, isZoomedOut };
     };
 
     useEffect(() => {
@@ -66,19 +67,23 @@ export function Rig({ gridW, gridH }) {
                 rigState.isDragging = true;
                 rigState.activeId = null;
             }
-            const { x: bx, y: by, visibleHeight } = getBounds();
+            const { x: bx, y: by, visibleHeight, isMobile, isZoomedOut } = getBounds();
             const sensitivity =
                 (visibleHeight / window.innerHeight) *
                 CONFIG.dragSpeed;
-            let rawTargetX = initialRigX + dx * sensitivity;
+            let rawTargetX = isMobile && isZoomedOut ? 0 : initialRigX + dx * sensitivity;
             let rawTargetY = initialRigY - dy * sensitivity;
             // Apply resistance when dragging past bounds
-            if (rawTargetX > bx)
-                rawTargetX =
-                    bx + (rawTargetX - bx) * CONFIG.dragResistance;
-            if (rawTargetX < -bx)
-                rawTargetX =
-                    -bx + (rawTargetX + bx) * CONFIG.dragResistance;
+            if (isMobile && isZoomedOut) {
+                rawTargetX = 0;
+            } else {
+                if (rawTargetX > bx)
+                    rawTargetX =
+                        bx + (rawTargetX - bx) * CONFIG.dragResistance;
+                if (rawTargetX < -bx)
+                    rawTargetX =
+                        -bx + (rawTargetX + bx) * CONFIG.dragResistance;
+            }
             if (rawTargetY > by)
                 rawTargetY =
                     by + (rawTargetY - by) * CONFIG.dragResistance;
@@ -87,10 +92,12 @@ export function Rig({ gridW, gridH }) {
                     -by + (rawTargetY + by) * CONFIG.dragResistance;
             // Hard limit on overshoot for snappier mobile feel
             const maxOvershoot = 3;
-            rawTargetX = Math.max(
-                -bx - maxOvershoot,
-                Math.min(bx + maxOvershoot, rawTargetX)
-            );
+            rawTargetX = isMobile && isZoomedOut
+                ? 0
+                : Math.max(
+                    -bx - maxOvershoot,
+                    Math.min(bx + maxOvershoot, rawTargetX)
+                );
             rawTargetY = Math.max(
                 -by - maxOvershoot,
                 Math.min(by + maxOvershoot, rawTargetY)
@@ -111,7 +118,7 @@ export function Rig({ gridW, gridH }) {
                 ? 0
                 : Math.max(-bx, Math.min(bx, rigState.target.x));
             const snapY = by <= 0.5 && isZoomedOut
-                ? 2
+                ? 0
                 : Math.max(-by, Math.min(by, rigState.target.y));
             rigState.target.set(snapX, snapY, 0);
         };

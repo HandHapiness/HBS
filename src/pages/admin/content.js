@@ -3,6 +3,15 @@ import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
+import {
+  LAYOUT_SLOTS,
+  LAYOUT_ITEMS,
+  DEFAULT_LAYOUT,
+  sanitizeLayout,
+  DEFAULT_BUTTON_COLORS,
+  BUTTON_COLOR_FIELDS,
+  sanitizeButtonColors,
+} from "@/lib/layoutConfig";
 
 const DEFAULT_GRID = { itemSize: 2.5, gap: 0.55, gridCols: 10, titleFontSize: 1.35, priceFontSize: 1.35 };
 
@@ -13,9 +22,12 @@ export default function AdminContent() {
     buttons: { buyNow: "", wholesale: "", description: "", gallery: "", contact: "" },
     collections: [],
     grid: DEFAULT_GRID,
+    layout: { ...DEFAULT_LAYOUT },
+    buttonColors: { ...DEFAULT_BUTTON_COLORS },
     footer: { copyright: "", links: [] },
     stripe: { enabled: false, currency: "usd" },
   });
+  const [autoSwap, setAutoSwap] = useState(true);
   const [newCatName, setNewCatName] = useState("");
   const [newCatBrand, setNewCatBrand] = useState("");
 
@@ -33,6 +45,8 @@ export default function AdminContent() {
           buttons: data.buttons || { buyNow: "", wholesale: "", description: "", gallery: "", contact: "" },
           collections: Array.isArray(data.collections) ? data.collections : [],
           grid: { ...DEFAULT_GRID, ...(data.grid || {}) },
+          layout: sanitizeLayout(data.layout),
+          buttonColors: sanitizeButtonColors(data.buttonColors),
           footer: data.footer || { copyright: "", links: [] },
           stripe: data.stripe || { enabled: false, currency: "usd" },
         });
@@ -62,6 +76,47 @@ export default function AdminContent() {
     setContent((prev) => ({
       ...prev,
       grid: { ...(prev.grid || DEFAULT_GRID), [field]: Number(val) },
+    }));
+  };
+
+  const handleLayoutChange = (itemKey, nextSlot) => {
+    setContent((prev) => {
+      const current = sanitizeLayout(prev.layout);
+      const prevSlot = current[itemKey];
+      const updated = { ...current, [itemKey]: nextSlot };
+
+      // Automatically swap with any item already occupying the target slot
+      if (autoSwap && nextSlot !== "hidden") {
+        const occupant = LAYOUT_ITEMS.find(
+          (it) => it.key !== itemKey && current[it.key] === nextSlot
+        );
+        if (occupant) {
+          updated[occupant.key] = prevSlot;
+        }
+      }
+
+      return { ...prev, layout: updated };
+    });
+  };
+
+  const handleResetLayout = () => {
+    setContent((prev) => ({ ...prev, layout: { ...DEFAULT_LAYOUT } }));
+  };
+
+  const handleButtonColorChange = (field, val) => {
+    setContent((prev) => ({
+      ...prev,
+      buttonColors: {
+        ...sanitizeButtonColors(prev.buttonColors),
+        [field]: val,
+      },
+    }));
+  };
+
+  const handleResetButtonColors = () => {
+    setContent((prev) => ({
+      ...prev,
+      buttonColors: { ...DEFAULT_BUTTON_COLORS },
     }));
   };
 
@@ -204,6 +259,418 @@ export default function AdminContent() {
         )}
 
         <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: "32px" }}>
+          {/* Menu & Header Layout Positions */}
+          <div style={sectionStyle}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "16px", flexWrap: "wrap", marginBottom: "20px" }}>
+              <div>
+                <h3 style={{ ...sectionTitleStyle, margin: "0 0 6px" }}>Menu & Header Layout Positions</h3>
+                <p style={{ fontSize: "13px", color: "#aaa", margin: 0 }}>
+                  Choose where each menu, logo, wordmark, and action bar sits in the storefront Header or Footer (or hide it). Changes take effect after clicking Save.
+                </p>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                <label style={{ display: "inline-flex", alignItems: "center", gap: "7px", fontSize: "12.5px", color: "#ddd", cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={autoSwap}
+                    onChange={(e) => setAutoSwap(e.target.checked)}
+                    style={{ accentColor: "#a855f7", cursor: "pointer" }}
+                  />
+                  Auto-swap occupied slots
+                </label>
+                <button
+                  type="button"
+                  onClick={handleResetLayout}
+                  style={{
+                    background: "rgba(255,255,255,0.06)",
+                    border: "1px solid rgba(255,255,255,0.12)",
+                    color: "#e5e5e5",
+                    borderRadius: "9px",
+                    padding: "8px 13px",
+                    fontSize: "12.5px",
+                    fontWeight: "600",
+                    cursor: "pointer",
+                  }}
+                >
+                  Reset Default Layout
+                </button>
+              </div>
+            </div>
+
+            {/* Live 6-Slot Visual Wireframe Preview */}
+            <div
+              style={{
+                background: "rgba(0,0,0,0.28)",
+                border: "1px solid rgba(255,255,255,0.08)",
+                borderRadius: "14px",
+                padding: "14px",
+                marginBottom: "22px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "10px",
+              }}
+            >
+              {/* Header row */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
+                {["top-left", "top-center", "top-right"].map((slotId) => {
+                  const slotMeta = LAYOUT_SLOTS.find((s) => s.id === slotId);
+                  const placed = LAYOUT_ITEMS.filter(
+                    (it) => (content.layout?.[it.key] || it.defaultSlot) === slotId
+                  );
+                  return (
+                    <div
+                      key={slotId}
+                      style={{
+                        minHeight: "54px",
+                        borderRadius: "10px",
+                        padding: "8px 10px",
+                        border: placed.length > 1 ? "1px solid rgba(245,158,11,0.6)" : "1px dashed rgba(255,255,255,0.16)",
+                        background: placed.length > 0 ? "rgba(168,85,247,0.12)" : "rgba(255,255,255,0.02)",
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: slotId.endsWith("left") ? "flex-start" : slotId.endsWith("right") ? "flex-end" : "center",
+                        justifyContent: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      <span style={{ fontSize: "10px", textTransform: "uppercase", letterSpacing: "0.06em", color: "#888" }}>
+                        {slotMeta?.label}
+                      </span>
+                      {placed.length === 0 ? (
+                        <span style={{ fontSize: "11px", color: "#555" }}>Empty</span>
+                      ) : (
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px", justifyContent: slotId.endsWith("center") ? "center" : slotId.endsWith("right") ? "flex-end" : "flex-start" }}>
+                          {placed.map((it) => (
+                            <span
+                              key={it.key}
+                              style={{
+                                fontSize: "11px",
+                                fontWeight: "600",
+                                color: "#f5f3ff",
+                                background: placed.length > 1 ? "rgba(245,158,11,0.35)" : "rgba(168,85,247,0.45)",
+                                padding: "3px 8px",
+                                borderRadius: "999px",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {it.shortLabel}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Stage placeholder */}
+              <div
+                style={{
+                  height: "44px",
+                  borderRadius: "10px",
+                  background: "rgba(255,255,255,0.03)",
+                  border: "1px solid rgba(255,255,255,0.05)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "11px",
+                  color: "#666",
+                  letterSpacing: "0.08em",
+                  textTransform: "uppercase",
+                }}
+              >
+                3D Product Grid
+              </div>
+
+              {/* Footer row */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
+                {["bottom-left", "bottom-center", "bottom-right"].map((slotId) => {
+                  const slotMeta = LAYOUT_SLOTS.find((s) => s.id === slotId);
+                  const placed = LAYOUT_ITEMS.filter(
+                    (it) => (content.layout?.[it.key] || it.defaultSlot) === slotId
+                  );
+                  return (
+                    <div
+                      key={slotId}
+                      style={{
+                        minHeight: "54px",
+                        borderRadius: "10px",
+                        padding: "8px 10px",
+                        border: placed.length > 1 ? "1px solid rgba(245,158,11,0.6)" : "1px dashed rgba(255,255,255,0.16)",
+                        background: placed.length > 0 ? "rgba(168,85,247,0.12)" : "rgba(255,255,255,0.02)",
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: slotId.endsWith("left") ? "flex-start" : slotId.endsWith("right") ? "flex-end" : "center",
+                        justifyContent: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      <span style={{ fontSize: "10px", textTransform: "uppercase", letterSpacing: "0.06em", color: "#888" }}>
+                        {slotMeta?.label}
+                      </span>
+                      {placed.length === 0 ? (
+                        <span style={{ fontSize: "11px", color: "#555" }}>Empty</span>
+                      ) : (
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px", justifyContent: slotId.endsWith("center") ? "center" : slotId.endsWith("right") ? "flex-end" : "flex-start" }}>
+                          {placed.map((it) => (
+                            <span
+                              key={it.key}
+                              style={{
+                                fontSize: "11px",
+                                fontWeight: "600",
+                                color: "#f5f3ff",
+                                background: placed.length > 1 ? "rgba(245,158,11,0.35)" : "rgba(168,85,247,0.45)",
+                                padding: "3px 8px",
+                                borderRadius: "999px",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {it.shortLabel}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Hidden row if any items are hidden */}
+              {LAYOUT_ITEMS.some((it) => (content.layout?.[it.key] || it.defaultSlot) === "hidden") && (
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", paddingTop: "6px", borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+                  <span style={{ fontSize: "10.5px", color: "#f87171", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                    Hidden:
+                  </span>
+                  {LAYOUT_ITEMS.filter((it) => (content.layout?.[it.key] || it.defaultSlot) === "hidden").map((it) => (
+                    <span key={it.key} style={{ fontSize: "11px", color: "#fca5a5", background: "rgba(239,68,68,0.16)", padding: "2px 8px", borderRadius: "999px" }}>
+                      {it.label}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Per-Item Position Dropdowns */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: "12px" }}>
+              {LAYOUT_ITEMS.map((item) => {
+                const currentSlot = content.layout?.[item.key] || item.defaultSlot;
+                return (
+                  <div
+                    key={item.key}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "12px",
+                      padding: "12px 14px",
+                      borderRadius: "12px",
+                      background: "rgba(255,255,255,0.03)",
+                      border: "1px solid rgba(255,255,255,0.08)",
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: "13.5px", fontWeight: "600", color: "#fff" }}>
+                        {item.label}
+                      </div>
+                      <div style={{ fontSize: "11.5px", color: "#888", marginTop: "2px" }}>
+                        {item.desc}
+                      </div>
+                    </div>
+                    <select
+                      value={currentSlot}
+                      onChange={(e) => handleLayoutChange(item.key, e.target.value)}
+                      style={{
+                        background: "#16161b",
+                        color: "#fff",
+                        border: "1px solid rgba(255,255,255,0.14)",
+                        borderRadius: "9px",
+                        padding: "8px 10px",
+                        fontSize: "12.5px",
+                        fontWeight: "600",
+                        cursor: "pointer",
+                        outline: "none",
+                        flexShrink: 0,
+                      }}
+                    >
+                      {LAYOUT_SLOTS.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Button & Menu Colors */}
+          <div style={sectionStyle}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "16px", flexWrap: "wrap", marginBottom: "20px" }}>
+              <div>
+                <h3 style={{ ...sectionTitleStyle, margin: "0 0 6px" }}>Button & Menu Colors</h3>
+                <p style={{ fontSize: "13px", color: "#aaa", margin: 0 }}>
+                  Customize colors for Policies, Chat, Account, Cart, Wholesale Unlock, and mobile hamburger menu buttons.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleResetButtonColors}
+                style={{
+                  background: "rgba(255,255,255,0.06)",
+                  border: "1px solid rgba(255,255,255,0.12)",
+                  color: "#e5e5e5",
+                  borderRadius: "9px",
+                  padding: "8px 13px",
+                  fontSize: "12.5px",
+                  fontWeight: "600",
+                  cursor: "pointer",
+                }}
+              >
+                Reset Default Colors
+              </button>
+            </div>
+
+            {/* Live Button Preview Strip */}
+            {(() => {
+              const bc = sanitizeButtonColors(content.buttonColors);
+              return (
+                <div
+                  style={{
+                    background: "#f0f0f0",
+                    borderRadius: "14px",
+                    padding: "16px 20px",
+                    marginBottom: "20px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    flexWrap: "wrap",
+                    gap: "12px",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        height: "30px",
+                        padding: "0 12px",
+                        borderRadius: "999px",
+                        background: bc.btnBg,
+                        color: bc.btnText,
+                        border: `1px solid ${bc.btnBorder}`,
+                        fontSize: "11px",
+                        fontWeight: "600",
+                      }}
+                    >
+                      Shipping
+                    </span>
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        height: "30px",
+                        padding: "0 12px",
+                        borderRadius: "999px",
+                        background: bc.btnHoverBg,
+                        color: bc.btnHoverText,
+                        border: `1px solid ${bc.btnHoverBg}`,
+                        fontSize: "11px",
+                        fontWeight: "600",
+                      }}
+                    >
+                      Hover State
+                    </span>
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        height: "30px",
+                        padding: "0 12px",
+                        borderRadius: "999px",
+                        background: bc.accentBg,
+                        color: bc.accentText,
+                        fontSize: "11px",
+                        fontWeight: "600",
+                      }}
+                    >
+                      Cart (2)
+                    </span>
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        width: "32px",
+                        height: "32px",
+                        borderRadius: "9px",
+                        background: bc.btnBg,
+                        color: bc.btnText,
+                        border: `1px solid ${bc.btnBorder}`,
+                        fontSize: "14px",
+                        fontWeight: "700",
+                      }}
+                    >
+                      ☰
+                    </span>
+                  </div>
+                  <span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: "0.08em", color: bc.navText, textTransform: "uppercase" }}>
+                    Collections · Contact
+                  </span>
+                </div>
+              );
+            })()}
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "12px" }}>
+              {BUTTON_COLOR_FIELDS.map((field) => {
+                const hex = sanitizeButtonColors(content.buttonColors)[field.key];
+                return (
+                  <div
+                    key={field.key}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "12px",
+                      padding: "11px 14px",
+                      borderRadius: "12px",
+                      background: "rgba(255,255,255,0.03)",
+                      border: "1px solid rgba(255,255,255,0.08)",
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: "13px", fontWeight: "600", color: "#fff" }}>
+                        {field.label}
+                      </div>
+                      <div style={{ fontSize: "11px", color: "#888", marginTop: "2px" }}>
+                        {field.desc}
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
+                      <input
+                        type="color"
+                        value={hex}
+                        onChange={(e) => handleButtonColorChange(field.key, e.target.value)}
+                        style={{
+                          width: "34px",
+                          height: "30px",
+                          border: "1px solid rgba(255,255,255,0.18)",
+                          borderRadius: "7px",
+                          background: "transparent",
+                          padding: "1px",
+                          cursor: "pointer",
+                        }}
+                      />
+                      <span style={{ fontFamily: "monospace", fontSize: "11.5px", color: "#ccc", width: "62px" }}>
+                        {hex}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Product Card Size & Grid Layout */}
           <div style={sectionStyle}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "16px", flexWrap: "wrap", marginBottom: "18px" }}>

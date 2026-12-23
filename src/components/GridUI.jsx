@@ -8,6 +8,7 @@ import {
   parseRetailPrice,
   formatCurrencyPrice,
 } from "@/lib/productVariations";
+import { parseSlot } from "@/lib/layoutConfig";
 // 1. THE PHYSICS
 // High stiffness, moderate damping = "Snappy but smooth" (Apple feel)
 const islandTransition = {
@@ -26,7 +27,12 @@ export function UnifiedControlBar({
   activeProductData,
   nikeFilter,
   onFilterChange,
+  slot = "bottom-center",
 }) {
+  const slotInfo = parseSlot(slot, "bottom-center");
+  const isTopSlot = slotInfo.edge === "top";
+  const isLeftSlot = slotInfo.align === "left";
+  const isRightSlot = slotInfo.align === "right";
   const [cmsConfig, setCmsConfig] = useState({
     buttons: {
       buyNow: "Buy Now",
@@ -370,30 +376,36 @@ export function UnifiedControlBar({
 
   const hasGallery = galleryImages.length > 0;
 
+  if (slotInfo.hidden) return null;
+
   return (
     <div
-      className="control-bar-container"
+      className={`control-bar-container ${isTopSlot ? "control-bar-top" : "control-bar-bottom"}`}
       style={{
         position: "fixed",
-        bottom: "40px",
-        left: "0",
-        right: "0",
+        ...(isTopSlot ? { top: "17px" } : { bottom: "13px" }),
+        left: isRightSlot ? "auto" : isLeftSlot ? "24px" : "0",
+        right: isLeftSlot ? "auto" : isRightSlot ? "24px" : "0",
         display: "flex",
-        flexDirection: "column",
-        justifyContent: "flex-end",
-        alignItems: "center",
+        flexDirection: isTopSlot ? "column-reverse" : "column",
+        justifyContent: isTopSlot ? "flex-start" : "flex-end",
+        alignItems: isLeftSlot
+          ? "flex-start"
+          : isRightSlot
+          ? "flex-end"
+          : "center",
         zIndex: 100,
         pointerEvents: "none",
       }}
     >
-      {/* --- POPOVER PANELS (above the island) --- */}
+      {/* --- POPOVER PANELS (above when bottom slot, below when top slot) --- */}
       <AnimatePresence>
         {showDescription && activeProductData && (
           <motion.div
             key="desc-popover"
-            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            initial={{ opacity: 0, y: isTopSlot ? -12 : 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            exit={{ opacity: 0, y: isTopSlot ? -12 : 12, scale: 0.96 }}
             transition={{ type: "spring", stiffness: 400, damping: 28 }}
             onMouseEnter={handleDescEnter}
             onMouseLeave={handleDescLeave}
@@ -402,7 +414,7 @@ export function UnifiedControlBar({
               maxWidth: "460px",
               width: "90vw",
               maxHeight: "340px",
-              marginBottom: "12px",
+              ...(isTopSlot ? { marginTop: "12px" } : { marginBottom: "12px" }),
               padding: "20px",
               background: "linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(250, 245, 255, 0.87) 100%)",
               backdropFilter: "blur(40px) saturate(200%)",
@@ -498,9 +510,9 @@ export function UnifiedControlBar({
         {showGallery && hasGallery && (
           <motion.div
             key="gallery-popover"
-            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            initial={{ opacity: 0, y: isTopSlot ? -12 : 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            exit={{ opacity: 0, y: isTopSlot ? -12 : 12, scale: 0.96 }}
             transition={{ type: "spring", stiffness: 400, damping: 28 }}
             onMouseEnter={handleGalleryEnter}
             onMouseLeave={handleGalleryLeave}
@@ -508,7 +520,7 @@ export function UnifiedControlBar({
             style={{
               maxWidth: "520px",
               width: "90vw",
-              marginBottom: "12px",
+              ...(isTopSlot ? { marginTop: "12px" } : { marginBottom: "12px" }),
               padding: "12px",
               background: "linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(250, 248, 255, 0.9) 100%)",
               backdropFilter: "blur(40px) saturate(200%)",
@@ -625,14 +637,14 @@ export function UnifiedControlBar({
         {hasActiveSelection && activeProductData && (
           <motion.div
             key={`var-bar-${activeProductId}`}
-            initial={{ opacity: 0, y: 10, scale: 0.97 }}
+            initial={{ opacity: 0, y: isTopSlot ? -10 : 10, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.97 }}
+            exit={{ opacity: 0, y: isTopSlot ? -10 : 10, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 450, damping: 30 }}
             style={{
               width: "min(680px, calc(100vw - 24px))",
               maxWidth: "fit-content",
-              marginBottom: "10px",
+              ...(isTopSlot ? { marginTop: "10px" } : { marginBottom: "10px" }),
               padding: "10px 14px",
               background:
                 "linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 246, 242, 0.92) 100%)",
@@ -1003,21 +1015,24 @@ export function UnifiedControlBar({
             "linear-gradient(135deg, rgba(255, 240, 235, 0.4) 0%, rgba(255, 255, 255, 0.3) 50%, rgba(245, 235, 255, 0.4) 100%)", // Very subtle orange to purple gradient for glassy depth
           backdropFilter: "blur(40px) saturate(200%)", // Increased blur for more glassy feel
           WebkitBackdropFilter: "blur(40px) saturate(200%)", // Safari support
-          borderRadius: "32px",
+          borderRadius: "20px",
           border: "1px solid rgba(255, 255, 255, 0.3)", // Subtle white border for glass edge
           boxShadow:
-            "0 8px 32px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.5)", // Soft shadow + inner highlight
-          padding: "6px",
+            "0 6px 24px rgba(0, 0, 0, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.5)", // Soft shadow + inner highlight
+          padding: "3px",
           display: "flex",
           alignItems: "center",
           pointerEvents: "auto",
-          height: "56px",
+          height: "36px",
           maxWidth: "calc(100vw - 20px)",
           overflowX: "auto",
           overflowY: "hidden",
           WebkitOverflowScrolling: "touch",
           scrollbarWidth: "none",
           touchAction: "pan-x",
+          fontSize: "12px",
+          lineHeight: "18px",
+          textAlign: "center",
         }}
       >
         {/* 
@@ -1063,15 +1078,15 @@ export function UnifiedControlBar({
                   background: "#000",
                   color: "#fff",
                   border: "none",
-                  borderRadius: "24px",
-                  padding: "0 20px",
-                  height: "44px",
-                  fontSize: "13px",
+                  borderRadius: "16px",
+                  padding: "0 12px",
+                  height: "30px",
+                  fontSize: "11px",
                   fontWeight: "600",
                   cursor: checkoutLoading ? "not-allowed" : "pointer",
                   display: "flex",
                   alignItems: "center",
-                  gap: "6px",
+                  gap: "4px",
                   whiteSpace: "nowrap",
                   opacity: checkoutLoading ? 0.7 : 1
                 }}
@@ -1100,15 +1115,15 @@ export function UnifiedControlBar({
                     background: "transparent",
                     color: "#333",
                     border: "1px solid rgba(0,0,0,0.08)",
-                    borderRadius: "24px",
-                    padding: "0 16px",
-                    height: "44px",
-                    fontSize: "13px",
+                    borderRadius: "16px",
+                    padding: "0 10px",
+                    height: "30px",
+                    fontSize: "11px",
                     fontWeight: "500",
                     cursor: "pointer",
                     display: "flex",
                     alignItems: "center",
-                    gap: "6px",
+                    gap: "4px",
                     whiteSpace: "nowrap",
                     transition: "background 0.2s ease",
                   }}
@@ -1133,18 +1148,18 @@ export function UnifiedControlBar({
                     : `Wholesale 50% off ($${offerStatus.minOrder} min order)`
                 }
                 style={{
-                  background: "#3b2314",
-                  color: "#f8f3ed",
+                  background: "var(--hbs-accent-bg, #3b2314)",
+                  color: "var(--hbs-accent-text, #f8f3ed)",
                   border: "none",
-                  borderRadius: "24px",
-                  padding: "0 16px",
-                  height: "44px",
-                  fontSize: "12.5px",
+                  borderRadius: "16px",
+                  padding: "0 11px",
+                  height: "30px",
+                  fontSize: "11px",
                   fontWeight: "600",
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
-                  gap: "6px",
+                  gap: "4px",
                   whiteSpace: "nowrap",
                 }}
                 whileHover={{ scale: 1.03 }}
@@ -1168,15 +1183,15 @@ export function UnifiedControlBar({
                   background: showNoteField || itemNote.trim() ? "rgba(59,35,20,0.12)" : "transparent",
                   color: showNoteField || itemNote.trim() ? "#3b2314" : "#333",
                   border: "1px solid rgba(0,0,0,0.08)",
-                  borderRadius: "24px",
-                  padding: "0 12px",
-                  height: "40px",
-                  fontSize: "12px",
+                  borderRadius: "16px",
+                  padding: "0 8px",
+                  height: "28px",
+                  fontSize: "11px",
                   fontWeight: "600",
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
-                  gap: "5px",
+                  gap: "4px",
                   whiteSpace: "nowrap",
                   flexShrink: 0,
                 }}
@@ -1200,8 +1215,8 @@ export function UnifiedControlBar({
                   color: isSaved ? "#dc2626" : "#333",
                   border: "1px solid rgba(0,0,0,0.08)",
                   borderRadius: "50%",
-                  width: "40px",
-                  height: "40px",
+                  width: "28px",
+                  height: "28px",
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
@@ -1226,8 +1241,8 @@ export function UnifiedControlBar({
                   color: isWatched ? "#3b2314" : "#333",
                   border: "1px solid rgba(0,0,0,0.08)",
                   borderRadius: "50%",
-                  width: "40px",
-                  height: "40px",
+                  width: "28px",
+                  height: "28px",
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
@@ -1251,15 +1266,15 @@ export function UnifiedControlBar({
                   background: showDescription ? "rgba(0,0,0,0.1)" : "transparent",
                   color: "#333",
                   border: "1px solid rgba(0,0,0,0.08)",
-                  borderRadius: "24px",
-                  padding: "0 16px",
-                  height: "44px",
-                  fontSize: "13px",
+                  borderRadius: "16px",
+                  padding: "0 10px",
+                  height: "30px",
+                  fontSize: "11px",
                   fontWeight: "500",
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
-                  gap: "6px",
+                  gap: "4px",
                   whiteSpace: "nowrap",
                   transition: "background 0.2s ease",
                 }}
@@ -1286,15 +1301,15 @@ export function UnifiedControlBar({
                     background: showGallery ? "rgba(0,0,0,0.1)" : "transparent",
                     color: "#333",
                     border: "1px solid rgba(0,0,0,0.08)",
-                    borderRadius: "24px",
-                    padding: "0 16px",
-                    height: "44px",
-                    fontSize: "13px",
+                    borderRadius: "16px",
+                    padding: "0 10px",
+                    height: "30px",
+                    fontSize: "11px",
                     fontWeight: "500",
                     cursor: "pointer",
                     display: "flex",
                     alignItems: "center",
-                    gap: "6px",
+                    gap: "4px",
                     whiteSpace: "nowrap",
                     transition: "background 0.2s ease",
                   }}
@@ -1367,7 +1382,7 @@ export function UnifiedControlBar({
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "8px",
+                gap: "5px",
               }}
             >
               <ControlButton
@@ -1382,12 +1397,12 @@ export function UnifiedControlBar({
               <motion.div
                 layout
                 initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "24px" }}
+                animate={{ opacity: 1, height: "16px" }}
                 transition={{ delay: 0.1 }}
                 style={{
                   width: "1px",
                   background: "rgba(0,0,0,0.08)",
-                  margin: "0 2px",
+                  margin: "0 1px",
                   boxShadow:
                     "0 0 1px rgba(255, 255, 255, 0.3)", // Subtle highlight for glassy feel
                 }}
@@ -1421,9 +1436,9 @@ export function UnifiedControlBar({
                     transition={islandTransition}
                     style={{
                       width: "1px",
-                      height: "24px",
+                      height: "16px",
                       background: "rgba(0,0,0,0.08)",
-                      margin: "0 6px",
+                      margin: "0 4px",
                       transformOrigin: "center",
                     }}
                   />
@@ -1466,7 +1481,7 @@ export function UnifiedControlBar({
             transition={islandTransition}
             style={{
               position: "absolute",
-              bottom: "70px",
+              ...(isTopSlot ? { top: "48px" } : { bottom: "48px" }),
               left: 0,
               right: 0,
               display: "none", // Hidden by default, shown on mobile via CSS
@@ -1517,30 +1532,53 @@ export function UnifiedControlBar({
           display: none;
         }
         @media (max-height: 800px) {
-          .control-bar-container {
-            bottom: 24px !important;
+          .control-bar-bottom {
+            bottom: 12px !important;
+          }
+          .control-bar-top {
+            top: 17px !important;
           }
           .control-bar-island {
-            height: 48px !important;
-            border-radius: 24px !important;
-            padding: 4px !important;
+            height: 36px !important;
+            border-radius: 18px !important;
+            padding: 3px !important;
           }
         }
         @media (max-height: 650px) {
-          .control-bar-container {
-            bottom: 16px !important;
+          .control-bar-bottom {
+            bottom: 10px !important;
           }
           .control-bar-island {
-            height: 44px !important;
+            height: 34px !important;
+          }
+        }
+        @media (max-width: 820px) {
+          .control-bar-bottom {
+            bottom: 10px !important;
+            left: 54px !important;
+            right: 10px !important;
+            align-items: center !important;
+          }
+          .control-bar-bottom .control-bar-island {
+            max-width: calc(100vw - 66px) !important;
           }
         }
         @media (max-width: 768px) {
-          .control-bar-container {
-            bottom: 20px !important;
+          .control-bar-bottom {
+            bottom: 10px !important;
+            left: 54px !important;
+            right: 10px !important;
+            align-items: center !important;
+          }
+          .control-bar-top {
+            top: 13px !important;
+            left: 56px !important;
+            right: 56px !important;
+            align-items: center !important;
           }
           .control-bar-island {
-            height: 48px !important;
-            padding: 4px !important;
+            height: 36px !important;
+            padding: 3px !important;
           }
           .desktop-filters {
             display: none !important;
@@ -1550,26 +1588,26 @@ export function UnifiedControlBar({
           }
         }
         @media (max-width: 480px) {
-          .control-bar-container {
-            bottom: 16px !important;
+          .control-bar-bottom {
+            bottom: 10px !important;
+          }
+          .control-bar-top {
+            top: 14px !important;
           }
           .control-bar-island {
-            height: 44px !important;
+            height: 34px !important;
           }
           .control-button {
-            width: 36px !important;
-            height: 36px !important;
+            width: 26px !important;
+            height: 26px !important;
           }
           .tab-button {
-            padding: 6px 10px !important;
-            font-size: 12px !important;
+            padding: 4px 8px !important;
+            font-size: 10.5px !important;
           }
           .filter-chip {
-            padding: 4px 8px !important;
-            font-size: 11px !important;
-          }
-          .mobile-filters {
-            bottom: 60px !important;
+            padding: 3px 7px !important;
+            font-size: 10px !important;
           }
         }
       `}</style>
@@ -1592,8 +1630,8 @@ function ControlButton({ onClick, icon, label }) {
       whileTap={{ scale: 0.9 }}
       transition={{ duration: 0.2 }}
       style={{
-        width: "44px",
-        height: "44px",
+        width: "28px",
+        height: "28px",
         borderRadius: "50%",
         border: "none",
         background: "transparent",
@@ -1609,8 +1647,8 @@ function ControlButton({ onClick, icon, label }) {
       {/* Simple SVG Icons instead of text for a sharper look */}
       {icon === "add" ? (
         <svg
-          width="20"
-          height="20"
+          width="16"
+          height="16"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -1623,8 +1661,8 @@ function ControlButton({ onClick, icon, label }) {
         </svg>
       ) : (
         <svg
-          width="20"
-          height="20"
+          width="16"
+          height="16"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -1650,9 +1688,9 @@ function TabButton({ children, isActive, onClick }) {
         border: "none",
         background: "transparent",
         color: isActive ? "#000" : "#666",
-        padding: "8px 16px",
-        borderRadius: "20px",
-        fontSize: "14px",
+        padding: "4px 9px",
+        borderRadius: "16px",
+        fontSize: "11px",
         fontWeight: "600",
         cursor: "pointer",
         whiteSpace: "nowrap", // Prevents text wrapping during resize
@@ -1697,9 +1735,9 @@ function FilterChip({ children, isActive, onClick, layoutGroup = "default" }) {
         border: "none",
         background: "transparent",
         color: isActive ? "#fff" : "#555",
-        padding: "6px 12px",
-        borderRadius: "14px",
-        fontSize: "12px",
+        padding: "3px 8px",
+        borderRadius: "12px",
+        fontSize: "10.5px",
         fontWeight: "500",
         cursor: "pointer",
         whiteSpace: "nowrap",
