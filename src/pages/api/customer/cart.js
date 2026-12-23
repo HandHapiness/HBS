@@ -7,6 +7,15 @@ import {
 } from "@/lib/customerAuth";
 import { getProductKey } from "@/lib/wholesale";
 
+function slugNote(note) {
+  return String(note || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9\u0600-\u06ff\-_]/g, "")
+    .slice(0, 32);
+}
+
 function resolveKey(input) {
   if (!input) return "";
   if (typeof input === "string") return input.trim().toLowerCase();
@@ -17,13 +26,16 @@ function resolveKey(input) {
   if (!baseKey) return "";
   const size = String(input.selectedSize || "").trim().toLowerCase();
   const color = String(input.selectedColor || "").trim().toLowerCase();
-  if (!size && !color) return baseKey;
-  return `${baseKey}__s:${size}__c:${color}`;
+  const noteKey = slugNote(input.note);
+  if (!size && !color && !noteKey) return baseKey;
+  if (!noteKey) return `${baseKey}__s:${size}__c:${color}`;
+  return `${baseKey}__s:${size}__c:${color}__n:${noteKey}`;
 }
 
 function pickProductSnapshot(product, qty = 1) {
+  const safeQty = Math.min(999, Math.max(1, parseInt(qty, 10) || 1));
   return {
-    key: resolveKey(product),
+    key: resolveKey({ ...product, key: undefined }),
     title: product.title || "",
     sku: product.sku || "",
     price: product.price || "$0",
@@ -33,8 +45,31 @@ function pickProductSnapshot(product, qty = 1) {
     selectedSize: String(product.selectedSize || "").trim().slice(0, 60),
     selectedColor: String(product.selectedColor || "").trim().slice(0, 60),
     note: String(product.note || "").trim().slice(0, 300),
-    qty: Math.max(1, parseInt(qty, 10) || 1),
+    qty: safeQty,
   };
+}
+
+function mergeCartItem(cart, rawProduct, rawQty = 1) {
+  if (!rawProduct || !rawProduct.title) return false;
+  const cleanProduct = { ...rawProduct };
+  delete cleanProduct.key;
+  const key = resolveKey(cleanProduct);
+  if (!key) return false;
+  const addQty = Math.min(999, Math.max(1, parseInt(rawQty ?? rawProduct.qty, 10) || 1));
+  const existing = cart.find((item) => resolveKey(item) === key);
+  if (existing) {
+    existing.key = key;
+    existing.qty = Math.min(999, Math.max(1, (parseInt(existing.qty, 10) || 1) + addQty));
+    if (cleanProduct.note && String(cleanProduct.note).trim()) {
+      existing.note = String(cleanProduct.note).trim().slice(0, 300);
+    }
+    if (cleanProduct.price) {
+      existing.price = cleanProduct.price;
+    }
+  } else {
+    cart.push(pickProductSnapshot(cleanProduct, addQty));
+  }
+  return true;
 }
 
 function sendCartResponse(res, customer) {
@@ -64,11 +99,30 @@ export default async function handler(req, res) {
   }
 
   if (req.method === "POST") {
-    const { action = "add", product, qty = 1, key: rawKey, note } = req.body || {};
+    const { action = "add", product, items, qty = 1, key: rawKey, note } = req.body || {};
     const targetKey = resolveKey(rawKey || product);
 
     if (action === "clear") {
       customer.cart = [];
+      await saveCustomers(customers);
+      return sendCartResponse(res, customer);
+    }
+
+    if (action === "add_many") {
+      if (!Array.isArray(items) || items.length === 0) {
+        return res.status(400).json({ error: "Items array is required." });
+      }
+      let addedCount = 0;
+      for (const entry of items.slice(0, 50)) {
+        const entryProduct = entry?.product || entry;
+        const entryQty = entry?.qty ?? entryProduct?.qty ?? 1;
+        if (mergeCartItem(customer.cart, entryProduct, entryQty)) {
+          addedCount++;
+        }
+      }
+      if (addedCount === 0) {
+        return res.status(400).json({ error: "No valid products provided." });
+      }
       await saveCustomers(customers);
       return sendCartResponse(res, customer);
     }
@@ -110,7 +164,7 @@ export default async function handler(req, res) {
         customer.cart = customer.cart.map((item) => {
           if (resolveKey(item) !== targetKey) return item;
           const next = { ...item };
-          if (hasQty && !isNaN(targetQty) && targetQty > 0) next.qty = targetQty;
+          if (hasQty && !isNaN(targetQty) && targetQty > 0) next.qty = Math.min(999, targetQty);
           if (note !== undefined) next.note = String(note).trim().slice(0, 300);
           return next;
         });
@@ -120,26 +174,8 @@ export default async function handler(req, res) {
     }
 
     // Default action: "add"
-    if (!product || !product.title) {
-      return res.status(400).json({ error: "Product is required." });
-    }
-    const key = resolveKey(product);
-    if (!key) {
-      return res.status(400).json({ error: "Product key is required." });
-    }
-    const addQty = Math.max(1, parseInt(qty, 10) || 1);
-    const existing = customer.cart.find((item) => resolveKey(item) === key);
-    if (existing) {
-      existing.key = key;
-      existing.qty = Math.max(1, (parseInt(existing.qty, 10) || 1) + addQty);
-      if (product.note && String(product.note).trim()) {
-        existing.note = String(product.note).trim().slice(0, 300);
-      }
-      if (product.price) {
-        existing.price = product.price;
-      }
-    } else {
-      customer.cart.push(pickProductSnapshot(product, addQty));
+    if (!mergeCartItem(customer.cart, product, qty)) {
+      return res.status(400).json({ error: "Product and key are required." });
     }
     await saveCustomers(customers);
     return sendCartResponse(res, customer);

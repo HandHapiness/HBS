@@ -318,8 +318,7 @@ export default function ShoeGrid() {
     }, [activeLayer.items, activeCollectionIdx, nikeFilter, colorFilter]);
 
     const activeDims = useMemo(
-        () => calculateGridDimensions(filteredItemCount),
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        () => calculateGridDimensions(filteredItemCount, gridSettings),
         [filteredItemCount, gridSettings]
     );
 

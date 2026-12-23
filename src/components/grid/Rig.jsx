@@ -104,13 +104,13 @@ export function Rig({ gridW, gridH }) {
             canvas.style.cursor = "grab";
             if (rigState.activeId !== null) return;
             const { x: bx, y: by } = getBounds();
-            // When zoomed out, snap to center. When zoomed in, allow panning.
+            // Clamp to bounds so edge columns stay reachable on all screen aspect ratios
             const isZoomedOut =
                 camera.position.z > CONFIG.zoomIn + 2;
-            let snapX = isZoomedOut
+            const snapX = bx <= 0.5 && isZoomedOut
                 ? 0
                 : Math.max(-bx, Math.min(bx, rigState.target.x));
-            let snapY = isZoomedOut
+            const snapY = by <= 0.5 && isZoomedOut
                 ? 2
                 : Math.max(-by, Math.min(by, rigState.target.y));
             rigState.target.set(snapX, snapY, 0);

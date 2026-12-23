@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCustomer } from "@/context/CustomerContext";
 import { formatCountdown, formatMoney, getWholesalePrice, parsePriceNumber } from "@/lib/wholesale";
+import { normalizeColorHex } from "@/lib/productVariations";
 
 export default function WholesaleCartDrawer() {
   const {
@@ -163,8 +164,9 @@ export default function WholesaleCartDrawer() {
                                 </span>
                               )}
                               {item.selectedColor && (
-                                <span style={{ fontSize: "10px", fontWeight: "600", background: "#faf5f0", color: "#3b2314", padding: "2px 6px", borderRadius: "5px", border: "1px solid rgba(59,35,20,0.16)" }}>
-                                  Color: {item.selectedColor}
+                                <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "10px", fontWeight: "600", background: "#faf5f0", color: "#3b2314", padding: "2px 6px", borderRadius: "5px", border: "1px solid rgba(59,35,20,0.16)" }}>
+                                  <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: normalizeColorHex(item.selectedColor), border: "1px solid rgba(0,0,0,0.25)" }} />
+                                  {item.selectedColor}
                                 </span>
                               )}
                             </div>

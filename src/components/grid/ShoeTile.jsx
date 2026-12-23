@@ -233,10 +233,15 @@ export function ShoeTile({
         const x = animatedPos.current.x + rigState.current.x;
         const y = animatedPos.current.y + rigState.current.y;
 
-        // --- 4. Dynamic Culling ---
-        const currentCull = CONFIG.cullDistance * (rigState.zoom / 8);
+        // --- 4. Dynamic Viewport-Aware Culling ---
+        const baseCull = CONFIG.cullDistance * (rigState.zoom / 8);
+        const vFovRad = (state.camera.fov * Math.PI) / 180;
+        const halfVisH = Math.tan(vFovRad / 2) * state.camera.position.z;
+        const halfVisW = halfVisH * state.camera.aspect;
+        const cullX = Math.max(baseCull, halfVisW + effectiveItemSize * 2);
+        const cullY = Math.max(baseCull, halfVisH + effectiveItemSize * 2);
         const isPositionVisible =
-            Math.abs(x) < currentCull && Math.abs(y) < currentCull;
+            Math.abs(x) < cullX && Math.abs(y) < cullY;
 
         if (!gridVisible && targetTransitionOpacity < 0.01 && filterOpacity.current < 0.01) {
             ref.current.visible = false;

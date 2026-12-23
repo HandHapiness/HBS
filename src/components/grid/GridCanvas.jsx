@@ -29,8 +29,16 @@ export function GridCanvas({
             matchesFilter(item, filter, colorFilter)
         );
         const filteredCount = filteredItems.length;
-        const filteredDims =
-            calculateGridDimensions(filteredCount);
+        const filteredDims = calculateGridDimensions(filteredCount, {
+            gridCols,
+            itemSize,
+            gap,
+        });
+        const originalDims = calculateGridDimensions(items.length, {
+            gridCols,
+            itemSize,
+            gap,
+        });
         const maxDelay = gridVisible
             ? CONFIG.enterStaggerDelay
             : CONFIG.exitStaggerDelay;
@@ -39,10 +47,8 @@ export function GridCanvas({
             const matches = matchesFilter(shoe, filter, colorFilter);
             let targetPos;
             if (matches) {
-                const col = filteredIdx % CONFIG.gridCols;
-                const row = Math.floor(
-                    filteredIdx / CONFIG.gridCols
-                );
+                const col = filteredIdx % filteredDims.cols;
+                const row = Math.floor(filteredIdx / filteredDims.cols);
                 targetPos = {
                     x:
                         col * spacing -
@@ -55,11 +61,8 @@ export function GridCanvas({
                 };
                 filteredIdx++;
             } else {
-                const col = i % CONFIG.gridCols;
-                const row = Math.floor(i / CONFIG.gridCols);
-                const originalDims = calculateGridDimensions(
-                    items.length
-                );
+                const col = i % originalDims.cols;
+                const row = Math.floor(i / originalDims.cols);
                 targetPos = {
                     x:
                         col * spacing -

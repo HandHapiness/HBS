@@ -58,13 +58,18 @@ export default function CustomerAuthModal() {
           localStorage.setItem("hbs_customer_token", data.token);
         }
         if (pendingProduct && data.token) {
+          const isBatch = Array.isArray(pendingProduct);
           await fetch("/api/customer/cart", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${data.token}`,
             },
-            body: JSON.stringify({ action: "add", product: pendingProduct, qty: 1 }),
+            body: JSON.stringify(
+              isBatch
+                ? { action: "add_many", items: pendingProduct }
+                : { action: "add", product: pendingProduct, qty: pendingProduct.qty || 1 }
+            ),
           }).catch(() => { });
           if (typeof setPendingProduct === "function") setPendingProduct(null);
         }
@@ -179,35 +184,45 @@ export default function CustomerAuthModal() {
                 : "Sign in to access your 50% wholesale cart, order tracking, watchlist, and dedicated support agent."}
             </p>
 
-            {pendingProduct && (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "10px",
-                  padding: "10px",
-                  background: "#f7f4f0",
-                  borderRadius: "12px",
-                  marginBottom: "16px",
-                }}
-              >
-                {pendingProduct.image_url && (
-                  <img
-                    src={pendingProduct.image_url}
-                    alt=""
-                    style={{ width: "40px", height: "40px", borderRadius: "8px", objectFit: "cover", background: "#fff" }}
-                  />
-                )}
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: "12px", fontWeight: "600", color: "#111", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {pendingProduct.title}
-                  </div>
-                  <div style={{ fontSize: "11px", color: "#3b2314", fontWeight: "600" }}>
-                    Added automatically to your wholesale cart after signup
+            {pendingProduct && (() => {
+              const list = Array.isArray(pendingProduct) ? pendingProduct : [pendingProduct];
+              const previewItem = list[0];
+              const totalQty = list.reduce((sum, it) => sum + (parseInt(it?.qty, 10) || 1), 0);
+              if (!previewItem) return null;
+              return (
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "10px",
+                    padding: "10px",
+                    background: "#f7f4f0",
+                    borderRadius: "12px",
+                    marginBottom: "16px",
+                  }}
+                >
+                  {previewItem.image_url && (
+                    <img
+                      src={previewItem.image_url}
+                      alt=""
+                      style={{ width: "40px", height: "40px", borderRadius: "8px", objectFit: "cover", background: "#fff" }}
+                    />
+                  )}
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: "12px", fontWeight: "600", color: "#111", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {previewItem.title}
+                    </div>
+                    <div style={{ fontSize: "11px", color: "#3b2314", fontWeight: "600" }}>
+                      {list.length > 1
+                        ? `${list.length} variations (${totalQty} units) added to your wholesale cart after signup`
+                        : totalQty > 1
+                        ? `${totalQty} units added automatically to your wholesale cart after signup`
+                        : "Added automatically to your wholesale cart after signup"}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* Mode tabs */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", background: "#f2f2f2", padding: "4px", borderRadius: "12px", marginBottom: "18px" }}>

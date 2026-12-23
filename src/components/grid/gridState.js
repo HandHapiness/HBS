@@ -12,11 +12,17 @@ export const rigState = {
 };
 
 // --- HELPER: Grid Dimensions ---
-export const calculateGridDimensions = (count) => {
-    const rows = Math.ceil(count / CONFIG.gridCols);
-    const spacing = CONFIG.itemSize + CONFIG.gap;
+export const calculateGridDimensions = (count, settings) => {
+    const maxCols = Math.max(1, Number(settings?.gridCols) || CONFIG.gridCols);
+    const cols = count > 0 ? Math.min(maxCols, count) : maxCols;
+    const rows = Math.max(1, Math.ceil(count / cols));
+    const itemSize = Number(settings?.itemSize) || CONFIG.itemSize;
+    const gap = settings?.gap !== undefined ? Number(settings.gap) : CONFIG.gap;
+    const spacing = itemSize + gap;
     return {
-        width: CONFIG.gridCols * spacing,
+        cols,
+        rows,
+        width: cols * spacing,
         height: rows * spacing,
     };
 };

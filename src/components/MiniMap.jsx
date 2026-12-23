@@ -44,8 +44,8 @@ export default function MiniMap({
     return () => window.removeEventListener("resize", updateDimensions);
   }, [aspectRatio]);
 
-  const cols = config.gridCols;
-  const rows = Math.ceil(totalItems / cols);
+  const cols = gridDims.cols || config.gridCols;
+  const rows = gridDims.rows || Math.ceil(totalItems / cols);
 
   useEffect(() => {
     let rafId;

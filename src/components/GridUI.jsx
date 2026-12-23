@@ -79,11 +79,13 @@ export function UnifiedControlBar({
   const descTimeoutRef = useRef(null);
   const galleryTimeoutRef = useRef(null);
 
-  // Variation & Personalization Note state for active product
+  // Variation, Quantity & Personalization Note state for active product
   const [selectedSize, setSelectedSize] = useState("");
   const [selectedColor, setSelectedColor] = useState("");
+  const [selectedQty, setSelectedQty] = useState(1);
   const [itemNote, setItemNote] = useState("");
   const [showNoteField, setShowNoteField] = useState(false);
+  const [stagedByProduct, setStagedByProduct] = useState({});
 
   const activeVariations = React.useMemo(
     () => getProductVariations(activeProductData),
@@ -94,7 +96,9 @@ export function UnifiedControlBar({
     ? `${activeProductData.id || ""}|${activeProductData.sku || ""}|${activeProductData.title || ""}`
     : "";
 
-  // Reset variation selections when active product changes
+  const stagedItems = activeProductId ? stagedByProduct[activeProductId] || [] : [];
+
+  // Reset active selection fields when switching products (keep staged list per product in memory)
   useEffect(() => {
     if (!hasActiveSelection || !activeProductData) {
       setShowDescription(false);
@@ -102,6 +106,7 @@ export function UnifiedControlBar({
       setHoveredGalleryIdx(0);
       setSelectedSize("");
       setSelectedColor("");
+      setSelectedQty(1);
       setItemNote("");
       setShowNoteField(false);
       return;
@@ -117,6 +122,7 @@ export function UnifiedControlBar({
       setSelectedSize("");
     }
     setSelectedColor(v.colors.length > 0 ? v.colors[0].name : "");
+    setSelectedQty(1);
     setItemNote("");
     setShowNoteField(Boolean(v.hasPersonalization));
   }, [hasActiveSelection, activeProductId]);
@@ -130,24 +136,135 @@ export function UnifiedControlBar({
     );
   }, [selectedSize, activeVariations.sizes]);
 
+  const activeColorObj = React.useMemo(() => {
+    if (!selectedColor || activeVariations.colors.length === 0) return null;
+    return activeVariations.colors.find((c) => c.name === selectedColor) || null;
+  }, [selectedColor, activeVariations.colors]);
+
   const effectiveRetailRaw = activeSizeObj?.price || activeProductData?.price || "";
   const { currency: activeCurrency, value: activeRetailNum } = parseRetailPrice(effectiveRetailRaw);
   const effectiveRetailFormatted =
     activeRetailNum > 0 ? formatCurrencyPrice(activeRetailNum, activeCurrency) : effectiveRetailRaw;
-  const effectiveWholesaleFormatted =
-    activeRetailNum > 0
-      ? formatCurrencyPrice(getWholesalePrice(activeRetailNum), activeCurrency)
+  const effectiveWholesaleNum = activeRetailNum > 0 ? getWholesalePrice(activeRetailNum) : 0;
+
+  const stagedTotals = React.useMemo(() => {
+    if (stagedItems.length === 0) {
+      return {
+        variationCount: 0,
+        totalUnits: selectedQty,
+        retailTotal: activeRetailNum * selectedQty,
+        wholesaleTotal: effectiveWholesaleNum * selectedQty,
+        currency: activeCurrency,
+      };
+    }
+    let totalUnits = 0;
+    let retailTotal = 0;
+    let wholesaleTotal = 0;
+    let currency = activeCurrency || "$";
+    for (const item of stagedItems) {
+      const q = Math.max(1, parseInt(item.qty, 10) || 1);
+      const parsed = parseRetailPrice(item.price);
+      if (parsed.currency) currency = parsed.currency;
+      totalUnits += q;
+      retailTotal += parsed.value * q;
+      wholesaleTotal += getWholesalePrice(parsed.value) * q;
+    }
+    return {
+      variationCount: stagedItems.length,
+      totalUnits,
+      retailTotal: Math.round(retailTotal * 100) / 100,
+      wholesaleTotal: Math.round(wholesaleTotal * 100) / 100,
+      currency,
+    };
+  }, [stagedItems, selectedQty, activeRetailNum, effectiveWholesaleNum, activeCurrency]);
+
+  const effectiveWholesaleTotalFormatted =
+    stagedTotals.wholesaleTotal > 0
+      ? formatCurrencyPrice(stagedTotals.wholesaleTotal, stagedTotals.currency)
       : formatMoney(getWholesalePrice(effectiveRetailRaw));
 
   const buildSelectedProductPayload = () => {
     if (!activeProductData) return null;
+    const cleanQty = Math.min(999, Math.max(1, parseInt(selectedQty, 10) || 1));
     return {
       ...activeProductData,
       price: effectiveRetailFormatted || activeProductData.price,
       selectedSize: selectedSize || "",
       selectedColor: selectedColor || "",
+      colorHex: activeColorObj?.hex || "",
       note: itemNote.trim(),
+      qty: cleanQty,
     };
+  };
+
+  const makeStagedKey = (p) =>
+    `${String(p.selectedSize || "").trim().toLowerCase()}|${String(p.selectedColor || "").trim().toLowerCase()}|${String(p.note || "").trim().toLowerCase()}`;
+
+  const handleStageCurrentVariation = () => {
+    if (!activeProductData || !activeProductId) return;
+    const payload = buildSelectedProductPayload();
+    if (!payload) return;
+    const stageKey = makeStagedKey(payload);
+    setStagedByProduct((prev) => {
+      const list = prev[activeProductId] ? [...prev[activeProductId]] : [];
+      const existingIdx = list.findIndex((it) => it._stageKey === stageKey);
+      if (existingIdx !== -1) {
+        list[existingIdx] = {
+          ...list[existingIdx],
+          qty: Math.min(999, (parseInt(list[existingIdx].qty, 10) || 1) + payload.qty),
+          price: payload.price,
+        };
+      } else {
+        list.push({ ...payload, _stageKey: stageKey });
+      }
+      return { ...prev, [activeProductId]: list };
+    });
+    setSelectedQty(1);
+    setItemNote("");
+  };
+
+  const handleUpdateStagedQty = (stageKey, nextQty) => {
+    if (!activeProductId) return;
+    setStagedByProduct((prev) => {
+      const list = prev[activeProductId] || [];
+      const updated =
+        nextQty <= 0
+          ? list.filter((it) => it._stageKey !== stageKey)
+          : list.map((it) =>
+              it._stageKey === stageKey
+                ? { ...it, qty: Math.min(999, nextQty) }
+                : it
+            );
+      return { ...prev, [activeProductId]: updated };
+    });
+  };
+
+  const handleRemoveStaged = (stageKey) => {
+    if (!activeProductId) return;
+    setStagedByProduct((prev) => ({
+      ...prev,
+      [activeProductId]: (prev[activeProductId] || []).filter(
+        (it) => it._stageKey !== stageKey
+      ),
+    }));
+  };
+
+  const handleClearStaged = () => {
+    if (!activeProductId) return;
+    setStagedByProduct((prev) => ({
+      ...prev,
+      [activeProductId]: [],
+    }));
+  };
+
+  const getCheckoutItemsList = () => {
+    if (stagedItems.length > 0) {
+      return stagedItems.map(({ _stageKey, colorHex, ...clean }) => clean);
+    }
+    const single = buildSelectedProductPayload();
+    if (!single) return [];
+    const { colorHex, ...clean } = single;
+    return [clean];
   };
 
   const handleBuyNowClick = async () => {
@@ -156,20 +273,23 @@ export function UnifiedControlBar({
     if (cmsConfig.stripe.enabled) {
       setCheckoutLoading(true);
       try {
-        const payload = buildSelectedProductPayload();
+        const itemsList = getCheckoutItemsList();
         const res = await fetch("/api/checkout", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            title: payload.title,
-            price: payload.price,
-            image: payload.image_url,
-            selectedSize: payload.selectedSize,
-            selectedColor: payload.selectedColor,
-            note: payload.note,
-          })
+            items: itemsList.map((it) => ({
+              title: it.title,
+              price: it.price,
+              image: it.image_url,
+              qty: it.qty || 1,
+              selectedSize: it.selectedSize || "",
+              selectedColor: it.selectedColor || "",
+              note: it.note || "",
+            })),
+          }),
         });
 
         const data = await res.json();
@@ -186,6 +306,17 @@ export function UnifiedControlBar({
       if (activeProductData.product_url) {
         window.open(activeProductData.product_url, "_blank");
       }
+    }
+  };
+
+  const handleUnlockWholesaleClick = async () => {
+    if (!activeProductData) return;
+    const itemsList = getCheckoutItemsList();
+    if (itemsList.length === 0) return;
+    const payload = itemsList.length === 1 ? itemsList[0] : itemsList;
+    await openUnlockWholesale(payload);
+    if (stagedItems.length > 0) {
+      handleClearStaged();
     }
   };
 
@@ -461,155 +592,373 @@ export function UnifiedControlBar({
         )}
       </AnimatePresence>
 
-      {/* --- VARIATION & PERSONALIZATION NOTE BAR (when product is selected) --- */}
+      {/* --- VARIATION, QUANTITY & STAGING CARD (when product is selected) --- */}
       <AnimatePresence>
-        {hasActiveSelection &&
-          activeProductData &&
-          (activeVariations.sizes.length > 0 ||
-            activeVariations.colors.length > 0 ||
-            activeVariations.hasPersonalization ||
-            showNoteField) && (
-            <motion.div
-              key={`var-bar-${activeProductId}`}
-              initial={{ opacity: 0, y: 10, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.97 }}
-              transition={{ type: "spring", stiffness: 450, damping: 30 }}
+        {hasActiveSelection && activeProductData && (
+          <motion.div
+            key={`var-bar-${activeProductId}`}
+            initial={{ opacity: 0, y: 10, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.97 }}
+            transition={{ type: "spring", stiffness: 450, damping: 30 }}
+            style={{
+              width: "min(680px, calc(100vw - 24px))",
+              maxWidth: "fit-content",
+              marginBottom: "10px",
+              padding: "10px 14px",
+              background:
+                "linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 246, 242, 0.92) 100%)",
+              backdropFilter: "blur(32px) saturate(180%)",
+              WebkitBackdropFilter: "blur(32px) saturate(180%)",
+              borderRadius: "18px",
+              border: "1px solid rgba(255, 255, 255, 0.6)",
+              boxShadow: "0 8px 28px rgba(0, 0, 0, 0.11)",
+              pointerEvents: "auto",
+              display: "flex",
+              flexDirection: "column",
+              gap: "8px",
+              fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
+            }}
+          >
+            {/* Temporarily Saved Variations List */}
+            {stagedItems.length > 0 && (
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "5px",
+                  paddingBottom: "8px",
+                  borderBottom: "1px solid rgba(0,0,0,0.08)",
+                  maxHeight: "132px",
+                  overflowY: "auto",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", fontSize: "11px" }}>
+                  <span style={{ fontWeight: "700", color: "#3b2314" }}>
+                    Saved ({stagedTotals.variationCount} var · {stagedTotals.totalUnits} pcs)
+                    {stagedTotals.retailTotal > 0 && (
+                      <span style={{ fontWeight: "600", color: "#555", marginLeft: "6px" }}>
+                        {formatCurrencyPrice(stagedTotals.retailTotal, stagedTotals.currency)}
+                        {" · "}
+                        <span style={{ color: "#3b2314" }}>
+                          {formatCurrencyPrice(stagedTotals.wholesaleTotal, stagedTotals.currency)} wholesale
+                        </span>
+                      </span>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleClearStaged}
+                    style={{
+                      border: "none",
+                      background: "transparent",
+                      color: "#dc2626",
+                      fontSize: "11px",
+                      fontWeight: "600",
+                      cursor: "pointer",
+                      padding: "2px 4px",
+                    }}
+                  >
+                    Clear
+                  </button>
+                </div>
+
+                {stagedItems.map((it) => {
+                  const rowPrice = parseRetailPrice(it.price);
+                  const rowTotal = rowPrice.value * (parseInt(it.qty, 10) || 1);
+                  return (
+                    <div
+                      key={it._stageKey}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "8px",
+                        background: "rgba(255,255,255,0.88)",
+                        border: "1px solid rgba(0,0,0,0.08)",
+                        borderRadius: "10px",
+                        padding: "5px 8px",
+                        fontSize: "11.5px",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "6px", minWidth: 0, flex: 1, flexWrap: "wrap" }}>
+                        {it.colorHex && (
+                          <span
+                            style={{
+                              width: "12px",
+                              height: "12px",
+                              borderRadius: "50%",
+                              background: it.colorHex,
+                              border: "1px solid rgba(0,0,0,0.28)",
+                              flexShrink: 0,
+                            }}
+                          />
+                        )}
+                        <span style={{ fontWeight: "600", color: "#111" }}>
+                          {[it.selectedSize, it.selectedColor].filter(Boolean).join(" · ") || "Standard"}
+                        </span>
+                        {it.note && (
+                          <span style={{ fontSize: "10.5px", color: "#6b5546", background: "#fff7ed", padding: "1px 6px", borderRadius: "5px", border: "1px solid rgba(59,35,20,0.14)", maxWidth: "150px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {it.note}
+                          </span>
+                        )}
+                      </div>
+
+                      <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+                        <div style={{ display: "flex", alignItems: "center", background: "#f2f2f2", borderRadius: "7px", padding: "1px" }}>
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateStagedQty(it._stageKey, (parseInt(it.qty, 10) || 1) - 1)}
+                            style={miniQtyBtnStyle}
+                            aria-label="Decrease staged quantity"
+                          >
+                            −
+                          </button>
+                          <span style={{ fontSize: "11.5px", fontWeight: "700", minWidth: "18px", textAlign: "center", color: "#111" }}>
+                            {it.qty}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateStagedQty(it._stageKey, (parseInt(it.qty, 10) || 1) + 1)}
+                            style={miniQtyBtnStyle}
+                            aria-label="Increase staged quantity"
+                          >
+                            +
+                          </button>
+                        </div>
+                        {rowTotal > 0 && (
+                          <span style={{ fontSize: "11px", fontWeight: "600", color: "#333", minWidth: "42px", textAlign: "right" }}>
+                            {formatCurrencyPrice(rowTotal, rowPrice.currency)}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveStaged(it._stageKey)}
+                          aria-label="Remove variation"
+                          style={{
+                            border: "none",
+                            background: "transparent",
+                            color: "#999",
+                            fontSize: "14px",
+                            cursor: "pointer",
+                            lineHeight: 1,
+                            padding: "0 2px",
+                          }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Sizes & Colors Picker Row */}
+            {(activeVariations.sizes.length > 0 || activeVariations.colors.length > 0) && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexWrap: "wrap",
+                  gap: "12px",
+                }}
+              >
+                {activeVariations.sizes.length > 0 && (
+                  <div style={{ display: "flex", alignItems: "center", gap: "5px", flexWrap: "wrap", justifyContent: "center" }}>
+                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#555", marginRight: "2px" }}>
+                      Size:
+                    </span>
+                    {activeVariations.sizes.map((s) => {
+                      const label = s.label || s.abbr;
+                      const active = selectedSize === label || selectedSize === s.abbr;
+                      return (
+                        <button
+                          key={label}
+                          type="button"
+                          onClick={() => setSelectedSize(label)}
+                          title={s.price ? `${label} — ${s.price}` : label}
+                          style={{
+                            border: active ? "1.5px solid #111" : "1px solid rgba(0,0,0,0.14)",
+                            background: active ? "#111" : "rgba(255,255,255,0.8)",
+                            color: active ? "#fff" : "#222",
+                            borderRadius: "8px",
+                            padding: "4px 9px",
+                            fontSize: "11.5px",
+                            fontWeight: "600",
+                            cursor: "pointer",
+                            lineHeight: 1.2,
+                          }}
+                        >
+                          {s.abbr || label}
+                          {s.price && activeVariations.sizes.some((x) => x.price !== activeVariations.sizes[0].price) && (
+                            <span style={{ opacity: 0.78, marginLeft: "4px", fontSize: "10.5px" }}>
+                              {s.price}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {activeVariations.colors.length > 0 && (
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", justifyContent: "center" }}>
+                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#555" }}>
+                      Color{selectedColor ? `: ${selectedColor}` : ":"}
+                    </span>
+                    {activeVariations.colors.map((c) => {
+                      const active = selectedColor === c.name;
+                      return (
+                        <button
+                          key={c.name}
+                          type="button"
+                          onClick={() => setSelectedColor(c.name)}
+                          title={c.name}
+                          aria-label={`Color ${c.name}`}
+                          style={{
+                            width: "22px",
+                            height: "22px",
+                            borderRadius: "50%",
+                            background: c.hex || "#888",
+                            border: active
+                              ? "2px solid #111"
+                              : "1px solid rgba(0,0,0,0.28)",
+                            boxShadow: active
+                              ? "0 0 0 2px #fff inset, 0 2px 6px rgba(0,0,0,0.22)"
+                              : "none",
+                            cursor: "pointer",
+                            padding: 0,
+                            flexShrink: 0,
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Personalization / Color Note Input */}
+            {(activeVariations.hasPersonalization || showNoteField) && (
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <input
+                  type="text"
+                  value={itemNote}
+                  onChange={(e) => setItemNote(e.target.value)}
+                  placeholder={
+                    activeVariations.personalizationPrompt ||
+                    "Add color or personalization note (optional)..."
+                  }
+                  maxLength={220}
+                  style={{
+                    flex: 1,
+                    minWidth: "220px",
+                    padding: "7px 12px",
+                    borderRadius: "10px",
+                    border: activeVariations.hasPersonalization
+                      ? "1px solid rgba(59,35,20,0.35)"
+                      : "1px solid rgba(0,0,0,0.14)",
+                    background: "rgba(255,255,255,0.92)",
+                    fontSize: "12px",
+                    color: "#111",
+                    outline: "none",
+                  }}
+                />
+              </div>
+            )}
+
+            {/* Quantity Stepper + Add Variation Action Row */}
+            <div
               style={{
-                maxWidth: "min(680px, calc(100vw - 24px))",
-                marginBottom: "10px",
-                padding: "10px 14px",
-                background:
-                  "linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(250, 246, 242, 0.9) 100%)",
-                backdropFilter: "blur(32px) saturate(180%)",
-                WebkitBackdropFilter: "blur(32px) saturate(180%)",
-                borderRadius: "18px",
-                border: "1px solid rgba(255, 255, 255, 0.55)",
-                boxShadow: "0 8px 28px rgba(0, 0, 0, 0.1)",
-                pointerEvents: "auto",
                 display: "flex",
-                flexDirection: "column",
-                gap: "8px",
-                fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
+                alignItems: "center",
+                justifyContent: "center",
+                flexWrap: "wrap",
+                gap: "10px",
               }}
             >
-              {(activeVariations.sizes.length > 0 || activeVariations.colors.length > 0) && (
+              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <span style={{ fontSize: "11px", fontWeight: "700", color: "#555" }}>Qty:</span>
                 <div
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    justifyContent: "center",
-                    flexWrap: "wrap",
-                    gap: "12px",
+                    background: "rgba(0,0,0,0.06)",
+                    borderRadius: "9px",
+                    padding: "2px",
                   }}
                 >
-                  {/* Sizes Picker */}
-                  {activeVariations.sizes.length > 0 && (
-                    <div style={{ display: "flex", alignItems: "center", gap: "5px", flexWrap: "wrap", justifyContent: "center" }}>
-                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#555", marginRight: "2px" }}>
-                        Size:
-                      </span>
-                      {activeVariations.sizes.map((s) => {
-                        const label = s.label || s.abbr;
-                        const active = selectedSize === label || selectedSize === s.abbr;
-                        return (
-                          <button
-                            key={label}
-                            type="button"
-                            onClick={() => setSelectedSize(label)}
-                            title={s.price ? `${label} — ${s.price}` : label}
-                            style={{
-                              border: active ? "1.5px solid #111" : "1px solid rgba(0,0,0,0.14)",
-                              background: active ? "#111" : "rgba(255,255,255,0.8)",
-                              color: active ? "#fff" : "#222",
-                              borderRadius: "8px",
-                              padding: "4px 9px",
-                              fontSize: "11.5px",
-                              fontWeight: "600",
-                              cursor: "pointer",
-                              lineHeight: 1.2,
-                            }}
-                          >
-                            {s.abbr || label}
-                            {s.price && activeVariations.sizes.some((x) => x.price !== activeVariations.sizes[0].price) && (
-                              <span style={{ opacity: 0.78, marginLeft: "4px", fontSize: "10.5px" }}>
-                                {s.price}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* Colors Swatch Picker */}
-                  {activeVariations.colors.length > 0 && (
-                    <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", justifyContent: "center" }}>
-                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#555" }}>
-                        Color{selectedColor ? `: ${selectedColor}` : ":"}
-                      </span>
-                      {activeVariations.colors.map((c) => {
-                        const active = selectedColor === c.name;
-                        return (
-                          <button
-                            key={c.name}
-                            type="button"
-                            onClick={() => setSelectedColor(c.name)}
-                            title={c.name}
-                            aria-label={`Color ${c.name}`}
-                            style={{
-                              width: "22px",
-                              height: "22px",
-                              borderRadius: "50%",
-                              background: c.hex || "#888",
-                              border: active
-                                ? "2px solid #111"
-                                : "1px solid rgba(0,0,0,0.28)",
-                              boxShadow: active
-                                ? "0 0 0 2px #fff inset, 0 2px 6px rgba(0,0,0,0.22)"
-                                : "none",
-                              cursor: "pointer",
-                              padding: 0,
-                              flexShrink: 0,
-                            }}
-                          />
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Personalization / Color Note Input */}
-              {(activeVariations.hasPersonalization || showNoteField) && (
-                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <input
-                    type="text"
-                    value={itemNote}
-                    onChange={(e) => setItemNote(e.target.value)}
-                    placeholder={
-                      activeVariations.personalizationPrompt ||
-                      "Add color or personalization note (optional)..."
-                    }
-                    maxLength={220}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedQty((q) => Math.max(1, q - 1))}
+                    aria-label="Decrease quantity"
+                    style={qtyBtnStyle}
+                  >
+                    −
+                  </button>
+                  <span
                     style={{
-                      flex: 1,
-                      minWidth: "220px",
-                      padding: "7px 12px",
-                      borderRadius: "10px",
-                      border: activeVariations.hasPersonalization
-                        ? "1px solid rgba(59,35,20,0.35)"
-                        : "1px solid rgba(0,0,0,0.14)",
-                      background: "rgba(255,255,255,0.92)",
-                      fontSize: "12px",
+                      minWidth: "26px",
+                      textAlign: "center",
+                      fontSize: "12.5px",
+                      fontWeight: "700",
                       color: "#111",
-                      outline: "none",
                     }}
-                  />
+                  >
+                    {selectedQty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedQty((q) => Math.min(999, q + 1))}
+                    aria-label="Increase quantity"
+                    style={qtyBtnStyle}
+                  >
+                    +
+                  </button>
                 </div>
+              </div>
+
+              {(activeVariations.sizes.length > 0 ||
+                activeVariations.colors.length > 0 ||
+                activeVariations.hasPersonalization ||
+                showNoteField ||
+                stagedItems.length > 0) && (
+                <button
+                  type="button"
+                  onClick={handleStageCurrentVariation}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "5px",
+                    border: "1px solid rgba(59,35,20,0.28)",
+                    background: "rgba(59,35,20,0.08)",
+                    color: "#3b2314",
+                    borderRadius: "9px",
+                    padding: "5px 11px",
+                    fontSize: "11.5px",
+                    fontWeight: "700",
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  <span>+ Add variation</span>
+                  {selectedQty > 1 && <span style={{ opacity: 0.78 }}>(×{selectedQty})</span>}
+                </button>
               )}
-            </motion.div>
-          )}
+
+              {activeRetailNum > 0 && stagedItems.length === 0 && (
+                <span style={{ fontSize: "11.5px", fontWeight: "600", color: "#555" }}>
+                  Total:{" "}
+                  <strong style={{ color: "#111" }}>
+                    {formatCurrencyPrice(activeRetailNum * selectedQty, activeCurrency)}
+                  </strong>
+                </span>
+              )}
+            </div>
+          </motion.div>
+        )}
       </AnimatePresence>
 
       {/* 
@@ -706,7 +1055,11 @@ export function UnifiedControlBar({
                   <line x1="3" y1="6" x2="21" y2="6" />
                   <path d="M16 10a4 4 0 0 1-8 0" />
                 </svg>
-                {checkoutLoading ? "Redirecting..." : cmsConfig.buttons.buyNow}
+                {checkoutLoading
+                  ? "Redirecting..."
+                  : stagedTotals.totalUnits > 1
+                  ? `${cmsConfig.buttons.buyNow} (${stagedTotals.totalUnits})`
+                  : cmsConfig.buttons.buyNow}
               </motion.button>
 
               {/* Wholesale Button (Faire redirect — kept untouched) */}
@@ -745,7 +1098,7 @@ export function UnifiedControlBar({
 
               {/* NEW Unlock Wholesale (50% Off direct wholesale account) */}
               <motion.button
-                onClick={() => openUnlockWholesale(buildSelectedProductPayload())}
+                onClick={handleUnlockWholesaleClick}
                 title={
                   offerStatus.isPromoActive
                     ? `Unlock 50% off wholesale ($${offerStatus.minOrder} min during 7-day welcome offer)`
@@ -773,8 +1126,8 @@ export function UnifiedControlBar({
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                   <path d="M7 11V7a5 5 0 0 1 9.9-1" />
                 </svg>
-                {effectiveRetailRaw
-                  ? `Unlock ${effectiveWholesaleFormatted}`
+                {effectiveRetailRaw || stagedTotals.wholesaleTotal > 0
+                  ? `Unlock ${effectiveWholesaleTotalFormatted}${stagedTotals.totalUnits > 1 ? ` (${stagedTotals.totalUnits})` : ""}`
                   : "Unlock 50%"}
               </motion.button>
 
@@ -1354,3 +1707,35 @@ function FilterChip({ children, isActive, onClick, layoutGroup = "default" }) {
     </motion.button>
   );
 }
+
+const qtyBtnStyle = {
+  width: "26px",
+  height: "24px",
+  border: "none",
+  borderRadius: "7px",
+  background: "#fff",
+  cursor: "pointer",
+  fontSize: "14px",
+  fontWeight: "700",
+  color: "#111",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  lineHeight: 1,
+};
+
+const miniQtyBtnStyle = {
+  width: "20px",
+  height: "20px",
+  border: "none",
+  borderRadius: "6px",
+  background: "#fff",
+  cursor: "pointer",
+  fontSize: "12px",
+  fontWeight: "700",
+  color: "#111",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  lineHeight: 1,
+};

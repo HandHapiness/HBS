@@ -2,7 +2,7 @@
 // --- CONFIGURATION ---
 // Default values - will be overridden by controls & Admin CMS
 export const DEFAULT_CONFIG = {
-  gridCols: 8,
+  gridCols: 10,
   itemSize: 2.5,
   gap: 0.55,
   titleFontSize: 1.35,
@@ -25,20 +25,20 @@ export const DEFAULT_CONFIG = {
   dimScale: 0.5,
   dimOpacity: 0.15,
 
-  // 3D Curvature Effect
-  curvatureStrength: 0.06,
+  // 3D Curvature Effect (subtle depth so side columns fill the full viewport width)
+  curvatureStrength: 0.006,
   rotationStrength: 0,
 
   // Culling
-  cullDistance: 14,
+  cullDistance: 16,
 
   // Minimap
   mapWidth: 120,
   mapDotSize: 2,
 
   // Fog
-  fogNear: 19,
-  fogFar: 100,
+  fogNear: 38,
+  fogFar: 130,
 
   // Animation
   enterStartOpacity: 0.0,

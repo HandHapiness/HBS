@@ -35,63 +35,96 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { title, price, image, selectedSize = "", selectedColor = "", note = "" } = req.body;
+    const body = req.body || {};
+    const rawItems = Array.isArray(body.items) && body.items.length > 0
+      ? body.items
+      : [{
+          title: body.title,
+          price: body.price,
+          image: body.image,
+          qty: body.qty ?? 1,
+          selectedSize: body.selectedSize || "",
+          selectedColor: body.selectedColor || "",
+          note: body.note || "",
+        }];
 
-    if (!title || !price) {
-      return res.status(400).json({ error: "Title and price are required." });
+    if (rawItems.length > 50) {
+      return res.status(400).json({ error: "Too many items in one checkout." });
     }
-
-    // Convert price string (e.g. "$86", "£37.44" or "86") to cents
-    const numericPrice = parseFloat(String(price).replace(/[^0-9.,-]/g, "").replace(",", "."));
-    if (isNaN(numericPrice) || numericPrice <= 0) {
-      return res.status(400).json({ error: "Invalid price format." });
-    }
-    const amountInCents = Math.round(numericPrice * 100);
-
-    const stripeInstance = new Stripe(apiKey, {
-      apiVersion: "2023-10-16",
-    });
 
     const protocol = req.headers["x-forwarded-proto"] || "http";
     const host = req.headers.host;
     const origin = `${protocol}://${host}`;
 
-    // Construct image URL (Stripe Checkout requires absolute URLs)
-    const lineItemImages = [];
-    if (image) {
-      if (image.startsWith("http")) {
-        lineItemImages.push(image);
-      } else {
-        lineItemImages.push(`${origin}${image}`);
+    const lineItems = [];
+    const summaryParts = [];
+
+    for (const entry of rawItems) {
+      const title = String(entry?.title || "").trim();
+      const price = entry?.price;
+      const image = entry?.image || entry?.image_url || "";
+      const qty = Math.min(999, Math.max(1, parseInt(entry?.qty, 10) || 1));
+      const selectedSize = String(entry?.selectedSize || "").trim().slice(0, 60);
+      const selectedColor = String(entry?.selectedColor || "").trim().slice(0, 60);
+      const note = String(entry?.note || "").trim().slice(0, 300);
+
+      if (!title || !price) continue;
+
+      const numericPrice = parseFloat(String(price).replace(/[^0-9.,-]/g, "").replace(",", "."));
+      if (isNaN(numericPrice) || numericPrice <= 0) continue;
+      const amountInCents = Math.round(numericPrice * 100);
+
+      const lineItemImages = [];
+      if (image) {
+        if (String(image).startsWith("http")) {
+          lineItemImages.push(String(image));
+        } else {
+          lineItemImages.push(`${origin}${String(image).startsWith("/") ? "" : "/"}${image}`);
+        }
       }
+
+      const descParts = [];
+      if (selectedSize) descParts.push(`Size: ${selectedSize}`);
+      if (selectedColor) descParts.push(`Color: ${selectedColor}`);
+      if (note) descParts.push(`Note: ${note}`);
+      const description = descParts.join(" · ").slice(0, 480);
+
+      summaryParts.push(
+        `${qty}x ${[selectedSize, selectedColor].filter(Boolean).join("/") || title.slice(0, 20)}${note ? ` (${note.slice(0, 30)})` : ""}`
+      );
+
+      lineItems.push({
+        price_data: {
+          currency: stripeConfig.currency || "usd",
+          product_data: {
+            name: title,
+            ...(description ? { description } : {}),
+            ...(lineItemImages.length > 0 ? { images: lineItemImages } : {}),
+          },
+          unit_amount: amountInCents,
+        },
+        quantity: qty,
+      });
     }
 
-    const descParts = [];
-    if (selectedSize) descParts.push(`Size: ${String(selectedSize).trim()}`);
-    if (selectedColor) descParts.push(`Color: ${String(selectedColor).trim()}`);
-    if (note) descParts.push(`Note: ${String(note).trim()}`);
-    const description = descParts.join(" · ").slice(0, 480);
+    if (lineItems.length === 0) {
+      return res.status(400).json({ error: "Title and valid price are required." });
+    }
 
+    const stripeInstance = new Stripe(apiKey, {
+      apiVersion: "2023-10-16",
+    });
+
+    const first = rawItems[0] || {};
     const session = await stripeInstance.checkout.sessions.create({
       payment_method_types: ["card"],
-      line_items: [
-        {
-          price_data: {
-            currency: stripeConfig.currency || "usd",
-            product_data: {
-              name: title,
-              ...(description ? { description } : {}),
-              images: lineItemImages,
-            },
-            unit_amount: amountInCents,
-          },
-          quantity: 1,
-        },
-      ],
+      line_items: lineItems,
       metadata: {
-        selectedSize: String(selectedSize || "").trim().slice(0, 60),
-        selectedColor: String(selectedColor || "").trim().slice(0, 60),
-        note: String(note || "").trim().slice(0, 400),
+        itemCount: String(lineItems.reduce((acc, li) => acc + (li.quantity || 1), 0)),
+        itemsSummary: summaryParts.join(" | ").slice(0, 480),
+        selectedSize: String(first.selectedSize || "").trim().slice(0, 60),
+        selectedColor: String(first.selectedColor || "").trim().slice(0, 60),
+        note: String(first.note || "").trim().slice(0, 400),
       },
       mode: "payment",
       success_url: `${origin}/success?session_id={CHECKOUT_SESSION_ID}`,

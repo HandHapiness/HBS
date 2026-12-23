@@ -3,7 +3,7 @@ import Head from "next/head";
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 
-const DEFAULT_GRID = { itemSize: 2.5, gap: 0.55, gridCols: 8, titleFontSize: 1.35, priceFontSize: 1.35 };
+const DEFAULT_GRID = { itemSize: 2.5, gap: 0.55, gridCols: 10, titleFontSize: 1.35, priceFontSize: 1.35 };
 
 export default function AdminContent() {
   const [loading, setLoading] = useState(true);
@@ -277,15 +277,16 @@ export default function AdminContent() {
               <div style={inputGroupStyle}>
                 <label style={labelStyle}>Columns per Row</label>
                 <select
-                  value={content.grid?.gridCols ?? 8}
+                  value={content.grid?.gridCols ?? 10}
                   onChange={(e) => handleGridChange("gridCols", e.target.value)}
                   style={inputStyle}
                 >
                   <option value={4}>4 columns</option>
                   <option value={5}>5 columns</option>
                   <option value={6}>6 columns</option>
-                  <option value={8}>8 columns (Default)</option>
-                  <option value={10}>10 columns</option>
+                  <option value={8}>8 columns</option>
+                  <option value={10}>10 columns (Full Width Default)</option>
+                  <option value={12}>12 columns (Ultrawide)</option>
                 </select>
               </div>
             </div>

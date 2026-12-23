@@ -87,13 +87,17 @@ export function CustomerProvider({ children }) {
 
       if (pendingProduct && newToken) {
         try {
+          const isBatch = Array.isArray(pendingProduct);
+          const payload = isBatch
+            ? { action: "add_many", items: pendingProduct }
+            : { action: "add", product: pendingProduct, qty: pendingProduct.qty || 1 };
           const res = await fetch("/api/customer/cart", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${newToken}`,
             },
-            body: JSON.stringify({ action: "add", product: pendingProduct, qty: 1 }),
+            body: JSON.stringify(payload),
           });
           const data = await res.json();
           const nextCart = Array.isArray(data.cart)
@@ -240,6 +244,37 @@ export function CustomerProvider({ children }) {
     return nextCart;
   }, []);
 
+  const addManyToCart = useCallback(async (items = []) => {
+    const validItems = Array.isArray(items) ? items.filter(Boolean) : [];
+    if (validItems.length === 0) return null;
+    const t = getStoredToken();
+    if (!t) {
+      setPendingProduct(validItems);
+      setAuthModalMode("register");
+      setAuthModalOpen(true);
+      return null;
+    }
+    const res = await fetch("/api/customer/cart", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${t}`,
+      },
+      body: JSON.stringify({ action: "add_many", items: validItems }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to add items to cart");
+    const nextCart = Array.isArray(data.cart)
+      ? data.cart
+      : Array.isArray(data.customer?.cart)
+      ? data.customer.cart
+      : null;
+    if (nextCart) {
+      setCustomer((prev) => (prev ? { ...prev, cart: nextCart } : prev));
+    }
+    return nextCart;
+  }, []);
+
   const updateCartQty = useCallback(async (productOrKey, qty) => {
     const t = getStoredToken();
     if (!t) return null;
@@ -362,12 +397,18 @@ export function CustomerProvider({ children }) {
   }, [refreshOrders]);
 
   const openUnlockWholesale = useCallback(
-    async (product = null) => {
+    async (productOrItems = null) => {
       const t = getStoredToken();
       if (t && customer) {
-        if (product) {
+        if (Array.isArray(productOrItems) && productOrItems.length > 0) {
           try {
-            await addToCart(product, 1);
+            await addManyToCart(productOrItems);
+          } catch (err) {
+            console.error("Failed to add staged variations to wholesale cart:", err);
+          }
+        } else if (productOrItems) {
+          try {
+            await addToCart(productOrItems, productOrItems.qty || 1);
           } catch (err) {
             console.error("Failed to add to wholesale cart:", err);
           }
@@ -375,11 +416,11 @@ export function CustomerProvider({ children }) {
         setCartDrawerOpen(true);
         return;
       }
-      setPendingProduct(product);
+      setPendingProduct(productOrItems);
       setAuthModalMode("register");
       setAuthModalOpen(true);
     },
-    [customer, addToCart]
+    [customer, addToCart, addManyToCart]
   );
 
   const isInList = useCallback(
@@ -430,6 +471,7 @@ export function CustomerProvider({ children }) {
         refreshOrders,
         toggleSaved,
         addToCart,
+        addManyToCart,
         updateCartQty,
         updateCartItemNote,
         removeFromCart,
