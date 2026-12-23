@@ -10,13 +10,13 @@ const COLLECTION_NAMES = [
   "All Products",
 ];
 
-// Two collapsible mobile hamburger menus: Top-Right (Header menu) & Bottom-Left (Footer menu)
+// Top-Right mobile hamburger menu & Bottom-Left icon-only Cart + Account buttons
 export default function MobileMenus({
   onContactClick,
   activeCollectionIdx = 0,
   onCollectionSwitch,
 }) {
-  const [openMenu, setOpenMenu] = useState(null); // "top" | "bottom" | null
+  const [openMenu, setOpenMenu] = useState(null); // "top" | null
   const {
     customer,
     cartSummary,
@@ -48,11 +48,7 @@ export default function MobileMenus({
 
   const handleCart = () => {
     closeAll();
-    if (customer) {
-      setCartDrawerOpen(true);
-    } else {
-      openUnlockWholesale(null);
-    }
+    setCartDrawerOpen(true);
   };
 
   const handleWholesale = () => {
@@ -73,21 +69,43 @@ export default function MobileMenus({
         <HamburgerIcon isOpen={openMenu === "top"} />
       </button>
 
-      {/* Bottom-Left Hamburger Button (mobile <= 820px) */}
-      <button
-        type="button"
-        className="mobile-hamburger mobile-hamburger-bottom"
-        aria-label="Open footer menu"
-        aria-expanded={openMenu === "bottom"}
-        onClick={() => setOpenMenu((cur) => (cur === "bottom" ? null : "bottom"))}
-      >
-        <HamburgerIcon isOpen={openMenu === "bottom"} />
-        {cartQty > 0 && <span className="mobile-cart-dot">{cartQty}</span>}
-      </button>
+      {/* Bottom-Left Icon-Only Cart + Account Actions (mobile <= 820px) */}
+      <div className="mobile-bottom-actions" aria-label="Cart and Account">
+        <button
+          type="button"
+          className="mobile-icon-btn mobile-icon-cart"
+          aria-label={`Open cart (${cartQty} items)`}
+          onClick={handleCart}
+        >
+          <CartIcon />
+          {cartQty > 0 && <span className="mobile-cart-dot">{cartQty}</span>}
+        </button>
 
-      {/* Backdrop + Collapsible Drawers */}
+        {customer ? (
+          <Link
+            href="/account"
+            className="mobile-icon-btn mobile-icon-account"
+            aria-label="Go to your account"
+            onClick={closeAll}
+          >
+            <AccountIcon />
+            <span className="mobile-account-dot" aria-hidden="true" />
+          </Link>
+        ) : (
+          <button
+            type="button"
+            className="mobile-icon-btn mobile-icon-account"
+            aria-label="Sign in or register"
+            onClick={handleAccount}
+          >
+            <AccountIcon />
+          </button>
+        )}
+      </div>
+
+      {/* Backdrop + Collapsible Top Drawer */}
       <AnimatePresence>
-        {openMenu && (
+        {openMenu === "top" && (
           <motion.div
             key="mobile-menu-backdrop"
             initial={{ opacity: 0 }}
@@ -104,25 +122,22 @@ export default function MobileMenus({
               WebkitBackdropFilter: "blur(6px)",
               display: "flex",
               flexDirection: "column",
-              justifyContent: openMenu === "top" ? "flex-start" : "flex-end",
-              alignItems: openMenu === "top" ? "flex-end" : "flex-start",
-              padding:
-                openMenu === "top"
-                  ? "68px 12px 16px 12px"
-                  : "16px 12px 62px 12px",
+              justifyContent: "flex-start",
+              alignItems: "flex-end",
+              padding: "68px 12px 16px 12px",
             }}
           >
             <motion.aside
-              key={`mobile-drawer-${openMenu}`}
-              initial={{ opacity: 0, y: openMenu === "top" ? -18 : 18, scale: 0.97 }}
+              key="mobile-drawer-top"
+              initial={{ opacity: 0, y: -18, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: openMenu === "top" ? -18 : 18, scale: 0.97 }}
+              exit={{ opacity: 0, y: -18, scale: 0.97 }}
               transition={{ type: "spring", stiffness: 420, damping: 32 }}
               onClick={(e) => e.stopPropagation()}
               className="mobile-menu-panel"
             >
               <div className="mobile-menu-header">
-                <span>{openMenu === "top" ? "Menu & Policies" : "Quick Actions"}</span>
+                <span>Menu & Policies</span>
                 <button
                   type="button"
                   onClick={closeAll}
@@ -244,9 +259,46 @@ export default function MobileMenus({
           top: 13px;
           right: 14px;
         }
-        .mobile-hamburger-bottom {
+        .mobile-bottom-actions {
+          position: fixed;
           bottom: 10px;
           left: 10px;
+          z-index: 115;
+          display: none;
+          align-items: center;
+          gap: 6px;
+        }
+        .mobile-icon-btn {
+          position: relative;
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          border: 1px solid var(--hbs-btn-border, #dcdcdc);
+          background: var(--hbs-btn-bg, #ffffff);
+          color: var(--hbs-btn-text, #222222);
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          padding: 0;
+          text-decoration: none;
+          transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+        }
+        .mobile-icon-btn:hover {
+          background: var(--hbs-btn-hover-bg, #2c1a0e);
+          color: var(--hbs-btn-hover-text, #ffffff);
+          border-color: var(--hbs-btn-hover-bg, #2c1a0e);
+        }
+        .mobile-icon-cart {
+          background: var(--hbs-accent-bg, #3b2314);
+          border-color: var(--hbs-accent-bg, #3b2314);
+          color: var(--hbs-accent-text, #f8f3ed);
+        }
+        .mobile-icon-cart:hover {
+          background: var(--hbs-btn-hover-bg, #2c1a0e);
+          border-color: var(--hbs-btn-hover-bg, #2c1a0e);
+          color: var(--hbs-btn-hover-text, #ffffff);
         }
         .mobile-cart-dot {
           position: absolute;
@@ -256,13 +308,23 @@ export default function MobileMenus({
           height: 17px;
           padding: 0 4px;
           border-radius: 999px;
-          background: var(--hbs-accent-bg, #3b2314);
-          color: var(--hbs-accent-text, #f8f3ed);
+          background: #111111;
+          color: #ffffff;
           font-size: 10px;
           font-weight: 700;
           display: inline-flex;
           align-items: center;
           justify-content: center;
+          border: 1.5px solid #fff;
+        }
+        .mobile-account-dot {
+          position: absolute;
+          top: 5px;
+          right: 5px;
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: #16a34a;
           border: 1.5px solid #fff;
         }
         .mobile-menu-panel {
@@ -382,8 +444,18 @@ export default function MobileMenus({
           }
         }
         @media (max-width: 820px) {
-          .mobile-hamburger-bottom {
+          .mobile-bottom-actions {
             display: inline-flex;
+          }
+        }
+        @media (max-width: 480px) {
+          .mobile-bottom-actions {
+            gap: 5px;
+          }
+          .mobile-icon-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
           }
         }
         @media (min-width: 769px) {
@@ -413,3 +485,23 @@ function HamburgerIcon({ isOpen }) {
     </svg>
   );
 }
+
+function CartIcon() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+      <line x1="3" y1="6" x2="21" y2="6" />
+      <path d="M16 10a4 4 0 0 1-8 0" />
+    </svg>
+  );
+}
+
+function AccountIcon() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </svg>
+  );
+}
+

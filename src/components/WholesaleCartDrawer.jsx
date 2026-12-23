@@ -17,6 +17,8 @@ export default function WholesaleCartDrawer() {
     updateCartItemNote,
     removeFromCart,
     openUnlockWholesale,
+    setAuthModalMode,
+    setAuthModalOpen,
     placeOrder,
   } = useCustomer();
 
@@ -83,7 +85,8 @@ export default function WholesaleCartDrawer() {
             style={{
               width: "100%",
               maxWidth: "420px",
-              height: "100%",
+              height: "100dvh",
+              maxHeight: "100%",
               background: "#fff",
               boxShadow: "-12px 0 40px rgba(0,0,0,0.12)",
               display: "flex",
@@ -140,7 +143,65 @@ export default function WholesaleCartDrawer() {
                 </div>
               )}
 
-              {cart.length === 0 ? (
+              {!customer ? (
+                <div style={{ textAlign: "center", color: "#555", padding: "44px 16px", fontSize: "13.5px", display: "flex", flexDirection: "column", alignItems: "center", gap: "14px" }}>
+                  <div style={{ width: "52px", height: "52px", borderRadius: "50%", background: "#f4f1ee", color: "#3b2314", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                      <line x1="3" y1="6" x2="21" y2="6" />
+                      <path d="M16 10a4 4 0 0 1-8 0" />
+                    </svg>
+                  </div>
+                  <div style={{ lineHeight: 1.5 }}>
+                    <strong style={{ color: "#111", display: "block", fontSize: "15px", marginBottom: "4px" }}>
+                      Your cart is empty
+                    </strong>
+                    Sign in or create an account to save items, unlock 50% wholesale pricing, and checkout.
+                  </div>
+                  <div style={{ display: "flex", gap: "8px", width: "100%", maxWidth: "280px", marginTop: "4px" }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthModalMode("login");
+                        setAuthModalOpen(true);
+                      }}
+                      style={{
+                        flex: 1,
+                        padding: "11px 12px",
+                        borderRadius: "10px",
+                        border: "1px solid #d4d4d8",
+                        background: "#fff",
+                        color: "#111",
+                        fontSize: "13px",
+                        fontWeight: "600",
+                        cursor: "pointer",
+                      }}
+                    >
+                      Sign In
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthModalMode("register");
+                        setAuthModalOpen(true);
+                      }}
+                      style={{
+                        flex: 1,
+                        padding: "11px 12px",
+                        borderRadius: "10px",
+                        border: "none",
+                        background: "#3b2314",
+                        color: "#fff",
+                        fontSize: "13px",
+                        fontWeight: "600",
+                        cursor: "pointer",
+                      }}
+                    >
+                      Register
+                    </button>
+                  </div>
+                </div>
+              ) : cart.length === 0 ? (
                 <div style={{ textAlign: "center", color: "#777", padding: "48px 16px", fontSize: "13.5px" }}>
                   Your wholesale cart is empty.<br />Select any product and click <strong>Unlock 50%</strong> to add it.
                 </div>
@@ -221,7 +282,7 @@ export default function WholesaleCartDrawer() {
             </div>
 
             {/* Footer totals */}
-            <div style={{ padding: "16px 22px", borderTop: "1px solid rgba(0,0,0,0.08)", background: "#fafafa", display: "flex", flexDirection: "column", gap: "10px" }}>
+            <div style={{ padding: "16px 22px", paddingBottom: "max(16px, env(safe-area-inset-bottom))", borderTop: "1px solid rgba(0,0,0,0.08)", background: "#fafafa", display: "flex", flexDirection: "column", gap: "10px" }}>
               {cart.length > 0 && (
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "11px", fontWeight: "600", color: "#555" }}>

@@ -1571,18 +1571,18 @@ export function UnifiedControlBar({
         @media (max-width: 820px) {
           .control-bar-bottom {
             bottom: 10px !important;
-            left: 54px !important;
+            left: 96px !important;
             right: 10px !important;
             align-items: center !important;
           }
           .control-bar-bottom .control-bar-island {
-            max-width: calc(100vw - 66px) !important;
+            max-width: calc(100vw - 108px) !important;
           }
         }
         @media (max-width: 768px) {
           .control-bar-bottom {
             bottom: 10px !important;
-            left: 54px !important;
+            left: 96px !important;
             right: 10px !important;
             align-items: center !important;
           }
@@ -1606,6 +1606,11 @@ export function UnifiedControlBar({
         @media (max-width: 480px) {
           .control-bar-bottom {
             bottom: 10px !important;
+            left: 89px !important;
+            right: 8px !important;
+          }
+          .control-bar-bottom .control-bar-island {
+            max-width: calc(100vw - 97px) !important;
           }
           .control-bar-top {
             top: 14px !important;
