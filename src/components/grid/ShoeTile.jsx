@@ -52,6 +52,7 @@ export function ShoeTile({
     titleFontSize,
     priceFontSize,
     onOpenGallery,
+    galleryOpen = false,
 }) {
     const ref = useRef();
     const imageRef = useRef();
@@ -643,7 +644,7 @@ export function ShoeTile({
             )}
 
             <CloseButton
-                isActive={isActive}
+                isActive={isActive && !galleryOpen}
                 position={[
                     imageDims.width / 2 - 0.15,
                     imageDims.height / 2 - 0.15,

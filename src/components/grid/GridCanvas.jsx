@@ -15,6 +15,7 @@ export function GridCanvas({
     colorFilter = EMPTY_COLORS,
     gridSettings,
     onOpenGallery,
+    galleryOpen = false,
 }) {
     const itemSize = gridSettings?.itemSize || CONFIG.itemSize;
     const gap = gridSettings?.gap ?? CONFIG.gap;
@@ -123,6 +124,7 @@ export function GridCanvas({
                         titleFontSize={titleFontSize}
                         priceFontSize={priceFontSize}
                         onOpenGallery={onOpenGallery}
+                        galleryOpen={galleryOpen}
                     />
                 );
             })}

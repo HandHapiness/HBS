@@ -607,6 +607,7 @@ export default function ShoeGrid({
                             onOpenGallery={(product, startIdx = 0) =>
                                 setGalleryState({ product, index: startIdx })
                             }
+                            galleryOpen={Boolean(galleryState)}
                         />
                     ))}
                 </Suspense>

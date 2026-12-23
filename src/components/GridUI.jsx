@@ -339,8 +339,36 @@ export function UnifiedControlBar({
     galleryTimeoutRef.current = setTimeout(() => setShowGallery(false), 200);
   };
 
-  // Check if product has gallery images
-  const hasGallery = activeProductData?.gallery?.length > 0;
+  // Filter out main image from gallery popover so only additional photos appear
+  const normalizeGalleryKey = (url) =>
+    String(url || "")
+      .trim()
+      .replace(/^https?:\/\/ik\.imagekit\.io\/[^/]+/i, "")
+      .replace(/^https?:\/\/(?:www\.)?handmadebestseller\.com/i, "")
+      .split("?")[0]
+      .split("#")[0]
+      .replace(/\/+$/, "")
+      .toLowerCase();
+
+  const galleryImages = React.useMemo(() => {
+    const raw = Array.isArray(activeProductData?.gallery) ? activeProductData.gallery : [];
+    const mainKey = normalizeGalleryKey(activeProductData?.image_url);
+    const seen = new Set();
+    if (mainKey) seen.add(mainKey);
+    const list = [];
+    for (const url of raw) {
+      const clean = String(url || "").trim();
+      if (!clean) continue;
+      const key = normalizeGalleryKey(clean);
+      if (key && !seen.has(key)) {
+        seen.add(key);
+        list.push(clean);
+      }
+    }
+    return list;
+  }, [activeProductData]);
+
+  const hasGallery = galleryImages.length > 0;
 
   return (
     <div
@@ -427,7 +455,7 @@ export function UnifiedControlBar({
                   )}
                   {hasGallery && (
                     <span style={{ fontSize: "10.5px", color: "#777" }}>
-                      {activeProductData.gallery.length} gallery photos
+                      {galleryImages.length} gallery photos
                     </span>
                   )}
                 </div>
@@ -512,7 +540,7 @@ export function UnifiedControlBar({
                 }}
               >
                 <img
-                  src={activeProductData.gallery[hoveredGalleryIdx] || activeProductData.gallery[0]}
+                  src={galleryImages[hoveredGalleryIdx] || galleryImages[0]}
                   alt={`${activeProductData.title} - zoomed view`}
                   style={{
                     width: "100%",
@@ -535,7 +563,7 @@ export function UnifiedControlBar({
                   fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
                   letterSpacing: "0.02em",
                 }}>
-                  {hoveredGalleryIdx + 1} / {activeProductData.gallery.length}
+                  {Math.min(hoveredGalleryIdx, Math.max(0, galleryImages.length - 1)) + 1} / {galleryImages.length}
                 </div>
               </motion.div>
             </AnimatePresence>
@@ -548,7 +576,7 @@ export function UnifiedControlBar({
               padding: "2px 0",
               scrollbarWidth: "none",
             }}>
-              {activeProductData.gallery.map((url, idx) => (
+              {galleryImages.map((url, idx) => (
                 <motion.div
                   key={idx}
                   initial={{ opacity: 0, scale: 0.8 }}
