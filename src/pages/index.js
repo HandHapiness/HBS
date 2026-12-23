@@ -1,6 +1,8 @@
 import Head from "next/head";
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import { getContentLive } from "@/pages/api/admin/content";
+import { getPublicStoreSettings } from "@/lib/integrationsStore";
 import { renderCustomHeadTags } from "@/components/CustomHeadInjector";
 
 // Dynamic import to avoid SSR issues with R3F
@@ -8,38 +10,160 @@ const ShoeGrid = dynamic(() => import("@/components/grid/ShoeGrid"), {
   ssr: false,
 });
 
+function buildSafeAbsUrl(base, target, fallback) {
+  const cleanBase = String(base || "https://www.handmadebestseller.com").replace(/\/+$/, "");
+  const t = String(target || fallback || "/logo.jpg").trim();
+  if (t.startsWith("https://") || t.startsWith("http://")) return t;
+  if (t.startsWith("/")) return `${cleanBase}${t}`;
+  return `${cleanBase}/${t}`;
+}
+
 export async function getServerSideProps() {
   try {
-    const { content } = await getContentLive();
+    const [{ content }, storeSettings] = await Promise.all([
+      getContentLive(),
+      getPublicStoreSettings(),
+    ]);
     return {
       props: {
         initialContent: content || null,
+        seoSettings: storeSettings?.seo || null,
       },
     };
   } catch {
     return {
       props: {
         initialContent: null,
+        seoSettings: null,
       },
     };
   }
 }
 
-export default function HomePage({ initialContent = null }) {
+export default function HomePage({ initialContent = null, seoSettings = null }) {
   const customHeadHtml = initialContent?.customHeadHtml || "";
+  const seo = seoSettings || {};
+  const title =
+    seo.siteTitle || "HandmadeBestSeller – Moroccan Leather Sandals, Bags & Decor";
+  const description =
+    seo.metaDescription ||
+    "Explore handmadebestseller's collection of handmade Moroccan leather sandals, palm leaf bags, and traditional home decor.";
+  const keywords = [seo.shortTailKeywords, seo.longTailKeywords]
+    .map((s) => String(s || "").trim())
+    .filter(Boolean)
+    .join(", ");
+  const canonicalBase = String(
+    seo.canonicalBaseUrl || "https://www.handmadebestseller.com"
+  ).replace(/\/+$/, "");
+  const ogImageUrl = buildSafeAbsUrl(canonicalBase, seo.ogImage, "/logo.jpg");
+
+  const h1Text = seo.h1 || "Handmade Moroccan Leather Sandals, Bags & Artisan Decor";
+  const h2Text = seo.h2 || "Ethically Crafted in Marrakech — Retail & 50% Off Wholesale";
+  const h3Text =
+    seo.h3 || "Direct Worldwide Shipping via DHL & FedEx with Custom Branding Options";
+  const aiSummary = seo.aiSummary || description;
+  const faqs = Array.isArray(seo.faqs) ? seo.faqs.filter((f) => f?.q && f?.a) : [];
+
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "HandmadeBestSeller",
+      url: canonicalBase,
+      logo: ogImageUrl,
+      description: aiSummary,
+      foundingDate: "2018",
+      sameAs: [],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "HandmadeBestSeller",
+      url: canonicalBase,
+      description,
+    },
+  ];
+
+  if (faqs.length > 0) {
+    structuredData.push({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faqs.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: f.a,
+        },
+      })),
+    });
+  }
 
   return (
     <>
       <Head>
-        <title>handmadebestseller</title>
-        <meta
-          name="description"
-          content="Explore handmadebestseller's collection of handmade Moroccan leather sandals, palm leaf bags, and traditional home decor"
-        />
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        {keywords && <meta name="keywords" content={keywords} />}
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="robots" content="index, follow, max-image-preview:large" />
+        <link rel="canonical" href={`${canonicalBase}/`} />
         <link rel="icon" type="image/png" href="/favicon.png" />
+
+        {/* OpenGraph */}
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="HandmadeBestSeller" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={`${canonicalBase}/`} />
+        <meta property="og:image" content={ogImageUrl} />
+
+        {/* Twitter / X Cards */}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={ogImageUrl} />
+
+        {/* Safe JSON-LD for Google & AI Search Engines */}
+        {structuredData.map((schema, i) => (
+          <script
+            key={i}
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
+            }}
+          />
+        ))}
+
         {renderCustomHeadTags(customHeadHtml)}
       </Head>
+
+      {/* Semantic H1/H2/H3 & AI summary kept accessible to crawlers without covering the 3D storefront */}
+      <section
+        aria-label="HandmadeBestSeller Overview"
+        style={{
+          position: "absolute",
+          width: "1px",
+          height: "1px",
+          padding: 0,
+          margin: "-1px",
+          overflow: "hidden",
+          clip: "rect(0, 0, 0, 0)",
+          whiteSpace: "nowrap",
+          border: 0,
+        }}
+      >
+        <h1>{h1Text}</h1>
+        <h2>{h2Text}</h2>
+        <h3>{h3Text}</h3>
+        <p>{aiSummary}</p>
+        {keywords && <p>Keywords: {keywords}</p>}
+        <Link href="/become-a-partner">Become a Partner &amp; Wholesale CSV Feed</Link>
+        <Link href="/shipping-policy">Shipping Policy</Link>
+        <Link href="/return-policy">Return Policy</Link>
+        <Link href="/privacy-policy">Privacy Policy</Link>
+      </section>
+
       <ShoeGrid initialContent={initialContent} />
     </>
   );

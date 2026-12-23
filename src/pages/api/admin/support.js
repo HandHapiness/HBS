@@ -7,6 +7,7 @@ import {
   getAgentsConfig,
   saveAgentsConfig,
 } from "@/lib/customerAuth";
+import { notifySupportReply } from "@/lib/notifications";
 
 export default async function handler(req, res) {
   const decoded = authenticateRequest(req);
@@ -73,6 +74,9 @@ export default async function handler(req, res) {
     msg.status = status;
 
     await saveSupportMessages(messages);
+    notifySupportReply(msg, cleanReply).catch((e) =>
+      console.error("Support reply email error:", e?.message)
+    );
     return res.status(200).json({ success: true, message: msg });
   }
 

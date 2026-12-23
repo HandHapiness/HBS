@@ -6,7 +6,7 @@ const nextConfig = {
   compress: true,
   poweredByHeader: false,
   experimental: {
-    optimizePackageImports: ["framer-motion", "lucide-react", "@react-three/drei"],
+    optimizePackageImports: ["framer-motion", "@react-three/drei"],
   },
   webpack: (config) => {
     config.module.rules.push({

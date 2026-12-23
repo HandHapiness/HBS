@@ -9,6 +9,7 @@ import {
   buildWhatsAppUrl,
   DEFAULT_SUPPORT_AGENTS,
 } from "@/lib/customerAuth";
+import { notifyAdmins } from "@/lib/notifications";
 
 const MIN_ISSUE_EXPLANATION_CHARS = 600;
 
@@ -175,20 +176,17 @@ export default async function handler(req, res) {
       const waText = `Issue Report from ${authed.name} (${authed.email})\nOrder: ${order.orderNumber}\nItems: ${normalizedItems.map((i) => `${i.title} [${i.sku || "N/A"}] (${i.variation})`).join(", ")}\n\n${cleanExplanation.slice(0, 400)}`;
       const whatsappUrl = buildWhatsAppUrl(agent.whatsappNumber, waText);
 
-      const token = process.env.TELEGRAM_BOT_TOKEN;
-      const chatId = process.env.TELEGRAM_CHAT_ID;
-      if (token && chatId) {
-        try {
-          const text = `*New Issue Report — ${order.orderNumber}*\n*Customer:* ${authed.name} (${authed.email})\n*Items:* ${normalizedItems.map((i) => `${i.title} (${i.sku || "N/A"} · ${i.variation})`).join("; ")}\n\n${cleanExplanation.slice(0, 800)}`;
-          await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ chat_id: chatId, text, parse_mode: "Markdown" }),
-          });
-        } catch (e) {
-          console.error("Telegram issue notification error:", e.message);
-        }
-      }
+      notifyAdmins({
+        title: `New Issue Report — Order ${order.orderNumber}`,
+        emailSubject: `Issue Report: Order ${order.orderNumber} (${authed.name})`,
+        lines: [
+          `Customer: ${authed.name} (${authed.email})`,
+          authed.phone ? `Phone: ${authed.phone}` : "",
+          `Items: ${normalizedItems.map((i) => `${i.title} (${i.sku || "N/A"} · ${i.variation})`).join("; ")}`,
+          "",
+          cleanExplanation.slice(0, 1200),
+        ].filter(Boolean),
+      }).catch((e) => console.error("Issue alert error:", e?.message));
 
       return res.status(201).json({
         success: true,
@@ -292,21 +290,18 @@ export default async function handler(req, res) {
       }
     }
 
-    // Notify Telegram if configured
-    const token = process.env.TELEGRAM_BOT_TOKEN;
-    const chatId = process.env.TELEGRAM_CHAT_ID;
-    if (token && chatId) {
-      try {
-        const text = `*Support Message for ${agent.name}*\n*From:* ${authed.name} (${authed.email})\n*Subject:* ${savedEntry.subject}\n\n${cleanMsg}`;
-        await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ chat_id: chatId, text, parse_mode: "Markdown" }),
-        });
-      } catch (e) {
-        console.error("Telegram support notification error:", e.message);
-      }
-    }
+    // Notify all Admin Emails + Telegram Bot asynchronously
+    notifyAdmins({
+      title: `Support Message for ${agent.name} — ${savedEntry.subject}`,
+      emailSubject: `Customer Chat: ${savedEntry.subject} (${authed.name})`,
+      lines: [
+        `From: ${authed.name} (${authed.email})`,
+        authed.phone ? `Phone: ${authed.phone}` : "",
+        `Agent: ${agent.name}`,
+        "",
+        cleanMsg,
+      ].filter(Boolean),
+    }).catch((e) => console.error("Support alert error:", e?.message));
 
     return res.status(201).json({
       success: true,

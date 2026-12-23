@@ -10,7 +10,22 @@ const MIME_TYPES = {
   ".gif": "image/gif",
   ".svg": "image/svg+xml",
   ".avif": "image/avif",
+  ".eps": "application/postscript",
 };
+
+function applySecurityHeaders(res, ext) {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+  if (ext === ".svg") {
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'"
+    );
+  } else if (ext === ".eps") {
+    res.setHeader("Content-Disposition", "attachment");
+  }
+}
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
@@ -23,18 +38,24 @@ export default async function handler(req, res) {
   }
 
   // Prevent path traversal
-  const safeParts = slug.map((part) => path.basename(String(part)));
+  const safeParts = slug
+    .map((part) => path.basename(String(part)))
+    .filter((part) => part && part !== "." && part !== "..");
+  if (safeParts.length === 0) {
+    return res.status(400).json({ error: "Invalid media path" });
+  }
+
   const relPath = safeParts.join("/");
   const ext = path.extname(relPath).toLowerCase();
   const contentType = MIME_TYPES[ext] || "application/octet-stream";
 
   // 1. Serve from local public/ if available (localhost or post-build)
-  const localPath = path.join(process.cwd(), "public", ...safeParts);
-  if (fs.existsSync(localPath)) {
+  const publicRoot = path.resolve(process.cwd(), "public");
+  const localPath = path.resolve(publicRoot, ...safeParts);
+  if (localPath.startsWith(publicRoot + path.sep) && fs.existsSync(localPath)) {
     const buffer = fs.readFileSync(localPath);
     res.setHeader("Content-Type", contentType);
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    applySecurityHeaders(res, ext);
     return res.status(200).send(buffer);
   }
 
@@ -61,10 +82,9 @@ export default async function handler(req, res) {
 
     const arrayBuffer = await ghRes.arrayBuffer();
     res.setHeader("Content-Type", contentType);
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    applySecurityHeaders(res, ext);
     return res.status(200).send(Buffer.from(arrayBuffer));
-  } catch (err) {
+  } catch {
     return res.status(500).json({ error: "Failed to load media" });
   }
 }

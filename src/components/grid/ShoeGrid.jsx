@@ -720,6 +720,7 @@ export default function ShoeGrid({
                         imageUrl={gridSettings.bgImageUrl}
                         imageLayout={gridSettings.bgImageLayout}
                         imageTint={gridSettings.bgImageTint}
+                        imageBlendMode={gridSettings.bgImageBlendMode}
                     />
                     <fog
                         attach="fog"

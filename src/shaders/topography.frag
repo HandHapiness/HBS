@@ -12,6 +12,8 @@ uniform sampler2D uTexture;
 uniform float uHasTexture;
 uniform float uImageLayout;
 uniform float uImageTint;
+uniform float uImageBlendMode;
+uniform float uIsOpaque;
 uniform float uTexAspect;
 varying vec2 vUv;
 
@@ -38,7 +40,7 @@ void main() {
   // Subtle film grain for procedural shapes
   float grain = (fract(sin(dot(vUv, vec2(12.9898, 78.233) * 2.0)) * 43758.5453) - 0.5) * 0.15;
 
-  // Pattern 6: Custom Transparent PNG Image
+  // Pattern 6: Custom Media Image (PNG, JPG, JPEG, WebP, SVG, or converted EPS motion)
   if (uPattern > 5.5) {
     if (uHasTexture < 0.5) {
       gl_FragColor = vec4(0.0);
@@ -51,26 +53,62 @@ void main() {
     float finalMask = mask;
 
     if (uImageLayout < 0.5) {
-      // Tiled seamless pattern mode
+      // Tiled seamless motion pattern mode
       vec2 tileUv = centeredUv * max(uScale * 0.65, 0.25);
       tileUv.x /= texAspect;
-      tileUv += vec2(uTime * 0.025, sin(uTime * 0.2 + tileUv.x * 1.2) * 0.025);
+      tileUv += vec2(
+        uTime * 0.028,
+        sin(uTime * 0.22 + tileUv.x * 1.15) * 0.028
+      );
       sampleUv = tileUv + 0.5;
       finalMask = 1.0 - smoothstep(0.56, 0.72, dist);
     } else {
-      // Single centered transparent PNG mode
-      float imgSize = max(uScale * 0.32, 0.18);
+      // Single centered motion image mode
+      float breathe = 1.0 + sin(uTime * 0.35) * 0.022;
+      float imgSize = max(uScale * 0.32, 0.18) * breathe;
       vec2 imgUv = centeredUv / imgSize;
       imgUv.x /= texAspect;
-      imgUv.y += sin(uTime * 0.45) * 0.012;
+      imgUv.y += sin(uTime * 0.45) * 0.015;
       sampleUv = imgUv + 0.5;
       inBounds = step(0.0, sampleUv.x) * step(sampleUv.x, 1.0) * step(0.0, sampleUv.y) * step(sampleUv.y, 1.0);
       finalMask = 1.0 - smoothstep(0.46, 0.5, max(abs(uv.x - 0.5), abs(uv.y - 0.5)));
     }
 
     vec4 texColor = texture2D(uTexture, sampleUv);
+    float lum = dot(texColor.rgb, vec3(0.299, 0.587, 0.114));
+
+    // Blend mode:
+    // 0 = auto (smart: extract dark lines if opaque + tinted, otherwise preserve original)
+    // 1 = original image
+    // 2 = extract dark lines on light background (e.g. black-on-white JPG/EPS)
+    // 3 = extract light lines on dark background
+    float effectiveAlpha = texColor.a;
     vec3 finalRgb = uImageTint > 0.5 ? uColor : texColor.rgb;
-    float finalAlpha = texColor.a * uLineOpacity * finalMask * uOpacity * inBounds;
+
+    if (uImageBlendMode > 1.5 && uImageBlendMode < 2.5) {
+      // Extract dark lines / shapes
+      effectiveAlpha = texColor.a * smoothstep(0.06, 0.75, 1.0 - lum);
+      finalRgb = uImageTint > 0.5 ? uColor : texColor.rgb;
+    } else if (uImageBlendMode > 2.5) {
+      // Extract light lines / shapes
+      effectiveAlpha = texColor.a * smoothstep(0.18, 0.85, lum);
+      finalRgb = uImageTint > 0.5 ? uColor : texColor.rgb;
+    } else if (uImageBlendMode < 0.5 && uIsOpaque > 0.5 && uImageTint > 0.5) {
+      // Auto mode on opaque JPG/JPEG when user enables Tint w/ Line Color:
+      // knock out bright background instead of filling screen with solid color
+      effectiveAlpha = smoothstep(0.06, 0.75, 1.0 - lum);
+      finalRgb = uColor;
+    } else if (uImageBlendMode > 0.5 && uImageBlendMode < 1.5) {
+      // Original image mode: keep RGB intact
+      finalRgb = texColor.rgb;
+      effectiveAlpha = texColor.a;
+    } else if (uIsOpaque > 0.5 && uImageTint < 0.5) {
+      // Auto mode on opaque JPG/JPEG without tint: keep artwork RGB cleanly
+      finalRgb = texColor.rgb;
+      effectiveAlpha = texColor.a;
+    }
+
+    float finalAlpha = effectiveAlpha * uLineOpacity * finalMask * uOpacity * inBounds;
     gl_FragColor = vec4(finalRgb, finalAlpha);
     return;
   }

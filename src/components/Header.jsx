@@ -1,14 +1,6 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { Cinzel } from "next/font/google";
 import { DEFAULT_LAYOUT, parseSlot } from "@/lib/layoutConfig";
-
-// Engraved Roman serif font matching the embossed typography inside /public/logo.jpg
-const cinzel = Cinzel({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  display: "swap",
-});
 
 export default function Header({ layout = DEFAULT_LAYOUT, logoUrl: propLogoUrl }) {
   const [cmsLogoUrl, setCmsLogoUrl] = useState("/logo.jpg");
@@ -84,7 +76,7 @@ export default function Header({ layout = DEFAULT_LAYOUT, logoUrl: propLogoUrl }
       {/* Slot 2: Brand Wordmark matching the embossed serif font inside the logo */}
       {!brandSlot.hidden && (
         <div
-          className={`hbs-slot hbs-slot-${brandSlot.slot} header-brand-slot ${cinzel.className}`}
+          className={`hbs-slot hbs-slot-${brandSlot.slot} header-brand-slot`}
           style={{ pointerEvents: "none" }}
         >
           <span className="brand-diamond" aria-hidden="true">✦</span>
@@ -108,6 +100,9 @@ export default function Header({ layout = DEFAULT_LAYOUT, logoUrl: propLogoUrl }
           <Link href="/privacy-policy" className="policy-pill-btn">
             Privacy
           </Link>
+          <Link href="/become-a-partner" className="policy-pill-btn">
+            Partner
+          </Link>
         </nav>
       )}
 
@@ -117,6 +112,7 @@ export default function Header({ layout = DEFAULT_LAYOUT, logoUrl: propLogoUrl }
           align-items: center;
           gap: 12px;
           white-space: nowrap;
+          font-family: 'Cinzel', Georgia, 'Times New Roman', serif;
         }
         .brand-wordmark {
           font-size: clamp(13px, 1.45vw, 19px);

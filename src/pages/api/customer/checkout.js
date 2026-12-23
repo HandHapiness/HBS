@@ -1,25 +1,12 @@
 // src/pages/api/customer/checkout.js
-import Stripe from "stripe";
-import fs from "fs";
-import path from "path";
 import { authenticateCustomer } from "@/lib/customerAuth";
+import { getStripeContext } from "@/lib/stripeClient";
 import {
   getWholesaleOfferStatus,
   getWholesalePrice,
   parsePriceNumber,
   summarizeCart,
 } from "@/lib/wholesale";
-
-function getStripeCurrency() {
-  try {
-    const contentFile = path.resolve(process.cwd(), "backend/content.json");
-    if (fs.existsSync(contentFile)) {
-      const content = JSON.parse(fs.readFileSync(contentFile, "utf8"));
-      return String(content?.stripe?.currency || "usd").toLowerCase();
-    }
-  } catch {}
-  return "usd";
-}
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -32,7 +19,8 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: "Please sign in first." });
   }
 
-  if (!process.env.STRIPE_SECRET_KEY) {
+  const { stripe, enabled, currency: stripeCurrency } = await getStripeContext();
+  if (!stripe || !enabled) {
     return res.status(500).json({ error: "Stripe is not configured on the server." });
   }
 
@@ -57,7 +45,7 @@ export default async function handler(req, res) {
     const origin =
       req.headers.origin || (host ? `${proto}://${host}` : "https://www.handmadebestseller.com");
 
-    const currency = getStripeCurrency();
+    const currency = stripeCurrency || "usd";
 
     const lineItems = cart
       .map((item) => {
@@ -103,7 +91,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "No valid priced items in cart." });
     }
 
-    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+    // Reuses cached warm Stripe client instance
 
     const session = await stripe.checkout.sessions.create({
       mode: "payment",

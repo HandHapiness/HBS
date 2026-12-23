@@ -2,6 +2,7 @@
 import { authenticateRequest } from "@/lib/adminAuth";
 import { getProductsLive, saveProductsLive } from "@/lib/productsStore";
 import { normalizeColorHex, getSizeAbbr, extractVariationsFromProduct } from "@/lib/productVariations";
+import { autoPostNewProduct } from "@/lib/socialPoster";
 
 function normalizePrice(value) {
   const str = String(value ?? "").trim();
@@ -138,6 +139,7 @@ export default async function handler(req, res) {
             ? product.gallery.map((u) => String(u).trim()).filter(Boolean)
             : [],
           status: product.status === "draft" ? "draft" : "active",
+          gmcEnabled: product.gmcEnabled !== undefined ? Boolean(product.gmcEnabled) : true,
           createdAt: now,
           updatedAt: now,
           ...(product.details && typeof product.details === "object"
@@ -151,6 +153,12 @@ export default async function handler(req, res) {
 
         products.unshift(newProduct);
         await saveProductsLive(products, `Add ${newProduct.title} [skip ci]`, sha);
+
+        if (newProduct.status === "active") {
+          autoPostNewProduct(newProduct).catch((e) =>
+            console.error("Social auto-post error:", e?.message)
+          );
+        }
 
         return res.status(201).json({ success: true, product: newProduct });
       }
@@ -183,6 +191,9 @@ export default async function handler(req, res) {
           status: product.status !== undefined
             ? (product.status === "draft" ? "draft" : "active")
             : (products[index].status || "active"),
+          gmcEnabled: product.gmcEnabled !== undefined
+            ? Boolean(product.gmcEnabled)
+            : (products[index].gmcEnabled !== undefined ? products[index].gmcEnabled : true),
           createdAt: products[index].createdAt || now,
           updatedAt: now,
           ...(product.details && typeof product.details === "object"

@@ -7,6 +7,7 @@ import {
   DEFAULT_CONFIG as DEFAULT_GRID,
   BG_PATTERN_OPTIONS,
   BG_IMAGE_LAYOUTS,
+  BG_IMAGE_BLEND_MODES,
 } from "@/components/grid/gridConfig";
 import {
   LAYOUT_SLOTS,
@@ -93,10 +94,10 @@ export default function AdminContent() {
     }));
   };
 
-  const handleBgPngUpload = async (e) => {
-    const file = e.target.files?.[0];
+  const handleBgMediaUpload = async (e) => {
+    const selectedFiles = Array.from(e.target.files || []);
     e.target.value = "";
-    if (!file) return;
+    if (selectedFiles.length === 0) return;
 
     setErrorMsg("");
     setSuccessMsg("");
@@ -105,7 +106,9 @@ export default function AdminContent() {
 
     try {
       const formData = new FormData();
-      formData.append("file", file);
+      selectedFiles.forEach((file) => {
+        formData.append("files", file);
+      });
       const res = await fetch("/api/admin/upload?folder=backgrounds", {
         method: "POST",
         headers: {
@@ -114,23 +117,117 @@ export default function AdminContent() {
         body: formData,
       });
       const data = await res.json();
-      if (!res.ok || !data?.url) {
-        throw new Error(data?.error || "Failed to upload transparent PNG");
+      const uploadedFiles = Array.isArray(data?.files) && data.files.length > 0
+        ? data.files
+        : data?.url
+        ? [{
+            id: `bg_${Date.now()}`,
+            url: data.url,
+            sourceUrl: data.url,
+            name: selectedFiles[0]?.name || "background",
+            ext: (selectedFiles[0]?.name || "").split(".").pop()?.toLowerCase() || "png",
+            isMotion: false,
+            converted: false,
+          }]
+        : [];
+
+      if (!res.ok || uploadedFiles.length === 0) {
+        throw new Error(data?.error || "Failed to upload background media");
       }
-      setContent((prev) => ({
-        ...prev,
-        grid: {
-          ...(prev.grid || DEFAULT_GRID),
-          bgPattern: "custom-png",
-          bgImageUrl: data.url,
-        },
-      }));
-      setSuccessMsg("Transparent PNG uploaded! Click 'Save Website Changes' to publish it to the background.");
+
+      const firstRenderable = uploadedFiles.find(
+        (f) => !String(f.url || "").toLowerCase().endsWith(".eps")
+      ) || uploadedFiles[0];
+
+      setContent((prev) => {
+        const currentGrid = prev.grid || DEFAULT_GRID;
+        const existingLib = Array.isArray(currentGrid.bgImageLibrary)
+          ? currentGrid.bgImageLibrary
+          : [];
+        const existingUrls = new Set(existingLib.map((item) => item.url));
+        const newEntries = uploadedFiles
+          .filter((item) => item?.url && !existingUrls.has(item.url))
+          .map((item) => ({
+            id: item.id || `bg_${Date.now()}_${Math.round(Math.random() * 1e6)}`,
+            url: item.url,
+            sourceUrl: item.sourceUrl || item.url,
+            name: item.name || "background",
+            ext: item.ext || "png",
+            isMotion: Boolean(item.isMotion || item.ext === "eps"),
+            converted: Boolean(item.converted),
+          }));
+
+        return {
+          ...prev,
+          grid: {
+            ...currentGrid,
+            bgPattern: "custom-png",
+            bgImageUrl: firstRenderable.url,
+            bgImageLibrary: [...newEntries, ...existingLib].slice(0, 50),
+          },
+        };
+      });
+
+      const epsConvertedCount = uploadedFiles.filter((f) => f.ext === "eps" && f.converted).length;
+      const epsWarnings = uploadedFiles.filter((f) => f.warning).map((f) => `${f.name}: ${f.warning}`);
+      const fileErrors = Array.isArray(data?.errors) ? data.errors : [];
+
+      const parts = [
+        `${uploadedFiles.length} file${uploadedFiles.length > 1 ? "s" : ""} uploaded to library`,
+      ];
+      if (epsConvertedCount > 0) {
+        parts.push(`${epsConvertedCount} EPS motion file${epsConvertedCount > 1 ? "s" : ""} converted for 3D`);
+      }
+      parts.push("Click 'Save Website Changes' to publish.");
+      setSuccessMsg(parts.join(" • "));
+
+      if (fileErrors.length > 0 || epsWarnings.length > 0) {
+        const errLines = [
+          ...fileErrors.map((fe) => `${fe.name}: ${fe.error}`),
+          ...epsWarnings,
+        ];
+        setErrorMsg(errLines.join(" | "));
+      }
     } catch (err) {
-      setErrorMsg(err.message || "PNG upload failed");
+      setErrorMsg(err.message || "Background media upload failed");
     } finally {
       setUploadingBgPng(false);
     }
+  };
+
+  const handleSelectBgLibraryItem = (item) => {
+    if (!item?.url) return;
+    setContent((prev) => ({
+      ...prev,
+      grid: {
+        ...(prev.grid || DEFAULT_GRID),
+        bgPattern: "custom-png",
+        bgImageUrl: item.url,
+      },
+    }));
+  };
+
+  const handleRemoveBgLibraryItem = (itemUrl) => {
+    setContent((prev) => {
+      const currentGrid = prev.grid || DEFAULT_GRID;
+      const nextLib = (Array.isArray(currentGrid.bgImageLibrary) ? currentGrid.bgImageLibrary : []).filter(
+        (it) => it.url !== itemUrl
+      );
+      const removedActive = currentGrid.bgImageUrl === itemUrl;
+      const nextUrl = removedActive ? (nextLib[0]?.url || "") : currentGrid.bgImageUrl;
+      return {
+        ...prev,
+        grid: {
+          ...currentGrid,
+          bgImageLibrary: nextLib,
+          bgImageUrl: nextUrl,
+          bgPattern:
+            removedActive && !nextUrl && currentGrid.bgPattern === "custom-png"
+              ? "topography"
+              : currentGrid.bgPattern || "topography",
+        },
+      };
+    });
   };
 
   const handleLayoutChange = (itemKey, nextSlot) => {
@@ -834,13 +931,13 @@ export default function AdminContent() {
             </div>
           </div>
 
-          {/* Background Shader Pattern & Custom Transparent PNG */}
+          {/* Background Shader Pattern & Custom Media Library (PNG / JPG / JPEG / WebP / SVG / EPS) */}
           <div style={sectionStyle}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "16px", flexWrap: "wrap", marginBottom: "20px" }}>
               <div>
-                <h3 style={{ ...sectionTitleStyle, margin: "0 0 6px" }}>Background Shader &amp; Custom PNG</h3>
+                <h3 style={{ ...sectionTitleStyle, margin: "0 0 6px" }}>Background Shader &amp; Media Library</h3>
                 <p style={{ fontSize: "13px", color: "#aaa", margin: 0 }}>
-                  Switch between the original topography, 5 new Moroccan &amp; organic shader shapes, or upload a transparent PNG image to replace the background shader.
+                  Switch between the original topography, 5 Moroccan &amp; organic shader shapes, or upload multiple PNG, JPG, JPEG, WebP, SVG, and EPS motion background files.
                 </p>
               </div>
               <Link
@@ -999,7 +1096,7 @@ export default function AdminContent() {
               </div>
             </div>
 
-            {/* Custom Transparent PNG Upload Box */}
+            {/* Custom Multi-File Media Upload Box (PNG, JPG, JPEG, WebP, SVG, EPS Motion) */}
             <div
               style={{
                 background: "rgba(0,0,0,0.25)",
@@ -1007,158 +1104,333 @@ export default function AdminContent() {
                 borderRadius: "14px",
                 padding: "18px",
                 display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                justifyContent: "space-between",
+                flexDirection: "column",
                 gap: "16px",
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: "14px", flex: "1 1 280px" }}>
-                <div
-                  style={{
-                    width: "68px",
-                    height: "68px",
-                    borderRadius: "12px",
-                    border: "1px solid rgba(255,255,255,0.14)",
-                    backgroundImage:
-                      "linear-gradient(45deg, #27272a 25%, transparent 25%), linear-gradient(-45deg, #27272a 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #27272a 75%), linear-gradient(-45deg, transparent 75%, #27272a 75%)",
-                    backgroundSize: "14px 14px",
-                    backgroundPosition: "0 0, 0 7px, 7px -7px, -7px 0",
-                    backgroundColor: "#18181b",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    overflow: "hidden",
-                    flexShrink: 0,
-                  }}
-                >
-                  {content.grid?.bgImageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={content.grid.bgImageUrl}
-                      alt="Background PNG preview"
-                      style={{ width: "100%", height: "100%", objectFit: "contain" }}
-                    />
-                  ) : (
-                    <span style={{ fontSize: "11px", color: "#71717a", fontWeight: "600" }}>PNG</span>
-                  )}
-                </div>
-
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: "13.5px", fontWeight: "600", color: "#fff" }}>
-                    Custom Transparent PNG Background
-                  </div>
-                  <div style={{ fontSize: "12px", color: "#9ca3af", marginTop: "3px" }}>
-                    {content.grid?.bgImageUrl
-                      ? `Active image: ${content.grid.bgImageUrl}`
-                      : "Upload any PNG with a transparent background to replace the background shader."}
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-                <select
-                  value={content.grid?.bgImageLayout || "tile"}
-                  onChange={(e) => handleBgFieldChange("bgImageLayout", e.target.value)}
-                  style={{
-                    background: "#16161b",
-                    color: "#fff",
-                    border: "1px solid rgba(255,255,255,0.14)",
-                    borderRadius: "9px",
-                    padding: "8px 10px",
-                    fontSize: "12.5px",
-                    fontWeight: "600",
-                    cursor: "pointer",
-                  }}
-                >
-                  {BG_IMAGE_LAYOUTS.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.label}
-                    </option>
-                  ))}
-                </select>
-
-                <label
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    fontSize: "12.5px",
-                    color: "#e5e5e5",
-                    cursor: "pointer",
-                    padding: "7px 10px",
-                    borderRadius: "9px",
-                    background: "rgba(255,255,255,0.04)",
-                    border: "1px solid rgba(255,255,255,0.08)",
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={Boolean(content.grid?.bgImageTint)}
-                    onChange={(e) => handleBgFieldChange("bgImageTint", e.target.checked)}
-                    style={{ accentColor: "#a855f7", cursor: "pointer" }}
-                  />
-                  Tint w/ Line Color
-                </label>
-
-                <input
-                  ref={bgFileInputRef}
-                  type="file"
-                  accept="image/png,image/webp,image/svg+xml"
-                  onChange={handleBgPngUpload}
-                  style={{ display: "none" }}
-                />
-
-                <button
-                  type="button"
-                  onClick={() => bgFileInputRef.current?.click()}
-                  disabled={uploadingBgPng}
-                  style={{
-                    background: "#a855f7",
-                    color: "#fff",
-                    border: "none",
-                    borderRadius: "9px",
-                    padding: "9px 14px",
-                    fontSize: "12.5px",
-                    fontWeight: "600",
-                    cursor: uploadingBgPng ? "not-allowed" : "pointer",
-                    opacity: uploadingBgPng ? 0.7 : 1,
-                  }}
-                >
-                  {uploadingBgPng ? "Uploading..." : "Upload Transparent PNG"}
-                </button>
-
-                {content.grid?.bgImageUrl && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setContent((prev) => ({
-                        ...prev,
-                        grid: {
-                          ...(prev.grid || DEFAULT_GRID),
-                          bgImageUrl: "",
-                          bgPattern:
-                            prev.grid?.bgPattern === "custom-png"
-                              ? "topography"
-                              : prev.grid?.bgPattern || "topography",
-                        },
-                      }));
-                    }}
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "16px",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "14px", flex: "1 1 280px" }}>
+                  <div
                     style={{
-                      background: "rgba(239,68,68,0.14)",
-                      color: "#fca5a5",
-                      border: "1px solid rgba(239,68,68,0.28)",
+                      width: "68px",
+                      height: "68px",
+                      borderRadius: "12px",
+                      border: "1px solid rgba(255,255,255,0.14)",
+                      backgroundImage:
+                        "linear-gradient(45deg, #27272a 25%, transparent 25%), linear-gradient(-45deg, #27272a 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #27272a 75%), linear-gradient(-45deg, transparent 75%, #27272a 75%)",
+                      backgroundSize: "14px 14px",
+                      backgroundPosition: "0 0, 0 7px, 7px -7px, -7px 0",
+                      backgroundColor: "#18181b",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      overflow: "hidden",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {content.grid?.bgImageUrl &&
+                    !String(content.grid.bgImageUrl).toLowerCase().endsWith(".eps") ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={content.grid.bgImageUrl}
+                        alt="Active background preview"
+                        style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                      />
+                    ) : (
+                      <span style={{ fontSize: "10px", color: "#a1a1aa", fontWeight: "700", textAlign: "center", lineHeight: 1.2 }}>
+                        {String(content.grid?.bgImageUrl || "").toLowerCase().endsWith(".eps")
+                          ? "EPS"
+                          : "MEDIA"}
+                      </span>
+                    )}
+                  </div>
+
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: "13.5px", fontWeight: "600", color: "#fff" }}>
+                      Custom Background Media (PNG, JPG, JPEG, WebP, SVG, EPS)
+                    </div>
+                    <div style={{ fontSize: "12px", color: "#9ca3af", marginTop: "3px", wordBreak: "break-word" }}>
+                      {content.grid?.bgImageUrl
+                        ? `Active: ${content.grid.bgImageUrl}`
+                        : "Select one or multiple files at once. EPS motion backgrounds are converted automatically for smooth 3D playback."}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                  <select
+                    value={content.grid?.bgImageLayout || "tile"}
+                    onChange={(e) => handleBgFieldChange("bgImageLayout", e.target.value)}
+                    style={{
+                      background: "#16161b",
+                      color: "#fff",
+                      border: "1px solid rgba(255,255,255,0.14)",
                       borderRadius: "9px",
-                      padding: "9px 12px",
+                      padding: "8px 10px",
                       fontSize: "12.5px",
                       fontWeight: "600",
                       cursor: "pointer",
                     }}
                   >
-                    Remove PNG
+                    {BG_IMAGE_LAYOUTS.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={content.grid?.bgImageBlendMode || "auto"}
+                    onChange={(e) => handleBgFieldChange("bgImageBlendMode", e.target.value)}
+                    style={{
+                      background: "#16161b",
+                      color: "#fff",
+                      border: "1px solid rgba(255,255,255,0.14)",
+                      borderRadius: "9px",
+                      padding: "8px 10px",
+                      fontSize: "12.5px",
+                      fontWeight: "600",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {BG_IMAGE_BLEND_MODES.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <label
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      fontSize: "12.5px",
+                      color: "#e5e5e5",
+                      cursor: "pointer",
+                      padding: "7px 10px",
+                      borderRadius: "9px",
+                      background: "rgba(255,255,255,0.04)",
+                      border: "1px solid rgba(255,255,255,0.08)",
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(content.grid?.bgImageTint)}
+                      onChange={(e) => handleBgFieldChange("bgImageTint", e.target.checked)}
+                      style={{ accentColor: "#a855f7", cursor: "pointer" }}
+                    />
+                    Tint w/ Line Color
+                  </label>
+
+                  <input
+                    ref={bgFileInputRef}
+                    type="file"
+                    multiple
+                    accept="image/png,image/jpeg,image/jpg,image/webp,image/svg+xml,.eps,application/postscript,application/eps,application/x-eps,image/x-eps"
+                    onChange={handleBgMediaUpload}
+                    style={{ display: "none" }}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => bgFileInputRef.current?.click()}
+                    disabled={uploadingBgPng}
+                    style={{
+                      background: "#a855f7",
+                      color: "#fff",
+                      border: "none",
+                      borderRadius: "9px",
+                      padding: "9px 14px",
+                      fontSize: "12.5px",
+                      fontWeight: "600",
+                      cursor: uploadingBgPng ? "not-allowed" : "pointer",
+                      opacity: uploadingBgPng ? 0.7 : 1,
+                    }}
+                  >
+                    {uploadingBgPng ? "Uploading..." : "Upload Files (PNG / JPG / EPS)"}
                   </button>
-                )}
+
+                  {content.grid?.bgImageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setContent((prev) => ({
+                          ...prev,
+                          grid: {
+                            ...(prev.grid || DEFAULT_GRID),
+                            bgImageUrl: "",
+                            bgPattern:
+                              prev.grid?.bgPattern === "custom-png"
+                                ? "topography"
+                                : prev.grid?.bgPattern || "topography",
+                          },
+                        }));
+                      }}
+                      style={{
+                        background: "rgba(239,68,68,0.14)",
+                        color: "#fca5a5",
+                        border: "1px solid rgba(239,68,68,0.28)",
+                        borderRadius: "9px",
+                        padding: "9px 12px",
+                        fontSize: "12.5px",
+                        fontWeight: "600",
+                        cursor: "pointer",
+                      }}
+                    >
+                      Clear Active
+                    </button>
+                  )}
+                </div>
               </div>
+
+              {/* Saved Background Media Library Grid */}
+              {Array.isArray(content.grid?.bgImageLibrary) && content.grid.bgImageLibrary.length > 0 && (
+                <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "14px" }}>
+                  <div style={{ fontSize: "12px", fontWeight: "600", color: "#d4d4d8", marginBottom: "10px" }}>
+                    Uploaded Background Library ({content.grid.bgImageLibrary.length}) — click any item to apply
+                  </div>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fill, minmax(128px, 1fr))",
+                      gap: "10px",
+                    }}
+                  >
+                    {content.grid.bgImageLibrary.map((item) => {
+                      const isActive =
+                        content.grid?.bgPattern === "custom-png" &&
+                        content.grid?.bgImageUrl === item.url;
+                      const isRawEps = String(item.url || "").toLowerCase().endsWith(".eps");
+                      const extLabel = String(item.ext || "png").toUpperCase();
+                      return (
+                        <div
+                          key={item.id || item.url}
+                          style={{
+                            position: "relative",
+                            borderRadius: "10px",
+                            overflow: "hidden",
+                            border: isActive
+                              ? "2px solid #a855f7"
+                              : "1px solid rgba(255,255,255,0.1)",
+                            background: "#18181b",
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleSelectBgLibraryItem(item)}
+                            title={item.name}
+                            style={{
+                              width: "100%",
+                              border: "none",
+                              background: "transparent",
+                              padding: 0,
+                              cursor: "pointer",
+                              display: "flex",
+                              flexDirection: "column",
+                              textAlign: "left",
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: "100%",
+                                height: "82px",
+                                backgroundImage:
+                                  "linear-gradient(45deg, #27272a 25%, transparent 25%), linear-gradient(-45deg, #27272a 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #27272a 75%), linear-gradient(-45deg, transparent 75%, #27272a 75%)",
+                                backgroundSize: "12px 12px",
+                                backgroundPosition: "0 0, 0 6px, 6px -6px, -6px 0",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                position: "relative",
+                              }}
+                            >
+                              {!isRawEps ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={item.url}
+                                  alt={item.name}
+                                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                />
+                              ) : (
+                                <span style={{ fontSize: "11px", fontWeight: "700", color: "#d4d4d8" }}>
+                                  EPS File
+                                </span>
+                              )}
+                              <span
+                                style={{
+                                  position: "absolute",
+                                  left: "6px",
+                                  bottom: "6px",
+                                  fontSize: "9.5px",
+                                  fontWeight: "700",
+                                  padding: "2px 5px",
+                                  borderRadius: "5px",
+                                  background:
+                                    extLabel === "EPS"
+                                      ? "rgba(168,85,247,0.88)"
+                                      : "rgba(0,0,0,0.72)",
+                                  color: "#fff",
+                                  letterSpacing: "0.03em",
+                                }}
+                              >
+                                {extLabel === "EPS" ? "EPS • MOTION" : extLabel}
+                              </span>
+                            </div>
+                            <div
+                              style={{
+                                padding: "6px 8px",
+                                fontSize: "11px",
+                                color: isActive ? "#e9d5ff" : "#d4d4d8",
+                                whiteSpace: "nowrap",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                fontWeight: isActive ? "700" : "500",
+                              }}
+                            >
+                              {item.name}
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveBgLibraryItem(item.url)}
+                            aria-label={`Remove ${item.name}`}
+                            title="Remove from library"
+                            style={{
+                              position: "absolute",
+                              top: "5px",
+                              right: "5px",
+                              width: "22px",
+                              height: "22px",
+                              borderRadius: "999px",
+                              border: "none",
+                              background: "rgba(0,0,0,0.72)",
+                              color: "#fca5a5",
+                              fontSize: "13px",
+                              lineHeight: 1,
+                              cursor: "pointer",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

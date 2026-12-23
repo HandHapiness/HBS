@@ -16,6 +16,7 @@ const POLICY_LINKS = [
   { href: "/shipping-policy", label: "Shipping Policy" },
   { href: "/return-policy", label: "Return Policy" },
   { href: "/privacy-policy", label: "Privacy Policy" },
+  { href: "/become-a-partner", label: "Become a Partner" },
 ];
 
 export default function PolicyLayout({ title, subtitle, lastUpdated, children }) {

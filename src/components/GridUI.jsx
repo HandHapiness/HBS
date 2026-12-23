@@ -9,6 +9,7 @@ import {
   formatCurrencyPrice,
 } from "@/lib/productVariations";
 import { parseSlot } from "@/lib/layoutConfig";
+import BuyNowCheckoutModal, { prefetchCheckoutSettings } from "@/components/BuyNowCheckoutModal";
 // 1. THE PHYSICS
 // High stiffness, moderate damping = "Snappy but smooth" (Apple feel)
 const islandTransition = {
@@ -57,19 +58,10 @@ export function UnifiedControlBar({
   const cmsConfig =
     initialCmsConfig && initialCmsConfig.buttons ? initialCmsConfig : fetchedCmsConfig;
 
-  const [checkoutLoading, setCheckoutLoading] = useState(false);
-  const [addingToCart, setAddingToCart] = useState(false);
-  const [addedToCart, setAddedToCart] = useState(false);
-  const {
-    customer,
-    openUnlockWholesale,
-    addToCart,
-    addManyToCart,
-    setCartDrawerOpen,
-    toggleSaved,
-    isInList,
-    offerStatus,
-  } = useCustomer();
+  const [buyNowOpen, setBuyNowOpen] = useState(false);
+  const [buyNowItems, setBuyNowItems] = useState([]);
+  const [variationError, setVariationError] = useState("");
+  const { openUnlockWholesale, toggleSaved, isInList, offerStatus } = useCustomer();
   const isSaved = isInList(activeProductData, "saved");
   const isWatched = isInList(activeProductData, "watchlist");
 
@@ -141,19 +133,13 @@ export function UnifiedControlBar({
         return;
       }
       const v = getProductVariations(activeProductData);
-      if (v.sizes.length > 0) {
-        const largeSize = v.sizes.find(
-          (s) => String(s.abbr || "").toUpperCase() === "L" || String(s.label || "").toLowerCase() === "large"
-        );
-        const chosen = largeSize || v.sizes[0];
-        setSelectedSize(chosen.label || chosen.abbr || "");
-      } else {
-        setSelectedSize("");
-      }
-      setSelectedColor(v.colors.length > 0 ? v.colors[0].name : "");
+      setSelectedSize("");
+      setSelectedColor("");
       setSelectedQty(1);
       setItemNote("");
+      setVariationError("");
       setShowNoteField(Boolean(v.hasPersonalization));
+      prefetchCheckoutSettings();
     });
     return () => {
       cancelled = true;
@@ -235,6 +221,14 @@ export function UnifiedControlBar({
 
   const handleStageCurrentVariation = () => {
     if (!activeProductData || !activeProductId) return;
+    if (
+      (activeVariations.sizes.length > 0 && !selectedSize) ||
+      (activeVariations.colors.length > 0 && !selectedColor)
+    ) {
+      setVariationError("Please select your preferred variation (size/color) and quantity first.");
+      return;
+    }
+    setVariationError("");
     const payload = buildSelectedProductPayload();
     if (!payload) return;
     const stageKey = makeStagedKey(payload);
@@ -300,69 +294,27 @@ export function UnifiedControlBar({
     return [clean];
   };
 
-  const handleBuyNowClick = async () => {
+  const handleBuyNowClick = () => {
     if (!activeProductData) return;
 
-    if (cmsConfig.stripe.enabled) {
-      setCheckoutLoading(true);
-      try {
-        const itemsList = getCheckoutItemsList();
-        const res = await fetch("/api/checkout", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            items: itemsList.map((it) => ({
-              title: it.title,
-              price: it.price,
-              image: it.image_url,
-              qty: it.qty || 1,
-              selectedSize: it.selectedSize || "",
-              selectedColor: it.selectedColor || "",
-              note: it.note || "",
-            })),
-          }),
-        });
-
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed to start checkout");
-
-        // Redirect to Stripe checkout
-        window.location.href = data.url;
-      } catch (err) {
-        alert("Payment Error: " + err.message);
-        setCheckoutLoading(false);
-      }
-    } else {
-      // Fallback
-      if (activeProductData.product_url) {
-        window.open(activeProductData.product_url, "_blank");
+    // Require explicit variation selection when product has sizes or colors (unless already staged)
+    if (stagedItems.length === 0) {
+      const needsSize = activeVariations.sizes.length > 0 && !selectedSize;
+      const needsColor = activeVariations.colors.length > 0 && !selectedColor;
+      if (needsSize || needsColor) {
+        setVariationError(
+          "Please choose the variation (size / color) and quantity you want before clicking Buy Now."
+        );
+        return;
       }
     }
-  };
 
-  const handleAddToCartClick = async () => {
-    if (!activeProductData || addingToCart) return;
+    setVariationError("");
     const itemsList = getCheckoutItemsList();
     if (itemsList.length === 0) return;
-    setAddingToCart(true);
-    try {
-      const res =
-        itemsList.length === 1
-          ? await addToCart(itemsList[0], itemsList[0].qty || 1)
-          : await addManyToCart(itemsList);
-      if (res) {
-        if (stagedItems.length > 0) handleClearStaged();
-        setAddedToCart(true);
-        setTimeout(() => setAddedToCart(false), 1800);
-        setCartDrawerOpen(true);
-      }
-    } catch (err) {
-      console.error("Add to cart error:", err);
-    } finally {
-      setAddingToCart(false);
-    }
+
+    setBuyNowItems(itemsList);
+    setBuyNowOpen(true);
   };
 
   const handleUnlockWholesaleClick = async () => {
@@ -1047,9 +999,34 @@ export function UnifiedControlBar({
                 </span>
               )}
             </div>
+
+            {variationError && (
+              <div
+                role="alert"
+                style={{
+                  background: "#fef2f2",
+                  border: "1px solid #fecaca",
+                  color: "#b91c1c",
+                  fontSize: "11.5px",
+                  fontWeight: "600",
+                  padding: "7px 11px",
+                  borderRadius: "10px",
+                  textAlign: "center",
+                }}
+              >
+                {variationError}
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
+
+      <BuyNowCheckoutModal
+        open={buyNowOpen}
+        items={buyNowItems}
+        onClose={() => setBuyNowOpen(false)}
+        fallbackStripeEnabled={Boolean(cmsConfig?.stripe?.enabled)}
+      />
 
       {/* 
         THE ISLAND CONTAINER
@@ -1123,7 +1100,6 @@ export function UnifiedControlBar({
               {/* Buy Now Button */}
               <motion.button
                 onClick={handleBuyNowClick}
-                disabled={checkoutLoading}
                 style={{
                   background: "#000",
                   color: "#fff",
@@ -1133,64 +1109,23 @@ export function UnifiedControlBar({
                   height: "30px",
                   fontSize: "11px",
                   fontWeight: "600",
-                  cursor: checkoutLoading ? "not-allowed" : "pointer",
+                  cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
                   gap: "4px",
                   whiteSpace: "nowrap",
-                  opacity: checkoutLoading ? 0.7 : 1
                 }}
-                whileHover={checkoutLoading ? {} : { scale: 1.03 }}
-                whileTap={checkoutLoading ? {} : { scale: 0.95 }}
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.95 }}
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
                   <line x1="3" y1="6" x2="21" y2="6" />
                   <path d="M16 10a4 4 0 0 1-8 0" />
                 </svg>
-                {checkoutLoading
-                  ? "Redirecting..."
-                  : stagedTotals.totalUnits > 1
+                {stagedTotals.totalUnits > 1
                   ? `${cmsConfig.buttons.buyNow} (${stagedTotals.totalUnits})`
                   : cmsConfig.buttons.buyNow}
-              </motion.button>
-
-              {/* Add to Cart Button */}
-              <motion.button
-                type="button"
-                onClick={handleAddToCartClick}
-                disabled={addingToCart}
-                style={{
-                  background: addedToCart ? "#15803d" : "#fff",
-                  color: addedToCart ? "#fff" : "#111",
-                  border: addedToCart ? "1px solid #15803d" : "1px solid rgba(0,0,0,0.16)",
-                  borderRadius: "16px",
-                  padding: "0 11px",
-                  height: "30px",
-                  fontSize: "11px",
-                  fontWeight: "600",
-                  cursor: addingToCart ? "not-allowed" : "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "4px",
-                  whiteSpace: "nowrap",
-                  opacity: addingToCart ? 0.7 : 1,
-                }}
-                whileHover={addingToCart ? {} : { scale: 1.03 }}
-                whileTap={addingToCart ? {} : { scale: 0.95 }}
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="9" cy="21" r="1" />
-                  <circle cx="20" cy="21" r="1" />
-                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-                </svg>
-                {addingToCart
-                  ? "Adding..."
-                  : addedToCart
-                  ? "Added!"
-                  : stagedTotals.totalUnits > 1
-                  ? `Add to Cart (${stagedTotals.totalUnits})`
-                  : "Add to Cart"}
               </motion.button>
 
               {/* Wholesale Button (Faire redirect — kept untouched) */}
@@ -1643,18 +1578,18 @@ export function UnifiedControlBar({
         @media (max-width: 820px) {
           .control-bar-bottom {
             bottom: 10px !important;
-            left: 96px !important;
+            left: 54px !important;
             right: 10px !important;
             align-items: center !important;
           }
           .control-bar-bottom .control-bar-island {
-            max-width: calc(100vw - 108px) !important;
+            max-width: calc(100vw - 66px) !important;
           }
         }
         @media (max-width: 768px) {
           .control-bar-bottom {
             bottom: 10px !important;
-            left: 96px !important;
+            left: 54px !important;
             right: 10px !important;
             align-items: center !important;
           }
@@ -1678,11 +1613,6 @@ export function UnifiedControlBar({
         @media (max-width: 480px) {
           .control-bar-bottom {
             bottom: 10px !important;
-            left: 89px !important;
-            right: 8px !important;
-          }
-          .control-bar-bottom .control-bar-island {
-            max-width: calc(100vw - 97px) !important;
           }
           .control-bar-top {
             top: 14px !important;

@@ -225,6 +225,9 @@ export default function MobileMenus({
                   <Link href="/privacy-policy" onClick={closeAll} className="mobile-menu-pill">
                     Privacy Policy
                   </Link>
+                  <Link href="/become-a-partner" onClick={closeAll} className="mobile-menu-pill mobile-menu-accent">
+                    Become a Partner
+                  </Link>
                 </div>
               </div>
             </motion.aside>

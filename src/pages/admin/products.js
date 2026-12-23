@@ -49,6 +49,8 @@ export default function AdminProducts() {
   const [colorsEntries, setColorsEntries] = useState([]);
   const [hasPersonalization, setHasPersonalization] = useState(false);
   const [personalizationPrompt, setPersonalizationPrompt] = useState("");
+  const [gmcEnabled, setGmcEnabled] = useState(true);
+  const [socialPosting, setSocialPosting] = useState("");
   const [categories, setCategories] = useState([
     { name: "Footwear", brand: "Moroccan Footwear" },
     { name: "Bags & Backpacks", brand: "Moroccan Bags" },
@@ -135,6 +137,7 @@ export default function AdminProducts() {
     setColorsEntries([]);
     setHasPersonalization(false);
     setPersonalizationPrompt("");
+    setGmcEnabled(true);
     setFormError("");
     setFormSuccess("");
     setIsModalOpen(true);
@@ -164,6 +167,7 @@ export default function AdminProducts() {
     setColorsEntries(v.colors.map((c) => ({ name: c.name || "", hex: c.hex || normalizeColorHex(c.name) })));
     setHasPersonalization(Boolean(v.hasPersonalization));
     setPersonalizationPrompt(v.personalizationPrompt || "");
+    setGmcEnabled(product.gmcEnabled !== false);
     setFormError("");
     setFormSuccess("");
     setIsModalOpen(true);
@@ -404,6 +408,7 @@ export default function AdminProducts() {
         primary_color_hex: primaryColorHex,
         description,
         gallery,
+        gmcEnabled: Boolean(gmcEnabled),
         variations: variationsPayload,
         ...(detailsEntries.length > 0 ? { details: detailsObj } : {}),
       },
@@ -1913,6 +1918,84 @@ export default function AdminProducts() {
                       placeholder="Prompt text (e.g. Add your preferred color or custom name)"
                       style={{ ...inputStyle, padding: "7px 10px", fontSize: "12.5px" }}
                     />
+                  )}
+                </div>
+
+                {/* Google Merchant Center & Manual Social Posting */}
+                <div style={{
+                  marginTop: "14px",
+                  padding: "12px 14px",
+                  borderRadius: "10px",
+                  background: "rgba(99,102,241,0.08)",
+                  border: "1px solid rgba(129,140,248,0.22)",
+                  display: "grid",
+                  gap: "10px",
+                }}>
+                  <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#e5e7eb", cursor: "pointer" }}>
+                    <input
+                      type="checkbox"
+                      checked={gmcEnabled}
+                      onChange={(e) => setGmcEnabled(e.target.checked)}
+                      style={{ accentColor: "#a855f7", width: "15px", height: "15px" }}
+                    />
+                    Include in Google Merchant Center (GMC) feed (/api/feeds/gmc.xml)
+                  </label>
+                  {editIndex !== null && (
+                    <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                      {["post_instagram", "post_pinterest"].map((action) => (
+                        <button
+                          key={action}
+                          type="button"
+                          disabled={socialPosting === action || !title.trim() || !imageUrl.trim()}
+                          onClick={async () => {
+                            setSocialPosting(action);
+                            setFormError("");
+                            setFormSuccess("");
+                            try {
+                              const token = localStorage.getItem("admin_token");
+                              const res = await fetch("/api/admin/integrations", {
+                                method: "POST",
+                                headers: {
+                                  "Content-Type": "application/json",
+                                  Authorization: `Bearer ${token}`,
+                                },
+                                body: JSON.stringify({
+                                  action,
+                                  product: { title, sku, price, description, image_url: imageUrl, product_url: productUrl, brand },
+                                }),
+                              });
+                              const data = await res.json();
+                              if (!res.ok) throw new Error(data.error || "Social post failed");
+                              setFormSuccess(
+                                action === "post_instagram"
+                                  ? "Posted to Instagram!"
+                                  : "Pinned to Pinterest!"
+                              );
+                            } catch (err) {
+                              setFormError(err.message || "Social post failed");
+                            } finally {
+                              setSocialPosting("");
+                            }
+                          }}
+                          style={{
+                            background: "rgba(255,255,255,0.08)",
+                            border: "1px solid rgba(255,255,255,0.16)",
+                            color: "#f5f5f5",
+                            borderRadius: "8px",
+                            padding: "7px 12px",
+                            fontSize: "12px",
+                            fontWeight: "600",
+                            cursor: "pointer",
+                          }}
+                        >
+                          {socialPosting === action
+                            ? "Posting..."
+                            : action === "post_instagram"
+                            ? "Post to Instagram"
+                            : "Post to Pinterest"}
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>

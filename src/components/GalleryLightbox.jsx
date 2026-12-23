@@ -7,6 +7,7 @@ import {
   parseRetailPrice,
   formatCurrencyPrice,
 } from "@/lib/productVariations";
+import BuyNowCheckoutModal, { prefetchCheckoutSettings } from "@/components/BuyNowCheckoutModal";
 
 // Normalize URLs so ImageKit/domain/query differences never allow the main image back into the gallery
 function normalizeImageKey(url) {
@@ -41,16 +42,7 @@ function formatDetailLabel(key) {
 }
 
 export default function GalleryLightbox({ product, initialIndex = 0, onClose }) {
-  const {
-    customer,
-    openUnlockWholesale,
-    addToCart,
-    addManyToCart,
-    setCartDrawerOpen,
-    toggleSaved,
-    isInList,
-    offerStatus,
-  } = useCustomer();
+  const { openUnlockWholesale, toggleSaved, isInList, offerStatus } = useCustomer();
 
   // Strictly EXCLUDE the main image (product.image_url) from gallery images
   const images = useMemo(() => {
@@ -122,8 +114,8 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
   const [itemNote, setItemNote] = useState("");
   const [showNoteField, setShowNoteField] = useState(false);
   const [stagedItems, setStagedItems] = useState([]);
-  const [checkoutLoading, setCheckoutLoading] = useState(false);
-  const [addingToCart, setAddingToCart] = useState(false);
+  const [buyNowOpen, setBuyNowOpen] = useState(false);
+  const [buyNowItems, setBuyNowItems] = useState([]);
   const [actionError, setActionError] = useState("");
 
   const touchStartX = useRef(null);
@@ -133,11 +125,12 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
   const isSaved = product ? isInList(product, "saved") : false;
   const isWatched = product ? isInList(product, "watchlist") : false;
 
-  // Load latest CMS button labels & Stripe flag once when gallery opens
+  // Load CMS button labels & prefetch payment settings once (cached by browser)
   useEffect(() => {
     if (!product) return;
+    prefetchCheckoutSettings();
     let cancelled = false;
-    fetch("/api/admin/content", { cache: "no-store" })
+    fetch("/api/admin/content")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled || !data) return;
@@ -170,32 +163,26 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
   // Reset image index & order builder when switching/opening a product
   useEffect(() => {
     if (!product) return;
-    const rafId = window.requestAnimationFrame(() => {
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
       setActiveIdx(Math.min(initialIndex || 0, Math.max(0, images.length - 1)));
       setZoomed(false);
       setOrigin({ x: 50, y: 50 });
 
       const v = getProductVariations(product);
-      if (v.sizes.length > 0) {
-        const largeSize = v.sizes.find(
-          (s) =>
-            String(s.abbr || "").toUpperCase() === "L" ||
-            String(s.label || "").toLowerCase() === "large"
-        );
-        const chosen = largeSize || v.sizes[0];
-        setSelectedSize(chosen.label || chosen.abbr || "");
-      } else {
-        setSelectedSize("");
-      }
-      setSelectedColor(v.colors.length > 0 ? v.colors[0].name : "");
+      setSelectedSize("");
+      setSelectedColor("");
       setSelectedQty(1);
       setItemNote("");
       setShowNoteField(Boolean(v.hasPersonalization));
       setStagedItems([]);
-      setCheckoutLoading(false);
+      setBuyNowOpen(false);
       setActionError("");
     });
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      cancelled = true;
+    };
   }, [product, initialIndex, images.length]);
 
   const goNext = () => {
@@ -304,6 +291,14 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
     `${String(p.selectedSize || "").trim().toLowerCase()}|${String(p.selectedColor || "").trim().toLowerCase()}|${String(p.note || "").trim().toLowerCase()}`;
 
   const handleStageVariation = () => {
+    if (
+      (variations.sizes.length > 0 && !selectedSize) ||
+      (variations.colors.length > 0 && !selectedColor)
+    ) {
+      setActionError("Please select your preferred variation (size / color) and quantity first.");
+      return;
+    }
+    setActionError("");
     const payload = buildPayload();
     if (!payload) return;
     const stageKey = makeStageKey(payload);
@@ -345,62 +340,23 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
     return [clean];
   };
 
-  const handleBuyNow = async () => {
+  const handleBuyNow = () => {
     if (!product) return;
-    setActionError("");
-    if (stripeEnabled) {
-      setCheckoutLoading(true);
-      try {
-        const itemsList = getOrderItems();
-        const res = await fetch("/api/checkout", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            items: itemsList.map((it) => ({
-              title: it.title,
-              price: it.price,
-              image: it.image_url,
-              qty: it.qty || 1,
-              selectedSize: it.selectedSize || "",
-              selectedColor: it.selectedColor || "",
-              note: it.note || "",
-            })),
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed to start checkout");
-        window.location.href = data.url;
-      } catch (err) {
-        setActionError(err.message || "Payment error");
-        setCheckoutLoading(false);
+    if (stagedItems.length === 0) {
+      const needsSize = variations.sizes.length > 0 && !selectedSize;
+      const needsColor = variations.colors.length > 0 && !selectedColor;
+      if (needsSize || needsColor) {
+        setActionError(
+          "Please choose the variation (size / color) and quantity you want before clicking Buy Now."
+        );
+        return;
       }
-    } else if (product.product_url) {
-      window.open(product.product_url, "_blank", "noopener,noreferrer");
-    } else {
-      setActionError("Checkout is currently unavailable for this product.");
     }
-  };
-
-  const handleAddToCart = async () => {
-    if (!product || addingToCart) return;
     setActionError("");
     const itemsList = getOrderItems();
     if (itemsList.length === 0) return;
-    setAddingToCart(true);
-    try {
-      const res =
-        itemsList.length === 1
-          ? await addToCart(itemsList[0], itemsList[0].qty || 1)
-          : await addManyToCart(itemsList);
-      if (res) {
-        onClose?.();
-        setCartDrawerOpen(true);
-      }
-    } catch (err) {
-      setActionError(err.message || "Could not add item to cart");
-    } finally {
-      setAddingToCart(false);
-    }
+    setBuyNowItems(itemsList);
+    setBuyNowOpen(true);
   };
 
   const handleUnlockWholesale = async () => {
@@ -947,33 +903,11 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                 <button
                   type="button"
                   onClick={handleBuyNow}
-                  disabled={checkoutLoading}
                   className="gl-btn-buy"
                 >
-                  {checkoutLoading
-                    ? "Redirecting..."
-                    : totals.totalUnits > 1
+                  {totals.totalUnits > 1
                     ? `${cmsButtons.buyNow} (${totals.totalUnits})`
                     : cmsButtons.buyNow}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleAddToCart}
-                  disabled={addingToCart}
-                  className="gl-btn-cart"
-                >
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="9" cy="21" r="1" />
-                    <circle cx="20" cy="21" r="1" />
-                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-                  </svg>
-                  <span>
-                    {addingToCart
-                      ? "Adding..."
-                      : totals.totalUnits > 1
-                      ? `Add to Cart (${totals.totalUnits})`
-                      : "Add to Cart"}
-                  </span>
                 </button>
                 <button
                   type="button"
@@ -998,6 +932,13 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
               </div>
             </div>
           </motion.div>
+
+          <BuyNowCheckoutModal
+            open={buyNowOpen}
+            items={buyNowItems}
+            onClose={() => setBuyNowOpen(false)}
+            fallbackStripeEnabled={stripeEnabled}
+          />
 
           <style>{`
             .gl-backdrop {
@@ -1574,24 +1515,8 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
               gap: 6px;
             }
             .gl-btn-buy:disabled { opacity: 0.65; cursor: not-allowed; }
-            .gl-btn-cart {
-              height: 46px;
-              border-radius: 12px;
-              border: 1.5px solid #111;
-              background: #fff;
-              color: #111;
-              font-size: 13.5px;
-              font-weight: 700;
-              cursor: pointer;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              gap: 6px;
-            }
-            .gl-btn-cart:disabled { opacity: 0.65; cursor: not-allowed; }
             .gl-btn-wholesale {
-              grid-column: 1 / -1;
-              height: 42px;
+              height: 46px;
               border-radius: 12px;
               border: none;
               background: #3b2314;
@@ -1709,7 +1634,6 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                 box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.08);
               }
               .gl-btn-buy,
-              .gl-btn-cart,
               .gl-btn-wholesale {
                 height: 46px;
                 font-size: 13px;

@@ -67,6 +67,8 @@ export const DEFAULT_CONFIG = {
   bgImageUrl: "",
   bgImageLayout: "tile",
   bgImageTint: false,
+  bgImageBlendMode: "auto",
+  bgImageLibrary: [],
 };
 
 export const BG_PATTERN_OPTIONS = [
@@ -113,8 +115,8 @@ export const BG_PATTERN_OPTIONS = [
   },
   {
     id: "custom-png",
-    label: "Custom Transparent PNG",
-    desc: "Use your own uploaded transparent PNG image",
+    label: "Custom Media (PNG / JPG / EPS)",
+    desc: "Upload one or more PNG, JPG, JPEG, WebP, SVG, or EPS motion files",
     shaderIndex: 6,
   },
 ];
@@ -122,6 +124,13 @@ export const BG_PATTERN_OPTIONS = [
 export const BG_IMAGE_LAYOUTS = [
   { id: "tile", label: "Tiled Pattern" },
   { id: "center", label: "Single Centered" },
+];
+
+export const BG_IMAGE_BLEND_MODES = [
+  { id: "auto", label: "Auto (Smart)" },
+  { id: "original", label: "Original Image" },
+  { id: "extract-dark", label: "Extract Dark Lines (Light JPG)" },
+  { id: "extract-light", label: "Extract Light Lines (Dark JPG)" },
 ];
 
 export function getBgPatternIndex(patternId) {
@@ -177,19 +186,61 @@ export const GRID_NUMERIC_BOUNDS = {
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const VALID_BG_PATTERNS = new Set(BG_PATTERN_OPTIONS.map((p) => p.id));
 const VALID_BG_IMAGE_LAYOUTS = new Set(BG_IMAGE_LAYOUTS.map((l) => l.id));
+const VALID_BG_IMAGE_BLEND_MODES = new Set(BG_IMAGE_BLEND_MODES.map((m) => m.id));
+const VALID_BG_EXTS = new Set(["png", "jpg", "jpeg", "webp", "svg", "eps"]);
 
 function sanitizeBgImageUrl(rawUrl) {
   if (typeof rawUrl !== "string") return "";
   const trimmed = rawUrl.trim();
   if (!trimmed || trimmed.length > 500) return "";
   if (
-    trimmed.startsWith("/") ||
-    trimmed.startsWith("https://") ||
-    trimmed.startsWith("http://")
+    trimmed.startsWith("/") &&
+    !trimmed.startsWith("//")
   ) {
     return trimmed;
   }
+  if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+    return trimmed;
+  }
   return "";
+}
+
+function sanitizeBgImageLibrary(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of rawList) {
+    if (!item || typeof item !== "object") continue;
+    const url = sanitizeBgImageUrl(item.url);
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+
+    const sourceUrl = sanitizeBgImageUrl(item.sourceUrl) || url;
+    const rawExt = typeof item.ext === "string" ? item.ext.toLowerCase().replace(/^\./, "") : "";
+    const inferredExt = rawExt || (url.split(".").pop() || "").split("?")[0].toLowerCase();
+    const ext = VALID_BG_EXTS.has(inferredExt) ? inferredExt : "png";
+    const name =
+      typeof item.name === "string" && item.name.trim()
+        ? item.name.trim().slice(0, 120)
+        : url.split("/").pop()?.slice(0, 120) || "background";
+    const id =
+      typeof item.id === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(item.id)
+        ? item.id
+        : `bg_${out.length + 1}_${Math.abs(url.length * 31)}`;
+
+    out.push({
+      id,
+      url,
+      sourceUrl,
+      name,
+      ext,
+      isMotion: Boolean(item.isMotion || ext === "eps"),
+      converted: Boolean(item.converted),
+    });
+
+    if (out.length >= 50) break;
+  }
+  return out;
 }
 
 export function sanitizeGridConfig(raw = {}, fallback = DEFAULT_CONFIG) {
@@ -235,6 +286,26 @@ export function sanitizeGridConfig(raw = {}, fallback = DEFAULT_CONFIG) {
       } else {
         result.bgImageTint = DEFAULT_CONFIG.bgImageTint;
       }
+      continue;
+    }
+
+    if (key === "bgImageBlendMode") {
+      const candidate =
+        typeof source.bgImageBlendMode === "string" ? source.bgImageBlendMode.trim() : "";
+      const baseCandidate =
+        typeof base.bgImageBlendMode === "string" ? base.bgImageBlendMode.trim() : "";
+      result.bgImageBlendMode = VALID_BG_IMAGE_BLEND_MODES.has(candidate)
+        ? candidate
+        : VALID_BG_IMAGE_BLEND_MODES.has(baseCandidate)
+        ? baseCandidate
+        : DEFAULT_CONFIG.bgImageBlendMode;
+      continue;
+    }
+
+    if (key === "bgImageLibrary") {
+      result.bgImageLibrary = Array.isArray(source.bgImageLibrary)
+        ? sanitizeBgImageLibrary(source.bgImageLibrary)
+        : sanitizeBgImageLibrary(base.bgImageLibrary);
       continue;
     }
 

@@ -1,6 +1,7 @@
 // src/pages/api/admin/orders.js
 import { authenticateRequest } from "@/lib/adminAuth";
 import { getOrders, saveOrders, getSupportMessages } from "@/lib/customerAuth";
+import { notifyOrderUpdated } from "@/lib/notifications";
 
 const ALLOWED_STATUSES = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"];
 
@@ -58,18 +59,36 @@ export default async function handler(req, res) {
     const idx = orders.findIndex((o) => o.id === orderId);
     if (idx === -1) return res.status(404).json({ error: "Order not found" });
 
-    if (status && ALLOWED_STATUSES.includes(status)) {
+    const prev = { ...orders[idx] };
+    const changes = {};
+    if (status && ALLOWED_STATUSES.includes(status) && status !== prev.status) {
       orders[idx].status = status;
+      changes.status = status;
     }
     if (trackingNumber !== undefined) {
-      orders[idx].trackingNumber = String(trackingNumber).trim();
+      const nextTrack = String(trackingNumber).trim();
+      if (nextTrack !== String(prev.trackingNumber || "")) {
+        changes.trackingNumber = nextTrack;
+      }
+      orders[idx].trackingNumber = nextTrack;
     }
     if (carrier !== undefined) {
-      orders[idx].carrier = String(carrier).trim();
+      const nextCarrier = String(carrier).trim();
+      if (nextCarrier !== String(prev.carrier || "")) {
+        changes.carrier = nextCarrier;
+      }
+      orders[idx].carrier = nextCarrier;
     }
     orders[idx].updatedAt = new Date().toISOString();
 
     await saveOrders(orders);
+
+    if (changes.status || changes.trackingNumber || changes.carrier) {
+      notifyOrderUpdated(orders[idx], changes).catch((e) =>
+        console.error("Order update email error:", e?.message)
+      );
+    }
+
     return res.status(200).json({
       success: true,
       order: attachOrderIssues(orders[idx], supportMessages),

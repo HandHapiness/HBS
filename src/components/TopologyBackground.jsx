@@ -33,6 +33,8 @@ const TopographyMaterial = shaderMaterial(
     uHasTexture: 0.0,
     uImageLayout: 0.0,
     uImageTint: 0.0,
+    uImageBlendMode: 0.0,
+    uIsOpaque: 0.0,
     uTexAspect: 1.0,
   },
   vertexShader,
@@ -53,6 +55,7 @@ export function TopologyBackground({
   imageUrl = "",
   imageLayout = "tile",
   imageTint = false,
+  imageBlendMode = "auto",
 }) {
   const materialRef = useRef();
   const emptyTexture = useMemo(() => createEmptyTexture(), []);
@@ -60,6 +63,7 @@ export function TopologyBackground({
     url: "",
     texture: null,
     aspect: 1.0,
+    isOpaque: false,
   });
   const imageLayoutRef = useRef(imageLayout);
 
@@ -76,14 +80,16 @@ export function TopologyBackground({
     }
   }, [imageLayout]);
 
-  // Load custom transparent PNG texture asynchronously into ref without Suspense or extra renders
+  // Load custom background image (PNG, JPG, JPEG, WebP, SVG, or converted EPS PNG preview)
   useEffect(() => {
     const cleanUrl = typeof imageUrl === "string" ? imageUrl.trim() : "";
-    if (!cleanUrl) {
+    const lowerUrl = cleanUrl.split("?")[0].toLowerCase();
+    // Raw un-converted .eps cannot be decoded directly by browsers / WebGL TextureLoader
+    if (!cleanUrl || lowerUrl.endsWith(".eps")) {
       if (textureStateRef.current.texture) {
         textureStateRef.current.texture.dispose();
       }
-      textureStateRef.current = { url: "", texture: null, aspect: 1.0 };
+      textureStateRef.current = { url: "", texture: null, aspect: 1.0, isOpaque: false };
       return;
     }
 
@@ -114,10 +120,35 @@ export function TopologyBackground({
         const h = tex.image?.height || 1;
         const aspect = w / Math.max(h, 1);
 
+        // Detect whether image has meaningful transparency (JPG/JPEG are always opaque)
+        let isOpaque = lowerUrl.endsWith(".jpg") || lowerUrl.endsWith(".jpeg");
+        if (!isOpaque && typeof document !== "undefined" && tex.image) {
+          try {
+            const c = document.createElement("canvas");
+            c.width = 24;
+            c.height = 24;
+            const ctx = c.getContext("2d", { willReadFrequently: true });
+            if (ctx) {
+              ctx.drawImage(tex.image, 0, 0, 24, 24);
+              const px = ctx.getImageData(0, 0, 24, 24).data;
+              let hasAlpha = false;
+              for (let i = 3; i < px.length; i += 4) {
+                if (px[i] < 245) {
+                  hasAlpha = true;
+                  break;
+                }
+              }
+              isOpaque = !hasAlpha;
+            }
+          } catch {
+            isOpaque = false;
+          }
+        }
+
         if (textureStateRef.current.texture && textureStateRef.current.texture !== tex) {
           textureStateRef.current.texture.dispose();
         }
-        textureStateRef.current = { url: cleanUrl, texture: tex, aspect };
+        textureStateRef.current = { url: cleanUrl, texture: tex, aspect, isOpaque };
       },
       undefined,
       () => {
@@ -125,7 +156,7 @@ export function TopologyBackground({
         if (textureStateRef.current.texture) {
           textureStateRef.current.texture.dispose();
         }
-        textureStateRef.current = { url: "", texture: null, aspect: 1.0 };
+        textureStateRef.current = { url: "", texture: null, aspect: 1.0, isOpaque: false };
       }
     );
 
@@ -164,6 +195,12 @@ export function TopologyBackground({
     materialRef.current.uHasTexture = activeTex ? 1.0 : 0.0;
     materialRef.current.uImageLayout = imageLayout === "center" ? 1.0 : 0.0;
     materialRef.current.uImageTint = imageTint ? 1.0 : 0.0;
+    let blendIdx = 0.0;
+    if (imageBlendMode === "original") blendIdx = 1.0;
+    else if (imageBlendMode === "extract-dark") blendIdx = 2.0;
+    else if (imageBlendMode === "extract-light") blendIdx = 3.0;
+    materialRef.current.uImageBlendMode = blendIdx;
+    materialRef.current.uIsOpaque = textureStateRef.current.isOpaque ? 1.0 : 0.0;
     materialRef.current.uTexAspect = textureStateRef.current.aspect || 1.0;
 
     // Tween opacity based on zoom state

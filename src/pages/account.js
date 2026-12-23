@@ -130,6 +130,17 @@ export default function AccountPage() {
   const [issueError, setIssueError] = useState("");
   const [issueSuccess, setIssueSuccess] = useState("");
 
+  // Saved Payment Methods state (PCI-compliant: Stripe Setup tokens + PayPal email only)
+  const [savedMethods, setSavedMethods] = useState([]);
+  const [defaultGateway, setDefaultGateway] = useState("stripe");
+  const [stripeSetupAvailable, setStripeSetupAvailable] = useState(false);
+  const [paymentsLoading, setPaymentsLoading] = useState(false);
+  const [paymentsBusy, setPaymentsBusy] = useState(false);
+  const [paymentsError, setPaymentsError] = useState("");
+  const [paymentsNotice, setPaymentsNotice] = useState("");
+  const [paypalEmailInput, setPaypalEmailInput] = useState("");
+  const confirmedSetupRef = useRef(null);
+
   const fetchSupportData = useCallback(async () => {
     const authToken = token || (typeof window !== "undefined" ? localStorage.getItem("hbs_customer_token") : null);
     if (!authToken) return;
@@ -171,20 +182,196 @@ export default function AccountPage() {
     return () => clearTimeout(t);
   }, [customer, fetchSupportData]);
 
+    const fetchPaymentMethods = useCallback(async () => {
+    const authToken =
+      token || (typeof window !== "undefined" ? localStorage.getItem("hbs_customer_token") : null);
+    if (!authToken) return;
+    setPaymentsLoading(true);
+    try {
+      const res = await fetch("/api/customer/payment-methods", {
+        headers: { Authorization: `Bearer ${authToken}` },
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setSavedMethods(Array.isArray(data.methods) ? data.methods : []);
+        setDefaultGateway(data.defaultPaymentGateway || "stripe");
+        setStripeSetupAvailable(Boolean(data.stripeSetupAvailable));
+      }
+    } catch {}
+    finally {
+      setPaymentsLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (!customer) return;
+    const t = setTimeout(() => {
+      fetchPaymentMethods();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [customer, fetchPaymentMethods]);
+
   useEffect(() => {
     if (!router.isReady) return;
     const queryTab = String(router.query.tab || "");
     const queryCheckout = String(router.query.checkout || "");
+    const querySetup = String(router.query.setup || "");
     const timer = setTimeout(() => {
-      if (["saved", "watchlist", "orders", "chat", "issue"].includes(queryTab)) {
+      if (["saved", "watchlist", "orders", "chat", "issue", "payments"].includes(queryTab)) {
         setTab(queryTab);
       }
       if (queryCheckout === "canceled") {
         setCheckoutError("Stripe checkout was canceled. Your cart items are still saved.");
       }
+      if (querySetup === "canceled") {
+        setPaymentsError("Card linking was canceled.");
+      }
     }, 0);
     return () => clearTimeout(timer);
-  }, [router.isReady, router.query.tab, router.query.checkout]);
+  }, [router.isReady, router.query.tab, router.query.checkout, router.query.setup]);
+
+  useEffect(() => {
+    if (!router.isReady || !customer) return;
+    const { setup, session_id } = router.query;
+    if (setup === "success" && session_id && confirmedSetupRef.current !== session_id) {
+      confirmedSetupRef.current = String(session_id);
+      const authToken =
+        token || (typeof window !== "undefined" ? localStorage.getItem("hbs_customer_token") : null);
+      if (!authToken) return;
+      (async () => {
+        setPaymentsBusy(true);
+        setPaymentsError("");
+        try {
+          const res = await fetch("/api/customer/payment-methods", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${authToken}`,
+            },
+            body: JSON.stringify({ action: "confirm_stripe_setup", sessionId: String(session_id) }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Could not verify linked card.");
+          setSavedMethods(Array.isArray(data.methods) ? data.methods : []);
+          setDefaultGateway("stripe");
+          setTab("payments");
+          setPaymentsNotice("Card securely linked with Stripe!");
+          router.replace("/account?tab=payments", undefined, { shallow: true });
+        } catch (err) {
+          setPaymentsError(err.message || "Failed to link card.");
+        } finally {
+          setPaymentsBusy(false);
+        }
+      })();
+    }
+  }, [router, router.isReady, router.query, customer, token]);
+
+  const handleStartStripeSetup = async () => {
+    const authToken =
+      token || (typeof window !== "undefined" ? localStorage.getItem("hbs_customer_token") : null);
+    if (!authToken) return;
+    setPaymentsBusy(true);
+    setPaymentsError("");
+    setPaymentsNotice("");
+    try {
+      const res = await fetch("/api/customer/payment-methods", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({ action: "start_stripe_setup" }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.url) throw new Error(data.error || "Could not start card setup.");
+      window.location.href = data.url;
+    } catch (err) {
+      setPaymentsError(err.message || "Could not start card setup.");
+      setPaymentsBusy(false);
+    }
+  };
+
+  const handleAddPaypal = async (e) => {
+    e.preventDefault();
+    const authToken =
+      token || (typeof window !== "undefined" ? localStorage.getItem("hbs_customer_token") : null);
+    if (!authToken) return;
+    setPaymentsBusy(true);
+    setPaymentsError("");
+    setPaymentsNotice("");
+    try {
+      const res = await fetch("/api/customer/payment-methods", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({
+          action: "add_paypal",
+          paypalEmail: paypalEmailInput.trim(),
+          setDefault: defaultGateway === "paypal",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not save PayPal email.");
+      setSavedMethods(Array.isArray(data.methods) ? data.methods : []);
+      setPaypalEmailInput("");
+      setPaymentsNotice("PayPal email preference saved.");
+    } catch (err) {
+      setPaymentsError(err.message || "Could not save PayPal email.");
+    } finally {
+      setPaymentsBusy(false);
+    }
+  };
+
+  const handleRemovePaymentMethod = async (id) => {
+    const authToken =
+      token || (typeof window !== "undefined" ? localStorage.getItem("hbs_customer_token") : null);
+    if (!authToken) return;
+    setPaymentsBusy(true);
+    setPaymentsError("");
+    try {
+      const res = await fetch(`/api/customer/payment-methods?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not remove payment method.");
+      setSavedMethods(Array.isArray(data.methods) ? data.methods : []);
+      setPaymentsNotice("Payment method removed.");
+    } catch (err) {
+      setPaymentsError(err.message || "Remove failed.");
+    } finally {
+      setPaymentsBusy(false);
+    }
+  };
+
+  const handleSetDefaultGateway = async (gw) => {
+    const authToken =
+      token || (typeof window !== "undefined" ? localStorage.getItem("hbs_customer_token") : null);
+    if (!authToken) return;
+    setPaymentsBusy(true);
+    setPaymentsError("");
+    try {
+      const res = await fetch("/api/customer/payment-methods", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({ action: "set_default_gateway", gateway: gw }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to update default gateway.");
+      setDefaultGateway(data.defaultPaymentGateway || gw);
+      setPaymentsNotice(`Default payment method set to ${gw === "paypal" ? "PayPal" : "Stripe"}.`);
+    } catch (err) {
+      setPaymentsError(err.message || "Update failed.");
+    } finally {
+      setPaymentsBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!router.isReady || !customer) return;
@@ -610,6 +797,7 @@ export default function AccountPage() {
             { id: "orders", label: `Orders & Tracking (${orders.length})` },
             { id: "chat", label: `Chat with Us (${chatTickets.length})` },
             { id: "issue", label: `Report an Issue (${issueTickets.length})` },
+            { id: "payments", label: `Payment Methods (${savedMethods.length})` },
           ].map((t) => (
             <button
               key={t.id}
@@ -1334,6 +1522,185 @@ export default function AccountPage() {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* Saved Payment Methods Tab */}
+        {tab === "payments" && (
+          <div style={{ display: "grid", gap: "18px" }}>
+            <div style={{ background: "#fff", borderRadius: "16px", padding: "24px", border: "1px solid rgba(0,0,0,0.07)" }}>
+              <h2 style={{ fontSize: "18px", fontWeight: "700", margin: "0 0 6px", color: "#111" }}>
+                Saved Payment Methods
+              </h2>
+              <p style={{ fontSize: "13px", color: "#555", margin: "0 0 16px", lineHeight: "1.5" }}>
+                Save your preferred checkout option for faster ordering. For your security, full card numbers and CVV
+                codes are <strong>never</strong> stored on our servers — cards are vaulted directly with Stripe.
+              </p>
+
+              {paymentsNotice && (
+                <div style={{ padding: "10px 14px", borderRadius: "10px", background: "#ecfdf5", border: "1px solid #86efac", color: "#166534", fontSize: "13px", marginBottom: "12px" }}>
+                  {paymentsNotice}
+                </div>
+              )}
+              {paymentsError && (
+                <div style={{ padding: "10px 14px", borderRadius: "10px", background: "#fef2f2", border: "1px solid #fca5a5", color: "#991b1b", fontSize: "13px", marginBottom: "12px" }}>
+                  {paymentsError}
+                </div>
+              )}
+
+              {/* Default Gateway Preference */}
+              <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap", marginBottom: "18px" }}>
+                <span style={{ fontSize: "13px", fontWeight: "600", color: "#333" }}>Default checkout:</span>
+                {["stripe", "paypal"].map((gw) => {
+                  const active = defaultGateway === gw;
+                  return (
+                    <button
+                      key={gw}
+                      type="button"
+                      disabled={paymentsBusy}
+                      onClick={() => handleSetDefaultGateway(gw)}
+                      style={{
+                        padding: "7px 14px",
+                        borderRadius: "999px",
+                        border: active ? "1px solid #3b2314" : "1px solid #d1d5db",
+                        background: active ? "#3b2314" : "#fff",
+                        color: active ? "#fff" : "#333",
+                        fontSize: "12.5px",
+                        fontWeight: "600",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {gw === "stripe" ? "Stripe / Card" : "PayPal"}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Actions */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "14px" }}>
+                <div style={{ padding: "16px", borderRadius: "12px", background: "#fafafa", border: "1px solid #e5e5e5" }}>
+                  <div style={{ fontSize: "14px", fontWeight: "700", color: "#111", marginBottom: "6px" }}>
+                    Link Card via Stripe
+                  </div>
+                  <p style={{ fontSize: "12px", color: "#666", margin: "0 0 12px" }}>
+                    Redirects securely to Stripe to verify and save your card brand &amp; last 4 digits only.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={paymentsBusy || !stripeSetupAvailable}
+                    onClick={handleStartStripeSetup}
+                    style={{
+                      padding: "9px 16px",
+                      borderRadius: "8px",
+                      border: "none",
+                      background: stripeSetupAvailable ? "#111" : "#9ca3af",
+                      color: "#fff",
+                      fontSize: "13px",
+                      fontWeight: "600",
+                      cursor: stripeSetupAvailable ? "pointer" : "not-allowed",
+                    }}
+                  >
+                    {stripeSetupAvailable ? "Link Card via Stripe" : "Stripe unavailable"}
+                  </button>
+                </div>
+
+                <form
+                  onSubmit={handleAddPaypal}
+                  style={{ padding: "16px", borderRadius: "12px", background: "#fafafa", border: "1px solid #e5e5e5" }}
+                >
+                  <div style={{ fontSize: "14px", fontWeight: "700", color: "#111", marginBottom: "6px" }}>
+                    Save PayPal Email
+                  </div>
+                  <p style={{ fontSize: "12px", color: "#666", margin: "0 0 10px" }}>
+                    Store your preferred PayPal email address for quick reference at checkout.
+                  </p>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <input
+                      type="email"
+                      required
+                      value={paypalEmailInput}
+                      onChange={(e) => setPaypalEmailInput(e.target.value)}
+                      placeholder="you@paypal.com"
+                      style={{ ...accountInputStyle, padding: "8px 10px", fontSize: "13px" }}
+                    />
+                    <button
+                      type="submit"
+                      disabled={paymentsBusy}
+                      style={{
+                        padding: "8px 14px",
+                        borderRadius: "8px",
+                        border: "none",
+                        background: "#0070ba",
+                        color: "#fff",
+                        fontSize: "13px",
+                        fontWeight: "600",
+                        cursor: "pointer",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      Save
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div style={{ background: "#fff", borderRadius: "16px", padding: "22px", border: "1px solid rgba(0,0,0,0.07)" }}>
+              <h3 style={{ fontSize: "15px", fontWeight: "700", margin: "0 0 12px", color: "#111" }}>
+                Your Linked Methods
+              </h3>
+              {paymentsLoading ? (
+                <div style={{ fontSize: "13px", color: "#666" }}>Loading saved methods...</div>
+              ) : savedMethods.length === 0 ? (
+                <div style={{ fontSize: "13px", color: "#666" }}>No saved payment methods yet.</div>
+              ) : (
+                <div style={{ display: "grid", gap: "10px" }}>
+                  {savedMethods.map((m) => (
+                    <div
+                      key={m.id}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "12px",
+                        padding: "12px 14px",
+                        borderRadius: "10px",
+                        background: "#fafafa",
+                        border: "1px solid #e5e5e5",
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: "13.5px", fontWeight: "700", color: "#111" }}>
+                          {m.label}
+                        </div>
+                        <div style={{ fontSize: "11.5px", color: "#666" }}>
+                          {m.type === "stripe_card"
+                            ? `Expires ${m.expMonth}/${m.expYear} · Secured by Stripe`
+                            : "PayPal email preference"}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={paymentsBusy}
+                        onClick={() => handleRemovePaymentMethod(m.id)}
+                        style={{
+                          background: "#fef2f2",
+                          border: "1px solid #fca5a5",
+                          color: "#b91c1c",
+                          borderRadius: "8px",
+                          padding: "6px 12px",
+                          fontSize: "12px",
+                          fontWeight: "600",
+                          cursor: "pointer",
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </main>

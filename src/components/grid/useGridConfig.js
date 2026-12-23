@@ -4,6 +4,7 @@ import {
   DEFAULT_CONFIG,
   BG_PATTERN_OPTIONS,
   BG_IMAGE_LAYOUTS,
+  BG_IMAGE_BLEND_MODES,
   sanitizeGridConfig,
   applyGridConfig,
 } from "./gridConfig";
@@ -14,6 +15,10 @@ const BG_PATTERN_LEVA_OPTIONS = Object.fromEntries(
 
 const BG_LAYOUT_LEVA_OPTIONS = Object.fromEntries(
   BG_IMAGE_LAYOUTS.map((opt) => [opt.label, opt.id])
+);
+
+const BG_BLEND_LEVA_OPTIONS = Object.fromEntries(
+  BG_IMAGE_BLEND_MODES.map((opt) => [opt.label, opt.id])
 );
 
 // Full Leva control panel mounted ONLY inside Admin 3D Studio (/admin/studio)
@@ -33,6 +38,7 @@ export function StudioLevaControls({
 
   const fileInputRef = useRef(null);
   const setBgRef = useRef(null);
+  const bgLibraryRef = useRef(Array.isArray(init.bgImageLibrary) ? init.bgImageLibrary : []);
   const onUploadStatusRef = useRef(onUploadStatus);
   useEffect(() => {
     onUploadStatusRef.current = onUploadStatus;
@@ -124,19 +130,24 @@ export function StudioLevaControls({
       bgImageLayout: {
         value: init.bgImageLayout,
         options: BG_LAYOUT_LEVA_OPTIONS,
-        label: "PNG Layout",
+        label: "Media Layout",
       },
-      bgImageTint: { value: init.bgImageTint, label: "Tint PNG w/ Color" },
-      bgImageUrl: { value: init.bgImageUrl, label: "PNG Image URL" },
-      "Upload Transparent PNG": button(() => {
+      bgImageBlendMode: {
+        value: init.bgImageBlendMode,
+        options: BG_BLEND_LEVA_OPTIONS,
+        label: "Blend Mode",
+      },
+      bgImageTint: { value: init.bgImageTint, label: "Tint w/ Line Color" },
+      bgImageUrl: { value: init.bgImageUrl, label: "Active Media URL" },
+      "Upload Media (Multi)": button(() => {
         fileInputRef.current?.click();
       }),
-      "Clear Custom PNG": button(() => {
+      "Clear Active Media": button(() => {
         if (setBgRef.current) {
           setBgRef.current({ bgImageUrl: "", bgPattern: "topography" });
         }
         if (onUploadStatusRef.current) {
-          onUploadStatusRef.current("success", "Custom PNG cleared — switched back to Topography.");
+          onUploadStatusRef.current("success", "Active media cleared — switched back to Topography.");
         }
       }),
     }),
@@ -147,10 +158,28 @@ export function StudioLevaControls({
     setBgRef.current = setBg;
   }, [setBg]);
 
-  const handlePngUpload = async (e) => {
-    const file = e.target.files?.[0];
+  const onUpdateRef = useRef(onUpdate);
+  useEffect(() => {
+    onUpdateRef.current = onUpdate;
+  }, [onUpdate]);
+
+  const emitMerged = (nextBgOverride = null) => {
+    const merged = applyGridConfig({
+      ...layout,
+      ...view,
+      ...focus,
+      ...physics,
+      ...transition,
+      ...(nextBgOverride || bg),
+      bgImageLibrary: bgLibraryRef.current,
+    });
+    if (onUpdateRef.current) onUpdateRef.current(merged);
+  };
+
+  const handleMediaUpload = async (e) => {
+    const selectedFiles = Array.from(e.target.files || []);
     e.target.value = "";
-    if (!file) return;
+    if (selectedFiles.length === 0) return;
 
     const token = typeof window !== "undefined" ? localStorage.getItem("admin_token") : null;
     if (!token) {
@@ -161,12 +190,17 @@ export function StudioLevaControls({
     }
 
     if (onUploadStatusRef.current) {
-      onUploadStatusRef.current("success", "Uploading transparent PNG...");
+      onUploadStatusRef.current(
+        "success",
+        `Uploading ${selectedFiles.length} file${selectedFiles.length > 1 ? "s" : ""}...`
+      );
     }
 
     try {
       const formData = new FormData();
-      formData.append("file", file);
+      selectedFiles.forEach((file) => {
+        formData.append("files", file);
+      });
       const res = await fetch("/api/admin/upload?folder=backgrounds", {
         method: "POST",
         headers: {
@@ -175,32 +209,69 @@ export function StudioLevaControls({
         body: formData,
       });
       const data = await res.json();
-      if (!res.ok || !data?.url) {
-        throw new Error(data?.error || "PNG upload failed");
+      const uploadedFiles =
+        Array.isArray(data?.files) && data.files.length > 0
+          ? data.files
+          : data?.url
+          ? [
+              {
+                id: `bg_${Date.now()}`,
+                url: data.url,
+                sourceUrl: data.url,
+                name: selectedFiles[0]?.name || "background",
+                ext: (selectedFiles[0]?.name || "").split(".").pop()?.toLowerCase() || "png",
+                isMotion: false,
+                converted: false,
+              },
+            ]
+          : [];
+
+      if (!res.ok || uploadedFiles.length === 0) {
+        throw new Error(data?.error || "Media upload failed");
       }
+
+      const existing = Array.isArray(bgLibraryRef.current) ? bgLibraryRef.current : [];
+      const seenUrls = new Set(existing.map((it) => it.url));
+      const newEntries = uploadedFiles
+        .filter((f) => f?.url && !seenUrls.has(f.url))
+        .map((f) => ({
+          id: f.id || `bg_${Date.now()}_${Math.round(Math.random() * 1e6)}`,
+          url: f.url,
+          sourceUrl: f.sourceUrl || f.url,
+          name: f.name || "background",
+          ext: f.ext || "png",
+          isMotion: Boolean(f.isMotion || f.ext === "eps"),
+          converted: Boolean(f.converted),
+        }));
+      bgLibraryRef.current = [...newEntries, ...existing].slice(0, 50);
+
+      const firstRenderable =
+        uploadedFiles.find((f) => !String(f.url || "").toLowerCase().endsWith(".eps")) ||
+        uploadedFiles[0];
 
       setBg({
         bgPattern: "custom-png",
-        bgImageUrl: data.url,
+        bgImageUrl: firstRenderable.url,
+      });
+      emitMerged({
+        ...bg,
+        bgPattern: "custom-png",
+        bgImageUrl: firstRenderable.url,
       });
 
+      const epsConvertedCount = uploadedFiles.filter((f) => f.ext === "eps" && f.converted).length;
       if (onUploadStatusRef.current) {
-        onUploadStatusRef.current(
-          "success",
-          "PNG uploaded & applied! Click 'Save Permanently' to publish."
-        );
+        const msg = epsConvertedCount > 0
+          ? `${uploadedFiles.length} uploaded (${epsConvertedCount} EPS converted)! Click 'Save Permanently' to publish.`
+          : `${uploadedFiles.length} file${uploadedFiles.length > 1 ? "s" : ""} uploaded & applied! Click 'Save Permanently' to publish.`;
+        onUploadStatusRef.current("success", msg);
       }
     } catch (err) {
       if (onUploadStatusRef.current) {
-        onUploadStatusRef.current("error", err.message || "Failed to upload PNG");
+        onUploadStatusRef.current("error", err.message || "Failed to upload media");
       }
     }
   };
-
-  const onUpdateRef = useRef(onUpdate);
-  useEffect(() => {
-    onUpdateRef.current = onUpdate;
-  }, [onUpdate]);
 
   useEffect(() => {
     const merged = applyGridConfig({
@@ -210,6 +281,7 @@ export function StudioLevaControls({
       ...physics,
       ...transition,
       ...bg,
+      bgImageLibrary: bgLibraryRef.current,
     });
     if (onUpdateRef.current) onUpdateRef.current(merged);
   }, [layout, view, focus, physics, transition, bg]);
@@ -265,6 +337,7 @@ export function StudioLevaControls({
           transitionYDamp: next.transitionYDamp,
           filterOpacityDamp: next.filterOpacityDamp,
         });
+        bgLibraryRef.current = Array.isArray(next.bgImageLibrary) ? next.bgImageLibrary : [];
         setBg({
           bgPattern: next.bgPattern,
           bgColor: next.bgColor,
@@ -273,6 +346,7 @@ export function StudioLevaControls({
           bgScale: next.bgScale,
           bgLineThickness: next.bgLineThickness,
           bgImageLayout: next.bgImageLayout,
+          bgImageBlendMode: next.bgImageBlendMode,
           bgImageTint: next.bgImageTint,
           bgImageUrl: next.bgImageUrl,
         });
@@ -284,8 +358,9 @@ export function StudioLevaControls({
     <input
       ref={fileInputRef}
       type="file"
-      accept="image/png,image/webp,image/svg+xml"
-      onChange={handlePngUpload}
+      multiple
+      accept="image/png,image/jpeg,image/jpg,image/webp,image/svg+xml,.eps,application/postscript,application/eps,application/x-eps,image/x-eps"
+      onChange={handleMediaUpload}
       style={{ display: "none" }}
       aria-hidden="true"
     />

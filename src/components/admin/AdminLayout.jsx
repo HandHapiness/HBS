@@ -163,6 +163,7 @@ export default function AdminLayout({ children }) {
     { label: "Support & WhatsApp", path: "/admin/support", icon: "💬" },
     { label: "CMS Website Editor", path: "/admin/content", icon: "⚙️" },
     { label: "3D Grid & Motion Studio", path: "/admin/studio", icon: "🎛️" },
+    { label: "Integrations & SEO", path: "/admin/integrations", icon: "🔌" },
     { label: "View Storefront", path: "/", icon: "↗", external: true },
   ];
 

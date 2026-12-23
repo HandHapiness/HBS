@@ -1,6 +1,7 @@
 // src/pages/api/customer/orders.js
-import Stripe from "stripe";
 import crypto from "crypto";
+import { getStripeContext } from "@/lib/stripeClient";
+import { notifyPaymentConfirmed } from "@/lib/notifications";
 import {
   authenticateCustomer,
   getCustomers,
@@ -40,11 +41,10 @@ export default async function handler(req, res) {
         });
       }
 
-      if (!process.env.STRIPE_SECRET_KEY) {
+      const { stripe } = await getStripeContext();
+      if (!stripe) {
         return res.status(500).json({ error: "Stripe is not configured on the server." });
       }
-
-      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
       const session = await stripe.checkout.sessions.retrieve(String(sessionId), {
         expand: ["line_items"],
       });
@@ -161,6 +161,10 @@ export default async function handler(req, res) {
         customers[idx] = { ...customers[idx], cart: [] };
         await saveCustomers(customers);
       }
+
+      notifyPaymentConfirmed(newOrder).catch((e) =>
+        console.error("Wholesale payment notify error:", e?.message)
+      );
 
       return res.status(201).json({ success: true, order: newOrder });
     } catch (err) {

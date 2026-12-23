@@ -1,3 +1,4 @@
+import Link from "next/link";
 import PolicyLayout, { PolicySection } from "@/components/PolicyLayout";
 
 export default function PrivacyPolicyPage() {
@@ -133,6 +134,25 @@ export default function PrivacyPolicyPage() {
         <p>
           We may update this Privacy Policy periodically to reflect operational, legal, or marketplace changes. The
           latest revision date is always shown at the top of this page.
+        </p>
+      </PolicySection>
+
+      <PolicySection heading="8. Product Photography &amp; AI-Assisted Image Optimization">
+        <p>
+          Product images displayed on HandmadeBestSeller are <strong>real photographs</strong> of our handcrafted
+          items that have been carefully optimized with AI-assisted tools—strictly to improve lighting balance,
+          texture clarity, and color temperature. We do <strong>not</strong> use AI-generated product photos. Our
+          images represent the physical product with <strong>more than 80% accuracy</strong>; subtle differences occur
+          naturally between workshop camera lighting and studio-grade optimization, as well as the unique handmade
+          character of each piece.
+        </p>
+        <p>
+          Physical items always ship <strong>without our website logo</strong>. For wholesale partnerships, custom
+          logo quotes, or clean un-watermarked CSV catalogs, visit our{" "}
+          <Link href="/become-a-partner" style={{ color: "#3b2314", fontWeight: "600" }}>
+            Become a Partner
+          </Link>{" "}
+          page.
         </p>
       </PolicySection>
     </PolicyLayout>
