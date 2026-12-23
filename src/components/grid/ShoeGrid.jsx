@@ -96,8 +96,18 @@ export default function ShoeGrid({
     const [currentZoom, setCurrentZoom] = useState(startingConfig.zoomOut);
     const [gridSettings, setGridSettings] = useState(startingConfig);
     const [studioPanelCollapsed, setStudioPanelCollapsed] = useState(false);
+    const [studioUploadNotice, setStudioUploadNotice] = useState(null);
     const controlsApiRef = useRef(null);
     const savedBaselineRef = useRef(startingConfig);
+    const uploadNoticeTimerRef = useRef(null);
+
+    const handleUploadStatus = useCallback((type, message) => {
+        setStudioUploadNotice({ type, message });
+        if (uploadNoticeTimerRef.current) clearTimeout(uploadNoticeTimerRef.current);
+        uploadNoticeTimerRef.current = setTimeout(() => {
+            setStudioUploadNotice(null);
+        }, 4000);
+    }, []);
 
     // Ensure camera zoom starts cleanly at the loaded zoomOut on mount
     useEffect(() => {
@@ -505,6 +515,7 @@ export default function ShoeGrid({
                     initialConfig={startingConfig}
                     onUpdate={handleStudioUpdate}
                     controlsApiRef={controlsApiRef}
+                    onUploadStatus={handleUploadStatus}
                 />
             )}
 
@@ -600,28 +611,31 @@ export default function ShoeGrid({
                         {savingConfig ? "Saving..." : "Save Permanently"}
                     </button>
 
-                    {saveStatus?.message && (
-                        <span
-                            style={{
-                                fontSize: "11.5px",
-                                fontWeight: 600,
-                                padding: "4px 9px",
-                                borderRadius: "6px",
-                                background:
-                                    saveStatus.type === "error"
-                                        ? "rgba(239,68,68,0.18)"
-                                        : "rgba(34,197,94,0.18)",
-                                color:
-                                    saveStatus.type === "error" ? "#fca5a5" : "#86efac",
-                                border:
-                                    saveStatus.type === "error"
-                                        ? "1px solid rgba(239,68,68,0.35)"
-                                        : "1px solid rgba(34,197,94,0.35)",
-                            }}
-                        >
-                            {saveStatus.message}
-                        </span>
-                    )}
+                    {(studioUploadNotice?.message || saveStatus?.message) && (() => {
+                        const activeNotice = studioUploadNotice?.message ? studioUploadNotice : saveStatus;
+                        return (
+                            <span
+                                style={{
+                                    fontSize: "11.5px",
+                                    fontWeight: 600,
+                                    padding: "4px 9px",
+                                    borderRadius: "6px",
+                                    background:
+                                        activeNotice.type === "error"
+                                            ? "rgba(239,68,68,0.18)"
+                                            : "rgba(34,197,94,0.18)",
+                                    color:
+                                        activeNotice.type === "error" ? "#fca5a5" : "#86efac",
+                                    border:
+                                        activeNotice.type === "error"
+                                            ? "1px solid rgba(239,68,68,0.35)"
+                                            : "1px solid rgba(34,197,94,0.35)",
+                                }}
+                            >
+                                {activeNotice.message}
+                            </span>
+                        );
+                    })()}
                 </div>
             )}
 
@@ -660,6 +674,10 @@ export default function ShoeGrid({
                         speed={gridSettings.bgSpeed}
                         scale={gridSettings.bgScale}
                         lineThickness={gridSettings.bgLineThickness}
+                        pattern={gridSettings.bgPattern}
+                        imageUrl={gridSettings.bgImageUrl}
+                        imageLayout={gridSettings.bgImageLayout}
+                        imageTint={gridSettings.bgImageTint}
                     />
                     <fog
                         attach="fog"

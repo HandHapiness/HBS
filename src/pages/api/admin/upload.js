@@ -55,20 +55,23 @@ export default async function handler(req, res) {
     const fileName = path.basename(tempFilePath);
     const fileBuffer = fs.readFileSync(tempFilePath);
 
-    // Local development: save directly to public/bags/
+    const rawFolder = Array.isArray(req.query.folder) ? req.query.folder[0] : req.query.folder;
+    const targetFolder = rawFolder === "backgrounds" ? "backgrounds" : "bags";
+
+    // Local development: save directly to public/<targetFolder>/
     if (!process.env.VERCEL) {
-      const localDir = path.join(process.cwd(), "public", "bags");
+      const localDir = path.join(process.cwd(), "public", targetFolder);
       if (!fs.existsSync(localDir)) {
         fs.mkdirSync(localDir, { recursive: true });
       }
       fs.writeFileSync(path.join(localDir, fileName), fileBuffer);
       return res.status(200).json({
         success: true,
-        url: `/bags/${fileName}`,
+        url: `/${targetFolder}/${fileName}`,
       });
     }
 
-    // Production (Vercel): commit image to GitHub public/bags/ & serve via /api/media/bags/
+    // Production (Vercel): commit image to GitHub public/<targetFolder>/ & serve via /api/media/<targetFolder>/
     const token = process.env.GITHUB_TOKEN;
     if (!token) {
       return res.status(500).json({ error: "GITHUB_TOKEN is not configured" });
@@ -76,7 +79,7 @@ export default async function handler(req, res) {
 
     const repoOwner = process.env.GITHUB_REPO_OWNER || "HandHapiness";
     const repoName = process.env.GITHUB_REPO_NAME || "HBS";
-    const githubPath = `public/bags/${fileName}`;
+    const githubPath = `public/${targetFolder}/${fileName}`;
 
     const putRes = await fetch(
       `https://api.github.com/repos/${repoOwner}/${repoName}/contents/${githubPath}`,
@@ -87,7 +90,7 @@ export default async function handler(req, res) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          message: `Upload product image ${fileName} [skip ci]`,
+          message: `Upload ${targetFolder === "backgrounds" ? "background" : "product"} image ${fileName} [skip ci]`,
           content: fileBuffer.toString("base64"),
           branch: "main",
         }),
@@ -101,7 +104,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       success: true,
-      url: `/api/media/bags/${fileName}`,
+      url: `/api/media/${targetFolder}/${fileName}`,
     });
   } catch (err) {
     console.error("Upload error:", err);

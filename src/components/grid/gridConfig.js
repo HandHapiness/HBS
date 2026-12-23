@@ -58,12 +58,76 @@ export const DEFAULT_CONFIG = {
   filterScaleTarget: 0.5,
 
   // Tech Background Shader
+  bgPattern: "topography",
   bgColor: "#e0e0e0",
   bgOpacity: 0.4,
   bgSpeed: 0.05,
   bgScale: 3.0,
   bgLineThickness: 0.03,
+  bgImageUrl: "",
+  bgImageLayout: "tile",
+  bgImageTint: false,
 };
+
+export const BG_PATTERN_OPTIONS = [
+  {
+    id: "topography",
+    label: "Topography (Original)",
+    desc: "Organic flowing contour isolines",
+    shaderIndex: 0,
+  },
+  {
+    id: "zellij",
+    label: "Moroccan Zellij Star",
+    desc: "8-fold geometric rosette & octagon lattice",
+    shaderIndex: 1,
+    isProposal: true,
+  },
+  {
+    id: "arch",
+    label: "Moorish Arches",
+    desc: "Scalloped Moroccan horseshoe colonnade",
+    shaderIndex: 2,
+    isProposal: true,
+  },
+  {
+    id: "weave",
+    label: "Woven Palm & Raffia",
+    desc: "Interlocking artisan basketweave strands",
+    shaderIndex: 3,
+    isProposal: true,
+  },
+  {
+    id: "ripples",
+    label: "Oasis Ripples",
+    desc: "Concentric harmonic water wave rings",
+    shaderIndex: 4,
+    isProposal: true,
+  },
+  {
+    id: "dunes",
+    label: "Sahara Silk Dunes",
+    desc: "Undulating desert ribbon contours",
+    shaderIndex: 5,
+    isProposal: true,
+  },
+  {
+    id: "custom-png",
+    label: "Custom Transparent PNG",
+    desc: "Use your own uploaded transparent PNG image",
+    shaderIndex: 6,
+  },
+];
+
+export const BG_IMAGE_LAYOUTS = [
+  { id: "tile", label: "Tiled Pattern" },
+  { id: "center", label: "Single Centered" },
+];
+
+export function getBgPatternIndex(patternId) {
+  const found = BG_PATTERN_OPTIONS.find((p) => p.id === patternId);
+  return found ? found.shaderIndex : 0;
+}
 
 // Numeric bounds for server-side validation and Admin Studio sliders
 export const GRID_NUMERIC_BOUNDS = {
@@ -111,6 +175,22 @@ export const GRID_NUMERIC_BOUNDS = {
 };
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const VALID_BG_PATTERNS = new Set(BG_PATTERN_OPTIONS.map((p) => p.id));
+const VALID_BG_IMAGE_LAYOUTS = new Set(BG_IMAGE_LAYOUTS.map((l) => l.id));
+
+function sanitizeBgImageUrl(rawUrl) {
+  if (typeof rawUrl !== "string") return "";
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.length > 500) return "";
+  if (
+    trimmed.startsWith("/") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("http://")
+  ) {
+    return trimmed;
+  }
+  return "";
+}
 
 export function sanitizeGridConfig(raw = {}, fallback = DEFAULT_CONFIG) {
   const source = raw && typeof raw === "object" ? raw : {};
@@ -118,6 +198,46 @@ export function sanitizeGridConfig(raw = {}, fallback = DEFAULT_CONFIG) {
   const result = {};
 
   for (const key of Object.keys(DEFAULT_CONFIG)) {
+    if (key === "bgPattern") {
+      const candidate = typeof source.bgPattern === "string" ? source.bgPattern.trim() : "";
+      const baseCandidate = typeof base.bgPattern === "string" ? base.bgPattern.trim() : "";
+      result.bgPattern = VALID_BG_PATTERNS.has(candidate)
+        ? candidate
+        : VALID_BG_PATTERNS.has(baseCandidate)
+        ? baseCandidate
+        : DEFAULT_CONFIG.bgPattern;
+      continue;
+    }
+
+    if (key === "bgImageUrl") {
+      const candidate = sanitizeBgImageUrl(source.bgImageUrl);
+      const baseCandidate = sanitizeBgImageUrl(base.bgImageUrl);
+      result.bgImageUrl = source.bgImageUrl !== undefined ? candidate : baseCandidate;
+      continue;
+    }
+
+    if (key === "bgImageLayout") {
+      const candidate = typeof source.bgImageLayout === "string" ? source.bgImageLayout.trim() : "";
+      const baseCandidate = typeof base.bgImageLayout === "string" ? base.bgImageLayout.trim() : "";
+      result.bgImageLayout = VALID_BG_IMAGE_LAYOUTS.has(candidate)
+        ? candidate
+        : VALID_BG_IMAGE_LAYOUTS.has(baseCandidate)
+        ? baseCandidate
+        : DEFAULT_CONFIG.bgImageLayout;
+      continue;
+    }
+
+    if (key === "bgImageTint") {
+      if (typeof source.bgImageTint === "boolean") {
+        result.bgImageTint = source.bgImageTint;
+      } else if (typeof base.bgImageTint === "boolean") {
+        result.bgImageTint = base.bgImageTint;
+      } else {
+        result.bgImageTint = DEFAULT_CONFIG.bgImageTint;
+      }
+      continue;
+    }
+
     if (key === "bgColor") {
       const candidate = typeof source.bgColor === "string" ? source.bgColor.trim() : "";
       result.bgColor = HEX_COLOR_RE.test(candidate)

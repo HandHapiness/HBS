@@ -1,16 +1,42 @@
-import { useEffect, useMemo, useRef } from "react";
-import { useControls } from "leva";
-import { DEFAULT_CONFIG, sanitizeGridConfig, applyGridConfig } from "./gridConfig";
+import React, { useEffect, useMemo, useRef } from "react";
+import { useControls, button } from "leva";
+import {
+  DEFAULT_CONFIG,
+  BG_PATTERN_OPTIONS,
+  BG_IMAGE_LAYOUTS,
+  sanitizeGridConfig,
+  applyGridConfig,
+} from "./gridConfig";
+
+const BG_PATTERN_LEVA_OPTIONS = Object.fromEntries(
+  BG_PATTERN_OPTIONS.map((opt) => [opt.label, opt.id])
+);
+
+const BG_LAYOUT_LEVA_OPTIONS = Object.fromEntries(
+  BG_IMAGE_LAYOUTS.map((opt) => [opt.label, opt.id])
+);
 
 // Full Leva control panel mounted ONLY inside Admin 3D Studio (/admin/studio)
 // Regular storefront visitors never mount this component, so saved settings are never overwritten.
-export function StudioLevaControls({ initialConfig, onUpdate, controlsApiRef }) {
+export function StudioLevaControls({
+  initialConfig,
+  onUpdate,
+  controlsApiRef,
+  onUploadStatus,
+}) {
   const init = useMemo(
     () => sanitizeGridConfig(initialConfig, DEFAULT_CONFIG),
     // Initialize sliders once from the loaded saved config; Reset button updates via Leva set()
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
+
+  const fileInputRef = useRef(null);
+  const setBgRef = useRef(null);
+  const onUploadStatusRef = useRef(onUploadStatus);
+  useEffect(() => {
+    onUploadStatusRef.current = onUploadStatus;
+  }, [onUploadStatus]);
 
   const [layout, setLayout] = useControls(
     "Grid Layout",
@@ -85,14 +111,91 @@ export function StudioLevaControls({ initialConfig, onUpdate, controlsApiRef }) 
   const [bg, setBg] = useControls(
     "BG Shader",
     () => ({
+      bgPattern: {
+        value: init.bgPattern,
+        options: BG_PATTERN_LEVA_OPTIONS,
+        label: "Shape / Pattern",
+      },
       bgColor: { value: init.bgColor, label: "Line Color" },
       bgOpacity: { value: init.bgOpacity, min: 0, max: 1, step: 0.02, label: "Opacity" },
       bgSpeed: { value: init.bgSpeed, min: 0, max: 0.5, step: 0.005, label: "Wave Speed" },
       bgScale: { value: init.bgScale, min: 0.5, max: 15, step: 0.25, label: "Pattern Scale" },
       bgLineThickness: { value: init.bgLineThickness, min: 0.005, max: 0.2, step: 0.005, label: "Line Thickness" },
+      bgImageLayout: {
+        value: init.bgImageLayout,
+        options: BG_LAYOUT_LEVA_OPTIONS,
+        label: "PNG Layout",
+      },
+      bgImageTint: { value: init.bgImageTint, label: "Tint PNG w/ Color" },
+      bgImageUrl: { value: init.bgImageUrl, label: "PNG Image URL" },
+      "Upload Transparent PNG": button(() => {
+        fileInputRef.current?.click();
+      }),
+      "Clear Custom PNG": button(() => {
+        if (setBgRef.current) {
+          setBgRef.current({ bgImageUrl: "", bgPattern: "topography" });
+        }
+        if (onUploadStatusRef.current) {
+          onUploadStatusRef.current("success", "Custom PNG cleared — switched back to Topography.");
+        }
+      }),
     }),
-    { collapsed: true, order: 5 }
+    { collapsed: false, order: 5 }
   );
+
+  useEffect(() => {
+    setBgRef.current = setBg;
+  }, [setBg]);
+
+  const handlePngUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const token = typeof window !== "undefined" ? localStorage.getItem("admin_token") : null;
+    if (!token) {
+      if (onUploadStatusRef.current) {
+        onUploadStatusRef.current("error", "Admin session missing. Please log in again.");
+      }
+      return;
+    }
+
+    if (onUploadStatusRef.current) {
+      onUploadStatusRef.current("success", "Uploading transparent PNG...");
+    }
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/admin/upload?folder=backgrounds", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.url) {
+        throw new Error(data?.error || "PNG upload failed");
+      }
+
+      setBg({
+        bgPattern: "custom-png",
+        bgImageUrl: data.url,
+      });
+
+      if (onUploadStatusRef.current) {
+        onUploadStatusRef.current(
+          "success",
+          "PNG uploaded & applied! Click 'Save Permanently' to publish."
+        );
+      }
+    } catch (err) {
+      if (onUploadStatusRef.current) {
+        onUploadStatusRef.current("error", err.message || "Failed to upload PNG");
+      }
+    }
+  };
 
   const onUpdateRef = useRef(onUpdate);
   useEffect(() => {
@@ -163,15 +266,28 @@ export function StudioLevaControls({ initialConfig, onUpdate, controlsApiRef }) 
           filterOpacityDamp: next.filterOpacityDamp,
         });
         setBg({
+          bgPattern: next.bgPattern,
           bgColor: next.bgColor,
           bgOpacity: next.bgOpacity,
           bgSpeed: next.bgSpeed,
           bgScale: next.bgScale,
           bgLineThickness: next.bgLineThickness,
+          bgImageLayout: next.bgImageLayout,
+          bgImageTint: next.bgImageTint,
+          bgImageUrl: next.bgImageUrl,
         });
       },
     };
   }, [controlsApiRef, setLayout, setView, setFocus, setPhysics, setTransition, setBg]);
 
-  return null;
+  return (
+    <input
+      ref={fileInputRef}
+      type="file"
+      accept="image/png,image/webp,image/svg+xml"
+      onChange={handlePngUpload}
+      style={{ display: "none" }}
+      aria-hidden="true"
+    />
+  );
 }

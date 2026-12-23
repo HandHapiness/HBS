@@ -1,8 +1,13 @@
 // src/pages/admin/content.js
 import Head from "next/head";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
+import {
+  DEFAULT_CONFIG as DEFAULT_GRID,
+  BG_PATTERN_OPTIONS,
+  BG_IMAGE_LAYOUTS,
+} from "@/components/grid/gridConfig";
 import {
   LAYOUT_SLOTS,
   LAYOUT_ITEMS,
@@ -12,8 +17,6 @@ import {
   BUTTON_COLOR_FIELDS,
   sanitizeButtonColors,
 } from "@/lib/layoutConfig";
-
-const DEFAULT_GRID = { itemSize: 2.5, gap: 0.55, gridCols: 10, titleFontSize: 1.35, priceFontSize: 1.35 };
 
 export default function AdminContent() {
   const [loading, setLoading] = useState(true);
@@ -34,6 +37,8 @@ export default function AdminContent() {
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploadingBgPng, setUploadingBgPng] = useState(false);
+  const bgFileInputRef = useRef(null);
 
   useEffect(() => {
     fetch("/api/admin/content", { cache: "no-store" })
@@ -77,6 +82,53 @@ export default function AdminContent() {
       ...prev,
       grid: { ...(prev.grid || DEFAULT_GRID), [field]: Number(val) },
     }));
+  };
+
+  const handleBgFieldChange = (field, val) => {
+    setContent((prev) => ({
+      ...prev,
+      grid: { ...(prev.grid || DEFAULT_GRID), [field]: val },
+    }));
+  };
+
+  const handleBgPngUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setErrorMsg("");
+    setSuccessMsg("");
+    setUploadingBgPng(true);
+    const token = localStorage.getItem("admin_token");
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/admin/upload?folder=backgrounds", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.url) {
+        throw new Error(data?.error || "Failed to upload transparent PNG");
+      }
+      setContent((prev) => ({
+        ...prev,
+        grid: {
+          ...(prev.grid || DEFAULT_GRID),
+          bgPattern: "custom-png",
+          bgImageUrl: data.url,
+        },
+      }));
+      setSuccessMsg("Transparent PNG uploaded! Click 'Save Website Changes' to publish it to the background.");
+    } catch (err) {
+      setErrorMsg(err.message || "PNG upload failed");
+    } finally {
+      setUploadingBgPng(false);
+    }
   };
 
   const handleLayoutChange = (itemKey, nextSlot) => {
@@ -776,6 +828,334 @@ export default function AdminContent() {
                   <option value={10}>10 columns (Full Width Default)</option>
                   <option value={12}>12 columns (Ultrawide)</option>
                 </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Background Shader Pattern & Custom Transparent PNG */}
+          <div style={sectionStyle}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "16px", flexWrap: "wrap", marginBottom: "20px" }}>
+              <div>
+                <h3 style={{ ...sectionTitleStyle, margin: "0 0 6px" }}>Background Shader &amp; Custom PNG</h3>
+                <p style={{ fontSize: "13px", color: "#aaa", margin: 0 }}>
+                  Switch between the original topography, 5 new Moroccan &amp; organic shader shapes, or upload a transparent PNG image to replace the background shader.
+                </p>
+              </div>
+              <Link
+                href="/admin/studio"
+                style={{
+                  background: "rgba(168,85,247,0.16)",
+                  border: "1px solid rgba(168,85,247,0.38)",
+                  color: "#e9d5ff",
+                  textDecoration: "none",
+                  borderRadius: "10px",
+                  padding: "9px 14px",
+                  fontSize: "12.5px",
+                  fontWeight: "600",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Preview Live in 3D Studio →
+              </Link>
+            </div>
+
+            {/* Pattern / Shape Selector Grid */}
+            <div style={{ marginBottom: "22px" }}>
+              <label style={{ ...labelStyle, display: "block", marginBottom: "10px" }}>
+                Shape / Pattern
+              </label>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "10px" }}>
+                {BG_PATTERN_OPTIONS.map((opt) => {
+                  const active = (content.grid?.bgPattern || "topography") === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleBgFieldChange("bgPattern", opt.id)}
+                      style={{
+                        textAlign: "left",
+                        padding: "12px 14px",
+                        borderRadius: "12px",
+                        border: active
+                          ? "1px solid rgba(168,85,247,0.85)"
+                          : "1px solid rgba(255,255,255,0.08)",
+                        background: active
+                          ? "rgba(168,85,247,0.16)"
+                          : "rgba(255,255,255,0.03)",
+                        color: "#fff",
+                        cursor: "pointer",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "5px",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+                        <span style={{ fontSize: "13px", fontWeight: "600", color: "#fff" }}>
+                          {opt.label}
+                        </span>
+                        {opt.isProposal && (
+                          <span
+                            style={{
+                              fontSize: "10px",
+                              fontWeight: "700",
+                              textTransform: "uppercase",
+                              letterSpacing: "0.04em",
+                              padding: "2px 6px",
+                              borderRadius: "6px",
+                              background: "rgba(168,85,247,0.28)",
+                              color: "#e9d5ff",
+                            }}
+                          >
+                            New
+                          </span>
+                        )}
+                      </div>
+                      <span style={{ fontSize: "11.5px", color: "#9ca3af", lineHeight: 1.35 }}>
+                        {opt.desc}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Shader Parameters (Line Color, Opacity, Wave Speed, Pattern Scale, Line Thickness) */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "18px", marginBottom: "22px" }}>
+              <div style={inputGroupStyle}>
+                <label style={labelStyle}>Line Color</label>
+                <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "6px 10px", borderRadius: "10px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                  <input
+                    type="color"
+                    value={content.grid?.bgColor || "#e0e0e0"}
+                    onChange={(e) => handleBgFieldChange("bgColor", e.target.value)}
+                    style={{ width: "34px", height: "28px", border: "none", background: "transparent", cursor: "pointer" }}
+                  />
+                  <span style={{ fontFamily: "monospace", fontSize: "12.5px", color: "#ddd" }}>
+                    {content.grid?.bgColor || "#e0e0e0"}
+                  </span>
+                </div>
+              </div>
+
+              <div style={inputGroupStyle}>
+                <label style={labelStyle}>
+                  Opacity: <strong style={{ color: "#fff" }}>{Number(content.grid?.bgOpacity ?? 0.4).toFixed(2)}</strong>
+                </label>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.02"
+                  value={content.grid?.bgOpacity ?? 0.4}
+                  onChange={(e) => handleGridChange("bgOpacity", e.target.value)}
+                  style={{ accentColor: "#a855f7", cursor: "pointer" }}
+                />
+              </div>
+
+              <div style={inputGroupStyle}>
+                <label style={labelStyle}>
+                  Wave Speed: <strong style={{ color: "#fff" }}>{Number(content.grid?.bgSpeed ?? 0.05).toFixed(3)}</strong>
+                </label>
+                <input
+                  type="range"
+                  min="0"
+                  max="0.5"
+                  step="0.005"
+                  value={content.grid?.bgSpeed ?? 0.05}
+                  onChange={(e) => handleGridChange("bgSpeed", e.target.value)}
+                  style={{ accentColor: "#a855f7", cursor: "pointer" }}
+                />
+              </div>
+
+              <div style={inputGroupStyle}>
+                <label style={labelStyle}>
+                  Pattern Scale: <strong style={{ color: "#fff" }}>{Number(content.grid?.bgScale ?? 3.0).toFixed(2)}</strong>
+                </label>
+                <input
+                  type="range"
+                  min="0.5"
+                  max="15"
+                  step="0.25"
+                  value={content.grid?.bgScale ?? 3.0}
+                  onChange={(e) => handleGridChange("bgScale", e.target.value)}
+                  style={{ accentColor: "#a855f7", cursor: "pointer" }}
+                />
+              </div>
+
+              <div style={inputGroupStyle}>
+                <label style={labelStyle}>
+                  Line Thickness: <strong style={{ color: "#fff" }}>{Number(content.grid?.bgLineThickness ?? 0.03).toFixed(3)}</strong>
+                </label>
+                <input
+                  type="range"
+                  min="0.005"
+                  max="0.2"
+                  step="0.005"
+                  value={content.grid?.bgLineThickness ?? 0.03}
+                  onChange={(e) => handleGridChange("bgLineThickness", e.target.value)}
+                  style={{ accentColor: "#a855f7", cursor: "pointer" }}
+                />
+              </div>
+            </div>
+
+            {/* Custom Transparent PNG Upload Box */}
+            <div
+              style={{
+                background: "rgba(0,0,0,0.25)",
+                border: "1px dashed rgba(255,255,255,0.16)",
+                borderRadius: "14px",
+                padding: "18px",
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "16px",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "14px", flex: "1 1 280px" }}>
+                <div
+                  style={{
+                    width: "68px",
+                    height: "68px",
+                    borderRadius: "12px",
+                    border: "1px solid rgba(255,255,255,0.14)",
+                    backgroundImage:
+                      "linear-gradient(45deg, #27272a 25%, transparent 25%), linear-gradient(-45deg, #27272a 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #27272a 75%), linear-gradient(-45deg, transparent 75%, #27272a 75%)",
+                    backgroundSize: "14px 14px",
+                    backgroundPosition: "0 0, 0 7px, 7px -7px, -7px 0",
+                    backgroundColor: "#18181b",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    overflow: "hidden",
+                    flexShrink: 0,
+                  }}
+                >
+                  {content.grid?.bgImageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={content.grid.bgImageUrl}
+                      alt="Background PNG preview"
+                      style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                    />
+                  ) : (
+                    <span style={{ fontSize: "11px", color: "#71717a", fontWeight: "600" }}>PNG</span>
+                  )}
+                </div>
+
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: "13.5px", fontWeight: "600", color: "#fff" }}>
+                    Custom Transparent PNG Background
+                  </div>
+                  <div style={{ fontSize: "12px", color: "#9ca3af", marginTop: "3px" }}>
+                    {content.grid?.bgImageUrl
+                      ? `Active image: ${content.grid.bgImageUrl}`
+                      : "Upload any PNG with a transparent background to replace the background shader."}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                <select
+                  value={content.grid?.bgImageLayout || "tile"}
+                  onChange={(e) => handleBgFieldChange("bgImageLayout", e.target.value)}
+                  style={{
+                    background: "#16161b",
+                    color: "#fff",
+                    border: "1px solid rgba(255,255,255,0.14)",
+                    borderRadius: "9px",
+                    padding: "8px 10px",
+                    fontSize: "12.5px",
+                    fontWeight: "600",
+                    cursor: "pointer",
+                  }}
+                >
+                  {BG_IMAGE_LAYOUTS.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+
+                <label
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    fontSize: "12.5px",
+                    color: "#e5e5e5",
+                    cursor: "pointer",
+                    padding: "7px 10px",
+                    borderRadius: "9px",
+                    background: "rgba(255,255,255,0.04)",
+                    border: "1px solid rgba(255,255,255,0.08)",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={Boolean(content.grid?.bgImageTint)}
+                    onChange={(e) => handleBgFieldChange("bgImageTint", e.target.checked)}
+                    style={{ accentColor: "#a855f7", cursor: "pointer" }}
+                  />
+                  Tint w/ Line Color
+                </label>
+
+                <input
+                  ref={bgFileInputRef}
+                  type="file"
+                  accept="image/png,image/webp,image/svg+xml"
+                  onChange={handleBgPngUpload}
+                  style={{ display: "none" }}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => bgFileInputRef.current?.click()}
+                  disabled={uploadingBgPng}
+                  style={{
+                    background: "#a855f7",
+                    color: "#fff",
+                    border: "none",
+                    borderRadius: "9px",
+                    padding: "9px 14px",
+                    fontSize: "12.5px",
+                    fontWeight: "600",
+                    cursor: uploadingBgPng ? "not-allowed" : "pointer",
+                    opacity: uploadingBgPng ? 0.7 : 1,
+                  }}
+                >
+                  {uploadingBgPng ? "Uploading..." : "Upload Transparent PNG"}
+                </button>
+
+                {content.grid?.bgImageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setContent((prev) => ({
+                        ...prev,
+                        grid: {
+                          ...(prev.grid || DEFAULT_GRID),
+                          bgImageUrl: "",
+                          bgPattern:
+                            prev.grid?.bgPattern === "custom-png"
+                              ? "topography"
+                              : prev.grid?.bgPattern || "topography",
+                        },
+                      }));
+                    }}
+                    style={{
+                      background: "rgba(239,68,68,0.14)",
+                      color: "#fca5a5",
+                      border: "1px solid rgba(239,68,68,0.28)",
+                      borderRadius: "9px",
+                      padding: "9px 12px",
+                      fontSize: "12.5px",
+                      fontWeight: "600",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Remove PNG
+                  </button>
+                )}
               </div>
             </div>
           </div>
