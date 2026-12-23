@@ -33,9 +33,9 @@
   ],
   "grid": {
     "gridCols": 10,
-    "itemSize": 3.9,
-    "gap": 1.1,
-    "titleFontSize": 1.05,
+    "itemSize": 4.5,
+    "gap": 0.95,
+    "titleFontSize": 1,
     "priceFontSize": 1.45,
     "dragSpeed": 3.7,
     "dampFactor": 0.4,
