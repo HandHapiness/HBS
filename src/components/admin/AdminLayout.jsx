@@ -60,6 +60,7 @@ export default function AdminLayout({ children }) {
     { label: "Dashboard Overview", path: "/admin", icon: "📊" },
     { label: "Products Manager", path: "/admin/products", icon: "👜" },
     { label: "Bulk Upload CSV", path: "/admin/products?bulk=1", icon: "⇪" },
+    { label: "Customers", path: "/admin/customers", icon: "👥" },
     { label: "Orders & Tracking", path: "/admin/orders", icon: "📦" },
     { label: "Support & WhatsApp", path: "/admin/support", icon: "💬" },
     { label: "CMS Website Editor", path: "/admin/content", icon: "⚙️" },

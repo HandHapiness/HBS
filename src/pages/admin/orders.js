@@ -1,4 +1,5 @@
 import Head from "next/head";
+import Link from "next/link";
 import { useEffect, useState, useCallback } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { formatMoney } from "@/lib/wholesale";
@@ -129,8 +130,30 @@ export default function AdminOrdersPage() {
                 <div key={order.id} style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "16px", padding: "20px", display: "flex", flexDirection: "column", gap: "14px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px" }}>
                     <div>
-                      <div style={{ fontSize: "16px", fontWeight: "700", color: "#fff" }}>
-                        {order.orderNumber} · {formatMoney(order.total)}
+                      <div style={{ fontSize: "16px", fontWeight: "700", color: "#fff", display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                        <span>{order.orderNumber} · {formatMoney(order.total)}</span>
+                        {order.hasIssue && (
+                          <Link
+                            href="/admin/support?filter=issues"
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "5px",
+                              padding: "3px 10px",
+                              borderRadius: "999px",
+                              fontSize: "11.5px",
+                              fontWeight: "700",
+                              textDecoration: "none",
+                              background: order.hasOpenIssue ? "rgba(239,68,68,0.18)" : "rgba(251,191,36,0.16)",
+                              color: order.hasOpenIssue ? "#fca5a5" : "#fde68a",
+                              border: order.hasOpenIssue
+                                ? "1px solid rgba(239,68,68,0.45)"
+                                : "1px solid rgba(251,191,36,0.35)",
+                            }}
+                          >
+                            ⚠ Issue{order.issueCount > 1 ? ` (${order.issueCount})` : ""}
+                          </Link>
+                        )}
                       </div>
                       <div style={{ fontSize: "12.5px", color: "#aaa", marginTop: "2px" }}>
                         {order.customerName} ({order.customerEmail}){order.businessName ? ` · ${order.businessName}` : ""}
@@ -138,8 +161,51 @@ export default function AdminOrdersPage() {
                       <div style={{ fontSize: "11.5px", color: "#777", marginTop: "2px" }}>
                         {new Date(order.createdAt).toLocaleString()} · {order.promoApplied ? "7-Day $100 Welcome Offer" : "Standard $1,000 Wholesale"} · Retail value {formatMoney(order.retailTotal)}
                       </div>
+                      {order.shippingAddress && (
+                        <div style={{ fontSize: "11.5px", color: "#999", marginTop: "4px" }}>
+                          Ship to: {order.shippingAddress}
+                        </div>
+                      )}
                     </div>
                   </div>
+
+                  {order.hasIssue && (
+                    <div style={{
+                      background: "rgba(239,68,68,0.08)",
+                      border: "1px solid rgba(239,68,68,0.28)",
+                      borderRadius: "10px",
+                      padding: "10px 14px",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "10px",
+                    }}>
+                      <div style={{ fontSize: "12.5px", color: "#fecaca" }}>
+                        <strong style={{ color: "#f87171" }}>Issue Ticket Opened:</strong>{" "}
+                        {order.issues.map((iss) => {
+                          const itemsTxt = (iss.reportedItems || [])
+                            .map((it) => `${it.title}${it.sku ? ` (${it.sku})` : ""}${it.variation ? ` [${it.variation}]` : ""}`)
+                            .join(", ");
+                          return `${iss.status}${itemsTxt ? ` — ${itemsTxt}` : ""}`;
+                        }).join(" | ")}
+                      </div>
+                      <Link
+                        href="/admin/support?filter=issues"
+                        style={{
+                          fontSize: "12px",
+                          fontWeight: "600",
+                          color: "#fff",
+                          background: "rgba(239,68,68,0.28)",
+                          padding: "5px 11px",
+                          borderRadius: "8px",
+                          textDecoration: "none",
+                        }}
+                      >
+                        View Issue Details →
+                      </Link>
+                    </div>
+                  )}
 
                   {order.notes && (
                     <div style={{ fontSize: "12.5px", color: "#fde68a", background: "rgba(251,191,36,0.09)", border: "1px solid rgba(251,191,36,0.28)", borderRadius: "10px", padding: "8px 12px" }}>

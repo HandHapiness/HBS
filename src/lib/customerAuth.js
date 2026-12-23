@@ -276,6 +276,8 @@ export function sanitizeCustomer(customer) {
     name: customer.name,
     email: customer.email,
     businessName: customer.businessName || "",
+    phone: customer.phone || "",
+    shippingAddress: customer.shippingAddress || "",
     createdAt: customer.createdAt,
     offerExpiresAt: customer.offerExpiresAt,
     savedProducts: Array.isArray(customer.savedProducts) ? customer.savedProducts : [],

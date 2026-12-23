@@ -19,6 +19,8 @@ export default function CustomerAuthModal() {
 
   const [name, setName] = useState("");
   const [businessName, setBusinessName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [shippingAddress, setShippingAddress] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -31,6 +33,10 @@ export default function CustomerAuthModal() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    if (authModalMode === "register" && !shippingAddress.trim()) {
+      setError("Shipping address is required.");
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -40,7 +46,14 @@ export default function CustomerAuthModal() {
           : "/api/customer/auth/login";
       const body =
         authModalMode === "register"
-          ? { name, businessName, email, password }
+          ? {
+              name,
+              businessName,
+              phone: phone.trim(),
+              shippingAddress: shippingAddress.trim(),
+              email,
+              password,
+            }
           : { email, password };
 
       const res = await fetch(endpoint, {
@@ -83,6 +96,8 @@ export default function CustomerAuthModal() {
 
       setName("");
       setBusinessName("");
+      setPhone("");
+      setShippingAddress("");
       setEmail("");
       setPassword("");
     } catch (err) {
@@ -279,6 +294,21 @@ export default function CustomerAuthModal() {
                     value={businessName}
                     onChange={(e) => setBusinessName(e.target.value)}
                     style={fieldStyle}
+                  />
+                  <input
+                    type="tel"
+                    placeholder="Phone Number (optional)"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    style={fieldStyle}
+                  />
+                  <textarea
+                    required
+                    rows={2}
+                    placeholder="Shipping Address (Street, City, State/ZIP, Country) *"
+                    value={shippingAddress}
+                    onChange={(e) => setShippingAddress(e.target.value)}
+                    style={{ ...fieldStyle, resize: "vertical", fontFamily: "inherit" }}
                   />
                 </>
               )}

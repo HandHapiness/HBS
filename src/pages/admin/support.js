@@ -1,8 +1,11 @@
 import Head from "next/head";
+import { useRouter } from "next/router";
 import { useEffect, useState, useCallback } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { formatMoney } from "@/lib/wholesale";
 
 export default function AdminSupportPage() {
+  const router = useRouter();
   const [messages, setMessages] = useState([]);
   const [agents, setAgents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -10,10 +13,19 @@ export default function AdminSupportPage() {
   const [replyingId, setReplyingId] = useState(null);
   const [savingAgents, setSavingAgents] = useState(false);
   const [agentFilter, setAgentFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all"); // all | issues | chats
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [lastUpdated, setLastUpdated] = useState(null);
+
+  useEffect(() => {
+    if (!router.isReady) return;
+    if (router.query.filter === "issues") {
+      const t = setTimeout(() => setTypeFilter("issues"), 0);
+      return () => clearTimeout(t);
+    }
+  }, [router.isReady, router.query.filter]);
 
   const fetchSupport = useCallback(async (includeAgents = true) => {
     const token = localStorage.getItem("admin_token");
@@ -129,9 +141,36 @@ export default function AdminSupportPage() {
     }
   };
 
-  const filteredMessages = messages.filter(
-    (m) => agentFilter === "all" || m.agentId === agentFilter
-  );
+  const handleStatusChange = async (messageId, nextStatus) => {
+    const token = localStorage.getItem("admin_token");
+    if (!token) return;
+    setNotice("");
+    setError("");
+    try {
+      const res = await fetch("/api/admin/support", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ messageId, status: nextStatus }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to update status");
+      setMessages((prev) => prev.map((m) => (m.id === messageId ? data.message : m)));
+      setNotice(`Ticket status updated to ${nextStatus}.`);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const issueCount = messages.filter((m) => m.type === "issue_report").length;
+  const filteredMessages = messages.filter((m) => {
+    if (agentFilter !== "all" && m.agentId !== agentFilter) return false;
+    if (typeFilter === "issues" && m.type !== "issue_report") return false;
+    if (typeFilter === "chats" && m.type === "issue_report") return false;
+    return true;
+  });
 
   return (
     <AdminLayout>
@@ -310,9 +349,36 @@ export default function AdminSupportPage() {
         {/* Customer Support Messages Inbox */}
         <section style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
-            <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#fff", margin: 0 }}>
-              Customer Support Chats ({filteredMessages.length})
-            </h2>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+              <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#fff", margin: 0 }}>
+                Customer Support &amp; Issue Reports ({filteredMessages.length})
+              </h2>
+              <div style={{ display: "flex", gap: "6px" }}>
+                {[
+                  { id: "all", label: `All (${messages.length})` },
+                  { id: "issues", label: `Issue Reports (${issueCount})` },
+                  { id: "chats", label: `Chats (${messages.length - issueCount})` },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setTypeFilter(f.id)}
+                    style={{
+                      padding: "6px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid rgba(255,255,255,0.12)",
+                      background: typeFilter === f.id ? "#a855f7" : "rgba(255,255,255,0.04)",
+                      color: "#fff",
+                      fontSize: "12px",
+                      fontWeight: "600",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <select
               value={agentFilter}
               onChange={(e) => setAgentFilter(e.target.value)}
@@ -334,6 +400,7 @@ export default function AdminSupportPage() {
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
               {filteredMessages.map((msg) => {
+                const isIssue = msg.type === "issue_report";
                 const thread = Array.isArray(msg.thread) && msg.thread.length > 0
                   ? msg.thread
                   : [
@@ -341,27 +408,99 @@ export default function AdminSupportPage() {
                       ...(msg.reply ? [{ id: "a0", sender: "agent", senderName: msg.agentName, text: msg.reply, createdAt: msg.repliedAt || msg.createdAt }] : []),
                     ];
                 return (
-                  <div key={msg.id} style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "16px", padding: "20px", display: "flex", flexDirection: "column", gap: "12px" }}>
+                  <div
+                    key={msg.id}
+                    style={{
+                      background: isIssue ? "rgba(239,68,68,0.04)" : "rgba(255,255,255,0.02)",
+                      border: isIssue ? "1px solid rgba(239,68,68,0.28)" : "1px solid rgba(255,255,255,0.08)",
+                      borderRadius: "16px",
+                      padding: "20px",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "12px",
+                    }}
+                  >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
                       <div>
-                        <div style={{ fontSize: "15px", fontWeight: "700", color: "#fff" }}>
-                          {msg.subject} · <span style={{ color: "#c084fc" }}>Agent: {msg.agentName}</span>
+                        <div style={{ fontSize: "15px", fontWeight: "700", color: "#fff", display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                          {isIssue && (
+                            <span style={{ fontSize: "11px", fontWeight: "700", padding: "3px 9px", borderRadius: "999px", background: "rgba(239,68,68,0.2)", color: "#fca5a5", border: "1px solid rgba(239,68,68,0.35)" }}>
+                              ISSUE REPORT
+                            </span>
+                          )}
+                          <span>{msg.subject}</span>
+                          <span style={{ color: "#c084fc", fontSize: "13px" }}>· Agent: {msg.agentName}</span>
                         </div>
-                        <div style={{ fontSize: "12px", color: "#aaa" }}>
-                          From: {msg.customerName} ({msg.customerEmail})
+                        <div style={{ fontSize: "12px", color: "#aaa", marginTop: "3px" }}>
+                          From: <strong style={{ color: "#eee" }}>{msg.customerName}</strong> ({msg.customerEmail})
+                          {msg.customerPhone ? ` · Phone: ${msg.customerPhone}` : ""}
+                          {msg.customerBusinessName ? ` · ${msg.customerBusinessName}` : ""}
                         </div>
+                        {msg.customerShippingAddress && (
+                          <div style={{ fontSize: "11.5px", color: "#999", marginTop: "2px" }}>
+                            Shipping Address: {msg.customerShippingAddress}
+                          </div>
+                        )}
                       </div>
-                      <span style={{
-                        fontSize: "11px",
-                        fontWeight: "700",
-                        padding: "4px 10px",
-                        borderRadius: "999px",
-                        background: msg.status === "Replied" ? "rgba(34,197,94,0.15)" : "rgba(251,191,36,0.15)",
-                        color: msg.status === "Replied" ? "#4ade80" : "#fbbf24",
-                      }}>
-                        {msg.status}
-                      </span>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <select
+                          value={msg.status || "Open"}
+                          onChange={(e) => handleStatusChange(msg.id, e.target.value)}
+                          style={{
+                            ...inputStyle,
+                            width: "auto",
+                            padding: "5px 10px",
+                            fontSize: "12px",
+                            fontWeight: "600",
+                            color: msg.status === "Resolved" || msg.status === "Replied" ? "#4ade80" : "#fbbf24",
+                          }}
+                        >
+                          <option value="Open">Open</option>
+                          <option value="In Review">In Review</option>
+                          <option value="Replied">Replied</option>
+                          <option value="Resolved">Resolved</option>
+                        </select>
+                      </div>
                     </div>
+
+                    {isIssue && (
+                      <div style={{ background: "rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "12px", padding: "14px", display: "flex", flexDirection: "column", gap: "10px" }}>
+                        <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", fontSize: "12.5px", color: "#ddd" }}>
+                          <span><strong>Order #:</strong> {msg.orderNumber || "—"}</span>
+                          <span><strong>Order Total:</strong> {formatMoney(msg.orderTotal || 0)}</span>
+                          <span><strong>Order Status:</strong> {msg.orderStatus || "Delivered"}</span>
+                        </div>
+
+                        {Array.isArray(msg.reportedItems) && msg.reportedItems.length > 0 && (
+                          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                            <div style={{ fontSize: "11.5px", color: "#aaa", fontWeight: "600", textTransform: "uppercase" }}>
+                              Reported Items ({msg.reportedItems.length})
+                            </div>
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                              {msg.reportedItems.map((it, idx) => (
+                                <div key={idx} style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "9px", padding: "8px 11px", fontSize: "12px", color: "#eee" }}>
+                                  <div style={{ fontWeight: "600" }}>{it.title}</div>
+                                  <div style={{ fontSize: "11px", color: "#bbb", marginTop: "2px" }}>
+                                    SKU: <code style={{ color: "#e9d5ff" }}>{it.sku || "N/A"}</code> · Variation: <strong style={{ color: "#fde68a" }}>{it.variation}</strong>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {msg.explanation && (
+                          <div>
+                            <div style={{ fontSize: "11.5px", color: "#aaa", fontWeight: "600", textTransform: "uppercase", marginBottom: "4px" }}>
+                              Return / Issue Explanation ({msg.explanation.length} characters)
+                            </div>
+                            <div style={{ fontSize: "13px", lineHeight: "1.55", color: "#f5f5f5", background: "rgba(255,255,255,0.03)", padding: "10px 12px", borderRadius: "8px", whiteSpace: "pre-wrap" }}>
+                              {msg.explanation}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {/* Chat thread */}
                     <div style={{ display: "flex", flexDirection: "column", gap: "8px", background: "rgba(0,0,0,0.25)", borderRadius: "12px", padding: "12px" }}>

@@ -28,13 +28,23 @@ const modalVariants = {
   }
 };
 
-export default function ContactModal({ isOpen, onClose }) {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+export default function ContactModal({ isOpen, onClose, initialName = "", initialEmail = "" }) {
+  const [name, setName] = useState(initialName);
+  const [email, setEmail] = useState(initialEmail);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const t = setTimeout(() => {
+      if (initialName) setName((prev) => prev || initialName);
+      if (initialEmail) setEmail((prev) => prev || initialEmail);
+      setError(null);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [isOpen, initialName, initialEmail]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

@@ -153,11 +153,11 @@ export function CustomerProvider({ children }) {
     return data.customer;
   }, [refreshOrders]);
 
-  const register = useCallback(async ({ name, email, password, businessName }) => {
+  const register = useCallback(async ({ name, email, password, businessName, shippingAddress, phone }) => {
     const res = await fetch("/api/customer/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password, businessName }),
+      body: JSON.stringify({ name, email, password, businessName, shippingAddress, phone }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Registration failed");

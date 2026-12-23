@@ -17,12 +17,24 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { name, email, password, businessName = "" } = req.body || {};
+    const {
+      name,
+      email,
+      password,
+      businessName = "",
+      shippingAddress = "",
+      phone = "",
+    } = req.body || {};
     const cleanName = String(name || "").trim();
     const cleanEmail = String(email || "").trim().toLowerCase();
+    const cleanShippingAddress = String(shippingAddress || "").trim();
+    const cleanPhone = String(phone || "").trim();
 
     if (!cleanName || !cleanEmail || !password) {
       return res.status(400).json({ error: "Name, email, and password are required." });
+    }
+    if (!cleanShippingAddress) {
+      return res.status(400).json({ error: "Shipping address is required." });
     }
     if (!/\S+@\S+\.\S+/.test(cleanEmail)) {
       return res.status(400).json({ error: "Please enter a valid email address." });
@@ -46,6 +58,8 @@ export default async function handler(req, res) {
       name: cleanName,
       email: cleanEmail,
       businessName: String(businessName || "").trim(),
+      phone: cleanPhone,
+      shippingAddress: cleanShippingAddress,
       salt,
       passwordHash,
       createdAt: now.toISOString(),

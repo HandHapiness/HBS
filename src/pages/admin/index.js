@@ -171,6 +171,22 @@ export default function AdminDashboard() {
             <span style={{ fontSize: "12.5px", color: "#d8b4fe" }}>Import hundreds of products at once with preview and CSV template.</span>
           </Link>
 
+          <Link href="/admin/customers" style={{
+            background: "rgba(255,255,255,0.03)",
+            border: "1px solid rgba(255,255,255,0.08)",
+            borderRadius: "16px",
+            padding: "20px 24px",
+            textDecoration: "none",
+            color: "#fff",
+            display: "flex",
+            flexDirection: "column",
+            gap: "6px",
+            transition: "border-color 0.2s"
+          }}>
+            <span style={{ fontSize: "15px", fontWeight: "600" }}>👥 Customers</span>
+            <span style={{ fontSize: "12.5px", color: "#999" }}>View buyer names, emails, phones, shipping addresses, orders &amp; volume.</span>
+          </Link>
+
           <Link href="/admin/orders" style={{
             background: "rgba(255,255,255,0.03)",
             border: "1px solid rgba(255,255,255,0.08)",
@@ -184,7 +200,7 @@ export default function AdminDashboard() {
             transition: "border-color 0.2s"
           }}>
             <span style={{ fontSize: "15px", fontWeight: "600" }}>📦 Orders &amp; Tracking</span>
-            <span style={{ fontSize: "12.5px", color: "#999" }}>View buyer wholesale orders and update status &amp; tracking numbers.</span>
+            <span style={{ fontSize: "12.5px", color: "#999" }}>View buyer wholesale orders, issue flags, and update status &amp; tracking numbers.</span>
           </Link>
 
           <Link href="/admin/support" style={{

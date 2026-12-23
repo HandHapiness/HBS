@@ -36,7 +36,10 @@ export default function WholesaleCartDrawer() {
     }
     setPlacing(true);
     try {
-      await placeOrder({ notes: orderNote.trim() });
+      await placeOrder({
+        shippingAddress: customer?.shippingAddress || "",
+        notes: orderNote.trim(),
+      });
     } catch (err) {
       setOrderErr(err.message || "Could not start Stripe checkout");
       setPlacing(false);

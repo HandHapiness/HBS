@@ -109,6 +109,23 @@ export default async function handler(req, res) {
     return res.status(200).json({ success: true, agents: cleaned });
   }
 
-  res.setHeader("Allow", ["GET", "POST", "PUT"]);
+  // Update ticket status (e.g. Open -> In Review -> Resolved)
+  if (req.method === "PATCH") {
+    const { messageId, status } = req.body || {};
+    const ALLOWED = ["Open", "In Review", "Replied", "Resolved"];
+    if (!messageId || !ALLOWED.includes(status)) {
+      return res.status(400).json({ error: "Valid messageId and status are required." });
+    }
+    const messages = await getSupportMessages();
+    const idx = messages.findIndex((m) => m.id === messageId);
+    if (idx === -1) return res.status(404).json({ error: "Support message not found." });
+
+    messages[idx].status = status;
+    messages[idx].updatedAt = new Date().toISOString();
+    await saveSupportMessages(messages);
+    return res.status(200).json({ success: true, message: messages[idx] });
+  }
+
+  res.setHeader("Allow", ["GET", "POST", "PUT", "PATCH"]);
   return res.status(405).json({ error: "Method not allowed" });
 }
