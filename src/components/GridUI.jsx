@@ -356,7 +356,7 @@ export function UnifiedControlBar({
         if (stagedItems.length > 0) handleClearStaged();
         setAddedToCart(true);
         setTimeout(() => setAddedToCart(false), 1800);
-        if (customer) setCartDrawerOpen(true);
+        setCartDrawerOpen(true);
       }
     } catch (err) {
       console.error("Add to cart error:", err);

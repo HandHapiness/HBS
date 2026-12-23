@@ -4,6 +4,121 @@ import { summarizeCart, getWholesaleOfferStatus, getProductKey } from "@/lib/who
 
 const CustomerContext = createContext(null);
 const TOKEN_KEY = "hbs_customer_token";
+const GUEST_CART_KEY = "hbs_guest_cart_v1";
+const GUEST_CART_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
+
+function slugGuestNote(note) {
+  return String(note || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9\u0600-\u06ff\-_]/g, "")
+    .slice(0, 32);
+}
+
+function resolveGuestItemKey(input) {
+  if (!input) return "";
+  if (typeof input === "string") return input.trim().toLowerCase();
+  if (input.key && String(input.key).trim()) {
+    return String(input.key).trim().toLowerCase();
+  }
+  const baseKey = getProductKey(input);
+  if (!baseKey) return "";
+  const size = String(input.selectedSize || "").trim().toLowerCase();
+  const color = String(input.selectedColor || "").trim().toLowerCase();
+  const noteKey = slugGuestNote(input.note);
+  if (!size && !color && !noteKey) return baseKey;
+  if (!noteKey) return `${baseKey}__s:${size}__c:${color}`;
+  return `${baseKey}__s:${size}__c:${color}__n:${noteKey}`;
+}
+
+function makeGuestSnapshot(product, qty = 1) {
+  const safeQty = Math.min(999, Math.max(1, parseInt(qty, 10) || 1));
+  return {
+    key: resolveGuestItemKey({ ...product, key: undefined }),
+    title: product.title || "",
+    sku: product.sku || "",
+    price: product.price || "$0",
+    retailPrice: product.retailPrice || product.price || "$0",
+    image_url: product.image_url || "",
+    product_url: product.product_url || "",
+    brand: product.brand || "",
+    selectedSize: String(product.selectedSize || "").trim().slice(0, 60),
+    selectedColor: String(product.selectedColor || "").trim().slice(0, 60),
+    note: String(product.note || "").trim().slice(0, 300),
+    qty: safeQty,
+  };
+}
+
+function mergeGuestItem(cart, rawProduct, rawQty = 1) {
+  if (!rawProduct || !rawProduct.title) return cart;
+  const cleanProduct = { ...rawProduct };
+  delete cleanProduct.key;
+  const key = resolveGuestItemKey(cleanProduct);
+  if (!key) return cart;
+  const addQty = Math.min(999, Math.max(1, parseInt(rawQty ?? rawProduct.qty, 10) || 1));
+  const next = cart.slice();
+  const existingIdx = next.findIndex((item) => resolveGuestItemKey(item) === key);
+  if (existingIdx !== -1) {
+    const existing = next[existingIdx];
+    next[existingIdx] = {
+      ...existing,
+      key,
+      qty: Math.min(999, Math.max(1, (parseInt(existing.qty, 10) || 1) + addQty)),
+      ...(cleanProduct.note && String(cleanProduct.note).trim()
+        ? { note: String(cleanProduct.note).trim().slice(0, 300) }
+        : {}),
+      ...(cleanProduct.price ? { price: cleanProduct.price, retailPrice: cleanProduct.retailPrice || cleanProduct.price } : {}),
+    };
+  } else {
+    next.push(makeGuestSnapshot(cleanProduct, addQty));
+  }
+  return next;
+}
+
+function readGuestCart() {
+  if (typeof window === "undefined") return { items: [], expiresAt: null };
+  try {
+    const raw = localStorage.getItem(GUEST_CART_KEY);
+    if (!raw) return { items: [], expiresAt: null };
+    const parsed = JSON.parse(raw);
+    const expiresAt = Number(parsed?.expiresAt || 0);
+    const items = Array.isArray(parsed?.items) ? parsed.items : [];
+    if (!expiresAt || expiresAt <= Date.now() || items.length === 0) {
+      localStorage.removeItem(GUEST_CART_KEY);
+      return { items: [], expiresAt: null };
+    }
+    return { items, expiresAt };
+  } catch {
+    try {
+      localStorage.removeItem(GUEST_CART_KEY);
+    } catch {}
+    return { items: [], expiresAt: null };
+  }
+}
+
+function writeGuestCart(items) {
+  if (typeof window === "undefined") return { items: [], expiresAt: null };
+  const clean = Array.isArray(items) ? items.filter(Boolean).slice(0, 50) : [];
+  if (clean.length === 0) {
+    try {
+      localStorage.removeItem(GUEST_CART_KEY);
+    } catch {}
+    return { items: [], expiresAt: null };
+  }
+  const expiresAt = Date.now() + GUEST_CART_TTL_MS;
+  try {
+    localStorage.setItem(GUEST_CART_KEY, JSON.stringify({ items: clean, expiresAt }));
+  } catch {}
+  return { items: clean, expiresAt };
+}
+
+function clearGuestCartStorage() {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(GUEST_CART_KEY);
+  } catch {}
+}
 
 export function CustomerProvider({ children }) {
   const [customer, setCustomer] = useState(null);
@@ -14,9 +129,42 @@ export function CustomerProvider({ children }) {
   const [authModalMode, setAuthModalMode] = useState("register");
   const [pendingProduct, setPendingProduct] = useState(null);
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
+  const [guestCart, setGuestCart] = useState([]);
+  const [guestCartExpiresAt, setGuestCartExpiresAt] = useState(null);
+  const [openCartAfterAuth, setOpenCartAfterAuth] = useState(false);
 
   const getStoredToken = () =>
     typeof window !== "undefined" ? localStorage.getItem(TOKEN_KEY) : null;
+
+  const syncGuestCartFromStorage = useCallback(() => {
+    const { items, expiresAt } = readGuestCart();
+    setGuestCart(items);
+    setGuestCartExpiresAt(expiresAt);
+    return items;
+  }, []);
+
+  // Hydrate guest cart on mount and auto-expire every 60s
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      syncGuestCartFromStorage();
+    });
+    const timer = window.setInterval(() => {
+      syncGuestCartFromStorage();
+    }, 60 * 1000);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearInterval(timer);
+    };
+  }, [syncGuestCartFromStorage]);
+
+  // Also prune expired guest items when the cart drawer opens
+  useEffect(() => {
+    if (!cartDrawerOpen || customer) return;
+    const rafId = window.requestAnimationFrame(() => {
+      syncGuestCartFromStorage();
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [cartDrawerOpen, customer, syncGuestCartFromStorage]);
 
   const refreshCustomer = useCallback(async () => {
     const t = getStoredToken();
@@ -69,10 +217,44 @@ export function CustomerProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    refreshCustomer().then((cust) => {
-      if (cust) refreshOrders();
+    const rafId = window.requestAnimationFrame(() => {
+      refreshCustomer().then((cust) => {
+        if (cust) refreshOrders();
+      });
     });
+    return () => window.cancelAnimationFrame(rafId);
   }, [refreshCustomer, refreshOrders]);
+
+  // Helper to merge temporary guest cart into authenticated server cart
+  const mergeGuestCartIntoServer = useCallback(async (authToken, currentCustomer) => {
+    const { items: guestItems } = readGuestCart();
+    if (!authToken || guestItems.length === 0) return currentCustomer;
+    try {
+      const res = await fetch("/api/customer/cart", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({ action: "add_many", items: guestItems }),
+      });
+      const data = await res.json();
+      const nextCart = Array.isArray(data.cart)
+        ? data.cart
+        : Array.isArray(data.customer?.cart)
+        ? data.customer.cart
+        : null;
+      if (res.ok && nextCart) {
+        clearGuestCartStorage();
+        setGuestCart([]);
+        setGuestCartExpiresAt(null);
+        return { ...(currentCustomer || {}), cart: nextCart };
+      }
+    } catch (e) {
+      console.error("Failed to merge guest cart:", e);
+    }
+    return currentCustomer;
+  }, []);
 
   // Used by CustomerAuthModal.jsx after login/register
   const setSession = useCallback(
@@ -84,6 +266,16 @@ export function CustomerProvider({ children }) {
       let updatedCustomer = newCustomer || null;
       setCustomer(updatedCustomer);
       setAuthModalOpen(false);
+
+      let shouldOpenCart = openCartAfterAuth;
+      if (newToken) {
+        const hadGuestItems = readGuestCart().items.length > 0;
+        if (hadGuestItems) {
+          updatedCustomer = await mergeGuestCartIntoServer(newToken, updatedCustomer);
+          setCustomer(updatedCustomer);
+          shouldOpenCart = true;
+        }
+      }
 
       if (pendingProduct && newToken) {
         try {
@@ -115,6 +307,13 @@ export function CustomerProvider({ children }) {
           console.error("Add pendingProduct error:", e);
         }
         setPendingProduct(null);
+        shouldOpenCart = true;
+      }
+
+      if (openCartAfterAuth) {
+        setOpenCartAfterAuth(false);
+      }
+      if (shouldOpenCart) {
         setCartDrawerOpen(true);
       }
 
@@ -131,7 +330,7 @@ export function CustomerProvider({ children }) {
         } catch { }
       }
     },
-    [pendingProduct]
+    [pendingProduct, openCartAfterAuth, mergeGuestCartIntoServer]
   );
 
   // Supports both login(email, password) and login({ email, password })
@@ -148,10 +347,11 @@ export function CustomerProvider({ children }) {
     if (!res.ok) throw new Error(data.error || "Login failed");
     localStorage.setItem(TOKEN_KEY, data.token);
     setToken(data.token);
-    setCustomer(data.customer);
+    const mergedCustomer = await mergeGuestCartIntoServer(data.token, data.customer);
+    setCustomer(mergedCustomer);
     await refreshOrders();
-    return data.customer;
-  }, [refreshOrders]);
+    return mergedCustomer;
+  }, [refreshOrders, mergeGuestCartIntoServer]);
 
   const register = useCallback(async ({ name, email, password, businessName, shippingAddress, phone }) => {
     const res = await fetch("/api/customer/auth/register", {
@@ -163,10 +363,11 @@ export function CustomerProvider({ children }) {
     if (!res.ok) throw new Error(data.error || "Registration failed");
     localStorage.setItem(TOKEN_KEY, data.token);
     setToken(data.token);
-    setCustomer(data.customer);
+    const mergedCustomer = await mergeGuestCartIntoServer(data.token, data.customer);
+    setCustomer(mergedCustomer);
     await refreshOrders();
-    return data.customer;
-  }, [refreshOrders]);
+    return mergedCustomer;
+  }, [refreshOrders, mergeGuestCartIntoServer]);
 
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
@@ -216,12 +417,15 @@ export function CustomerProvider({ children }) {
   }, []);
 
   const addToCart = useCallback(async (product, qty = 1) => {
+    if (!product) return null;
     const t = getStoredToken();
     if (!t) {
-      setPendingProduct(product || null);
-      setAuthModalMode("register");
-      setAuthModalOpen(true);
-      return null;
+      const current = readGuestCart().items;
+      const merged = mergeGuestItem(current, product, qty);
+      const saved = writeGuestCart(merged);
+      setGuestCart(saved.items);
+      setGuestCartExpiresAt(saved.expiresAt);
+      return saved.items;
     }
     const res = await fetch("/api/customer/cart", {
       method: "POST",
@@ -249,10 +453,16 @@ export function CustomerProvider({ children }) {
     if (validItems.length === 0) return null;
     const t = getStoredToken();
     if (!t) {
-      setPendingProduct(validItems);
-      setAuthModalMode("register");
-      setAuthModalOpen(true);
-      return null;
+      let current = readGuestCart().items;
+      for (const entry of validItems.slice(0, 50)) {
+        const entryProduct = entry?.product || entry;
+        const entryQty = entry?.qty ?? entryProduct?.qty ?? 1;
+        current = mergeGuestItem(current, entryProduct, entryQty);
+      }
+      const saved = writeGuestCart(current);
+      setGuestCart(saved.items);
+      setGuestCartExpiresAt(saved.expiresAt);
+      return saved.items;
     }
     const res = await fetch("/api/customer/cart", {
       method: "POST",
@@ -276,18 +486,33 @@ export function CustomerProvider({ children }) {
   }, []);
 
   const updateCartQty = useCallback(async (productOrKey, qty) => {
-    const t = getStoredToken();
-    if (!t) return null;
     const product =
       typeof productOrKey === "string" ? { key: productOrKey } : productOrKey;
-    const key = product?.key || getProductKey(product);
+    const key = resolveGuestItemKey(product);
+    const t = getStoredToken();
+    if (!t) {
+      const targetQty = parseInt(qty, 10);
+      const current = readGuestCart().items;
+      const next =
+        isNaN(targetQty) || targetQty <= 0
+          ? current.filter((item) => resolveGuestItemKey(item) !== key)
+          : current.map((item) =>
+              resolveGuestItemKey(item) === key
+                ? { ...item, qty: Math.min(999, targetQty) }
+                : item
+            );
+      const saved = writeGuestCart(next);
+      setGuestCart(saved.items);
+      setGuestCartExpiresAt(saved.expiresAt);
+      return saved.items;
+    }
     const res = await fetch("/api/customer/cart", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${t}`,
       },
-      body: JSON.stringify({ action: "update", key, product, qty }),
+      body: JSON.stringify({ action: "update", key: product?.key || getProductKey(product), product, qty }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Failed to update cart");
@@ -303,18 +528,25 @@ export function CustomerProvider({ children }) {
   }, []);
 
   const removeFromCart = useCallback(async (productOrKey) => {
-    const t = getStoredToken();
-    if (!t) return null;
     const product =
       typeof productOrKey === "string" ? { key: productOrKey } : productOrKey;
-    const key = product?.key || getProductKey(product);
+    const key = resolveGuestItemKey(product);
+    const t = getStoredToken();
+    if (!t) {
+      const current = readGuestCart().items;
+      const next = current.filter((item) => resolveGuestItemKey(item) !== key);
+      const saved = writeGuestCart(next);
+      setGuestCart(saved.items);
+      setGuestCartExpiresAt(saved.expiresAt);
+      return saved.items;
+    }
     const res = await fetch("/api/customer/cart", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${t}`,
       },
-      body: JSON.stringify({ action: "remove", key, product }),
+      body: JSON.stringify({ action: "remove", key: product?.key || getProductKey(product), product }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Failed to remove item");
@@ -330,18 +562,28 @@ export function CustomerProvider({ children }) {
   }, []);
 
   const updateCartItemNote = useCallback(async (productOrKey, note) => {
-    const t = getStoredToken();
-    if (!t) return null;
     const product =
       typeof productOrKey === "string" ? { key: productOrKey } : productOrKey;
-    const key = product?.key || getProductKey(product);
+    const key = resolveGuestItemKey(product);
+    const cleanNote = String(note ?? product?.note ?? "").trim().slice(0, 300);
+    const t = getStoredToken();
+    if (!t) {
+      const current = readGuestCart().items;
+      const next = current.map((item) =>
+        resolveGuestItemKey(item) === key ? { ...item, note: cleanNote } : item
+      );
+      const saved = writeGuestCart(next);
+      setGuestCart(saved.items);
+      setGuestCartExpiresAt(saved.expiresAt);
+      return saved.items;
+    }
     const res = await fetch("/api/customer/cart", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${t}`,
       },
-      body: JSON.stringify({ action: "update_note", key, product, note }),
+      body: JSON.stringify({ action: "update_note", key: product?.key || getProductKey(product), product, note }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Failed to save note");
@@ -354,6 +596,12 @@ export function CustomerProvider({ children }) {
       setCustomer((prev) => (prev ? { ...prev, cart: nextCart } : prev));
     }
     return nextCart;
+  }, []);
+
+  const openAuthForCheckout = useCallback((mode = "register") => {
+    setOpenCartAfterAuth(true);
+    setAuthModalMode(mode);
+    setAuthModalOpen(true);
   }, []);
 
   // Redirect to Stripe Checkout for Wholesale Orders
@@ -436,12 +684,14 @@ export function CustomerProvider({ children }) {
     [customer]
   );
 
+  const activeCart = customer ? (customer.cart || []) : guestCart;
+  const isGuestCart = !customer;
   const rawOffer = getWholesaleOfferStatus(customer);
   const offerStatus = {
     ...rawOffer,
     daysLeft: Math.max(0, Math.ceil((rawOffer.remainingMs || 0) / (24 * 60 * 60 * 1000))),
   };
-  const cartSummary = summarizeCart(customer?.cart || [], offerStatus);
+  const cartSummary = summarizeCart(activeCart, offerStatus);
 
   return (
     <CustomerContext.Provider
@@ -451,6 +701,9 @@ export function CustomerProvider({ children }) {
         loading,
         orders,
         offerStatus,
+        cart: activeCart,
+        isGuestCart,
+        guestCartExpiresAt,
         cartSummary,
         authModalOpen,
         setAuthModalOpen,
@@ -463,6 +716,7 @@ export function CustomerProvider({ children }) {
         cartDrawerOpen,
         setCartDrawerOpen,
         openUnlockWholesale,
+        openAuthForCheckout,
         setSession,
         login,
         register,

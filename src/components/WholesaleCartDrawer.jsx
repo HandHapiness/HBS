@@ -1,14 +1,29 @@
 // src/components/WholesaleCartDrawer.jsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCustomer } from "@/context/CustomerContext";
 import { formatCountdown, formatMoney, getWholesalePrice, parsePriceNumber } from "@/lib/wholesale";
 import { normalizeColorHex } from "@/lib/productVariations";
 
+function formatGuestExpiry(expiresAt, nowMs) {
+  if (!expiresAt || !nowMs) return "2h";
+  const remainingMs = Math.max(0, expiresAt - nowMs);
+  const totalMins = Math.ceil(remainingMs / 60000);
+  if (totalMins <= 0) return "0m";
+  const hrs = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  if (hrs > 0 && mins > 0) return `${hrs}h ${mins}m`;
+  if (hrs > 0) return `${hrs}h`;
+  return `${mins}m`;
+}
+
 export default function WholesaleCartDrawer() {
   const {
     customer,
+    cart: contextCart,
+    isGuestCart,
+    guestCartExpiresAt,
     offerStatus,
     cartSummary,
     cartDrawerOpen,
@@ -16,7 +31,7 @@ export default function WholesaleCartDrawer() {
     updateCartQty,
     updateCartItemNote,
     removeFromCart,
-    openUnlockWholesale,
+    openAuthForCheckout,
     setAuthModalMode,
     setAuthModalOpen,
     placeOrder,
@@ -26,14 +41,30 @@ export default function WholesaleCartDrawer() {
   const [orderErr, setOrderErr] = useState("");
   const [orderNote, setOrderNote] = useState("");
   const [noteDrafts, setNoteDrafts] = useState({});
+  const [nowMs, setNowMs] = useState(0);
+
+  useEffect(() => {
+    if (!cartDrawerOpen || !isGuestCart) return;
+    const rafId = window.requestAnimationFrame(() => {
+      setNowMs(Date.now());
+    });
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 30 * 1000);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearInterval(timer);
+    };
+  }, [cartDrawerOpen, isGuestCart]);
 
   const countdown = formatCountdown(offerStatus.remainingMs);
-  const cart = customer?.cart || [];
+  const cart = Array.isArray(contextCart) ? contextCart : (customer?.cart || []);
+  const guestTimeLeft = formatGuestExpiry(guestCartExpiresAt, nowMs);
 
   const handleCheckout = async () => {
     setOrderErr("");
     if (!customer) {
-      openUnlockWholesale(null);
+      openAuthForCheckout("register");
       return;
     }
     setPlacing(true);
@@ -95,37 +126,48 @@ export default function WholesaleCartDrawer() {
             }}
           >
             {/* Header */}
-            <div style={{ padding: "20px 22px", borderBottom: "1px solid rgba(0,0,0,0.08)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ padding: "18px 20px", borderBottom: "1px solid rgba(0,0,0,0.08)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
                 <h2 style={{ margin: 0, fontSize: "17px", fontWeight: "700", color: "#111" }}>
                   Wholesale Cart (50% Off)
                 </h2>
                 <span style={{ fontSize: "12px", color: "#666" }}>
-                  {cartSummary.totalQty} item(s)
+                  {cartSummary.totalQty} item(s){isGuestCart && cart.length > 0 ? ` · Guest cart (${guestTimeLeft} left)` : ""}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setCartDrawerOpen(false)}
-                style={{ width: "32px", height: "32px", borderRadius: "50%", border: "none", background: "#f2f2f2", color: "#111", cursor: "pointer", fontSize: "18px", display: "flex", alignItems: "center", justifyContent: "center" }}
+                aria-label="Close cart"
+                style={{ width: "34px", height: "34px", borderRadius: "50%", border: "none", background: "#f2f2f2", color: "#111", cursor: "pointer", fontSize: "20px", display: "flex", alignItems: "center", justifyContent: "center" }}
               >
                 ×
               </button>
             </div>
 
             {/* Countdown Banner */}
-            <div style={{ padding: "14px 22px", background: offerStatus.isPromoActive ? "#3b2314" : "#27272a", color: "#fff" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px", fontSize: "11.5px" }}>
+            <div style={{ padding: "13px 20px", background: offerStatus.isPromoActive ? "#3b2314" : "#27272a", color: "#fff" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px", fontSize: "11.5px", gap: "8px" }}>
                 <span style={{ fontWeight: "600", letterSpacing: "0.03em" }}>
-                  {offerStatus.isPromoActive ? "7-DAY WELCOME OFFER ACTIVE" : "STANDARD WHOLESALE TIER"}
+                  {isGuestCart
+                    ? "TEMPORARY CART · SAVED 2 HOURS"
+                    : offerStatus.isPromoActive
+                    ? "7-DAY WELCOME OFFER ACTIVE"
+                    : "STANDARD WHOLESALE TIER"}
                 </span>
-                {offerStatus.isPromoActive && (
-                  <span style={{ fontFamily: "monospace", fontWeight: "700", background: "rgba(255,255,255,0.15)", padding: "2px 7px", borderRadius: "6px" }}>
-                    {countdown.label}
+                {isGuestCart ? (
+                  <span style={{ fontFamily: "monospace", fontWeight: "700", background: "rgba(255,255,255,0.16)", padding: "2px 7px", borderRadius: "6px", flexShrink: 0 }}>
+                    {guestTimeLeft}
                   </span>
+                ) : (
+                  offerStatus.isPromoActive && (
+                    <span style={{ fontFamily: "monospace", fontWeight: "700", background: "rgba(255,255,255,0.15)", padding: "2px 7px", borderRadius: "6px", flexShrink: 0 }}>
+                      {countdown.label}
+                    </span>
+                  )
                 )}
               </div>
-              <div style={{ fontSize: "12px", opacity: 0.9 }}>
+              <div style={{ fontSize: "12px", opacity: 0.92 }}>
                 {cartSummary.meetsMinimum
                   ? `Minimum unlocked ($${cartSummary.minOrder}) — you save ${formatMoney(cartSummary.savings)}!`
                   : `Add ${formatMoney(cartSummary.remainingToMin)} more (wholesale) to reach your $${cartSummary.minOrder} minimum.`}
@@ -136,14 +178,20 @@ export default function WholesaleCartDrawer() {
             </div>
 
             {/* Items */}
-            <div style={{ flex: 1, overflowY: "auto", padding: "16px 22px", display: "flex", flexDirection: "column", gap: "12px" }}>
+            <div style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", padding: "16px 20px", display: "flex", flexDirection: "column", gap: "12px" }}>
               {orderErr && (
                 <div style={{ padding: "12px", borderRadius: "12px", background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", fontSize: "12.5px" }}>
                   {orderErr}
                 </div>
               )}
 
-              {!customer ? (
+              {isGuestCart && cart.length > 0 && (
+                <div style={{ padding: "10px 12px", borderRadius: "11px", background: "#faf5f0", border: "1px solid rgba(59,35,20,0.14)", fontSize: "11.5px", color: "#3b2314", lineHeight: 1.45 }}>
+                  Items stay in your temporary cart for <strong>2 hours</strong> without an account. Sign in or create an account when you&apos;re ready to checkout.
+                </div>
+              )}
+
+              {cart.length === 0 ? (
                 <div style={{ textAlign: "center", color: "#555", padding: "44px 16px", fontSize: "13.5px", display: "flex", flexDirection: "column", alignItems: "center", gap: "14px" }}>
                   <div style={{ width: "52px", height: "52px", borderRadius: "50%", background: "#f4f1ee", color: "#3b2314", display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -156,54 +204,54 @@ export default function WholesaleCartDrawer() {
                     <strong style={{ color: "#111", display: "block", fontSize: "15px", marginBottom: "4px" }}>
                       Your cart is empty
                     </strong>
-                    Sign in or create an account to save items, unlock 50% wholesale pricing, and checkout.
+                    {isGuestCart
+                      ? "Add any product to your cart — no account needed. Guest items stay saved for 2 hours."
+                      : <>Select any product and click <strong>Add to Cart</strong> or <strong>Unlock 50%</strong> to add it.</>}
                   </div>
-                  <div style={{ display: "flex", gap: "8px", width: "100%", maxWidth: "280px", marginTop: "4px" }}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthModalMode("login");
-                        setAuthModalOpen(true);
-                      }}
-                      style={{
-                        flex: 1,
-                        padding: "11px 12px",
-                        borderRadius: "10px",
-                        border: "1px solid #d4d4d8",
-                        background: "#fff",
-                        color: "#111",
-                        fontSize: "13px",
-                        fontWeight: "600",
-                        cursor: "pointer",
-                      }}
-                    >
-                      Sign In
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthModalMode("register");
-                        setAuthModalOpen(true);
-                      }}
-                      style={{
-                        flex: 1,
-                        padding: "11px 12px",
-                        borderRadius: "10px",
-                        border: "none",
-                        background: "#3b2314",
-                        color: "#fff",
-                        fontSize: "13px",
-                        fontWeight: "600",
-                        cursor: "pointer",
-                      }}
-                    >
-                      Register
-                    </button>
-                  </div>
-                </div>
-              ) : cart.length === 0 ? (
-                <div style={{ textAlign: "center", color: "#777", padding: "48px 16px", fontSize: "13.5px" }}>
-                  Your wholesale cart is empty.<br />Select any product and click <strong>Unlock 50%</strong> to add it.
+                  {isGuestCart && (
+                    <div style={{ display: "flex", gap: "8px", width: "100%", maxWidth: "280px", marginTop: "4px" }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthModalMode("login");
+                          setAuthModalOpen(true);
+                        }}
+                        style={{
+                          flex: 1,
+                          padding: "11px 12px",
+                          borderRadius: "10px",
+                          border: "1px solid #d4d4d8",
+                          background: "#fff",
+                          color: "#111",
+                          fontSize: "13px",
+                          fontWeight: "600",
+                          cursor: "pointer",
+                        }}
+                      >
+                        Sign In
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthModalMode("register");
+                          setAuthModalOpen(true);
+                        }}
+                        style={{
+                          flex: 1,
+                          padding: "11px 12px",
+                          borderRadius: "10px",
+                          border: "none",
+                          background: "#3b2314",
+                          color: "#fff",
+                          fontSize: "13px",
+                          fontWeight: "600",
+                          cursor: "pointer",
+                        }}
+                      >
+                        Register
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 cart.map((item, idx) => {
@@ -321,27 +369,66 @@ export default function WholesaleCartDrawer() {
                 <span>Wholesale Total</span>
                 <span>{formatMoney(cartSummary.wholesaleTotal)}</span>
               </div>
-              <button
-                type="button"
-                disabled={!cartSummary.meetsMinimum || placing}
-                onClick={handleCheckout}
-                style={{
-                  background: cartSummary.meetsMinimum ? "#111" : "#d4d4d8",
-                  color: "#fff",
-                  border: "none",
-                  borderRadius: "12px",
-                  padding: "13px",
-                  fontSize: "13.5px",
-                  fontWeight: "600",
-                  cursor: cartSummary.meetsMinimum && !placing ? "pointer" : "not-allowed",
-                }}
-              >
-                {placing
-                  ? "Redirecting to Stripe..."
-                  : cartSummary.meetsMinimum
-                  ? `Pay with Stripe (${formatMoney(cartSummary.wholesaleTotal)})`
-                  : `Reach $${cartSummary.minOrder} Min to Unlock Checkout`}
-              </button>
+              {isGuestCart && cart.length > 0 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleCheckout}
+                    style={{
+                      background: "#111",
+                      color: "#fff",
+                      border: "none",
+                      borderRadius: "12px",
+                      padding: "13px",
+                      fontSize: "13.5px",
+                      fontWeight: "600",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {cartSummary.meetsMinimum
+                      ? `Checkout — Sign In / Register (${formatMoney(cartSummary.wholesaleTotal)})`
+                      : `Sign In / Create Account to Checkout`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openAuthForCheckout("login")}
+                    style={{
+                      border: "none",
+                      background: "transparent",
+                      color: "#3b2314",
+                      fontSize: "12px",
+                      fontWeight: "600",
+                      textDecoration: "underline",
+                      cursor: "pointer",
+                      padding: "2px 0",
+                    }}
+                  >
+                    Already have an account? Sign In
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!cartSummary.meetsMinimum || placing}
+                  onClick={handleCheckout}
+                  style={{
+                    background: cartSummary.meetsMinimum ? "#111" : "#d4d4d8",
+                    color: "#fff",
+                    border: "none",
+                    borderRadius: "12px",
+                    padding: "13px",
+                    fontSize: "13.5px",
+                    fontWeight: "600",
+                    cursor: cartSummary.meetsMinimum && !placing ? "pointer" : "not-allowed",
+                  }}
+                >
+                  {placing
+                    ? "Redirecting to Stripe..."
+                    : cartSummary.meetsMinimum
+                    ? `Pay with Stripe (${formatMoney(cartSummary.wholesaleTotal)})`
+                    : `Reach $${cartSummary.minOrder} Min to Unlock Checkout`}
+                </button>
+              )}
               <div style={{ textAlign: "center", fontSize: "11px", color: "#777" }}>
                 Secure payment powered by Stripe · Orders confirmed after payment
               </div>

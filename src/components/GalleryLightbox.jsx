@@ -388,13 +388,6 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
     if (itemsList.length === 0) return;
     setAddingToCart(true);
     try {
-      if (!customer) {
-        onClose?.();
-        await (itemsList.length === 1
-          ? addToCart(itemsList[0], itemsList[0].qty || 1)
-          : addManyToCart(itemsList));
-        return;
-      }
       const res =
         itemsList.length === 1
           ? await addToCart(itemsList[0], itemsList[0].qty || 1)
