@@ -33,18 +33,7 @@
         "addedAt": "2026-12-18T19:55:15.965Z"
       }
     ],
-    "cart": [
-      {
-        "key": "hbs202701033",
-        "title": "Artisan Moroccan Woven Leather Crossbody Handbag",
-        "sku": "HBS202701033",
-        "price": "£37.46",
-        "image_url": "https://cdn.faire.com/fastly/2ace95a446509e07c5d5ae8c8869e6d53990616cd6c2ec7a0ab7cd19c3df7704.jpeg",
-        "product_url": "https://www.faire.com/product/p_5wyxsh44u9",
-        "brand": "Moroccan Bags",
-        "qty": 1
-      }
-    ]
+    "cart": []
   },
   {
     "id": "cust_dbe98b2125bf",
