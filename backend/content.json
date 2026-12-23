@@ -69,15 +69,15 @@
     "transitionYDamp": 0.08,
     "filterOpacityDamp": 0.06,
     "filterScaleTarget": 0.5,
-    "bgPattern": "topography",
+    "bgPattern": "custom-png",
     "bgColor": "#e0e0e0",
     "bgOpacity": 0.4,
     "bgSpeed": 0.05,
     "bgScale": 3,
     "bgLineThickness": 0.03,
-    "bgImageUrl": "",
+    "bgImageUrl": "/api/media/backgrounds/custom_1798059483790-139456917_18406.eps",
     "bgImageLayout": "tile",
-    "bgImageTint": false
+    "bgImageTint": true
   },
   "layout": {
     "logo": "top-left",
