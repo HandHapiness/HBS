@@ -13,6 +13,8 @@ const BRAND_VALUES = [
 ];
 
 const POLICY_LINKS = [
+  { href: "/reviews", label: "Reviews" },
+  { href: "/faq", label: "FAQ" },
   { href: "/shipping-policy", label: "Shipping Policy" },
   { href: "/return-policy", label: "Return Policy" },
   { href: "/privacy-policy", label: "Privacy Policy" },
@@ -186,7 +188,7 @@ export default function PolicyLayout({ title, subtitle, lastUpdated, children })
             </div>
           </div>
 
-          {/* Brand Snapshot Card (from Faire storefront profile) */}
+          {/* Brand Snapshot Card */}
           <div
             style={{
               background: "#fff",
@@ -211,11 +213,11 @@ export default function PolicyLayout({ title, subtitle, lastUpdated, children })
               <InfoItem label="Established" value="2018" />
               <InfoItem label="Based in" value="United Kingdom" />
               <InfoItem label="Ships from" value="Morocco" />
-              <InfoItem label="Made in" value="Morocco" />
-              <InfoItem label="Minimum Order" value="US$68.15 (£53.27)" />
-              <InfoItem label="Reorder Minimum" value="US$68.15" />
+              <InfoItem label="Retail Minimum" value="No minimum (1 unit)" />
+              <InfoItem label="Wholesale Minimum" value="$100 (50% off)" />
               <InfoItem label="Fulfillment Time" value="1–3 business days" />
-              <InfoItem label="Featured in" value="Gift Shop" />
+              <InfoItem label="Handling Time" value="3–5 days (10–15d if >20 units)" />
+              <InfoItem label="Featured in" value="Etsy" />
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
               {BRAND_VALUES.map((val) => (

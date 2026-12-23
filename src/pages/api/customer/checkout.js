@@ -7,6 +7,7 @@ import {
   parsePriceNumber,
   summarizeCart,
 } from "@/lib/wholesale";
+import { getContentLive } from "@/pages/api/admin/content";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -30,7 +31,16 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Your wholesale cart is empty." });
     }
 
-    const offerStatus = getWholesaleOfferStatus(customer);
+    const { shippingAddress = "", notes = "", acceptedPolicies = false } = req.body || {};
+    if (acceptedPolicies !== true) {
+      return res.status(400).json({
+        error: "Please confirm that you have read and accept the Shipping Policy and Return Policy before continuing.",
+      });
+    }
+
+    const contentWrap = await getContentLive().catch(() => ({ content: null }));
+    const wholesaleConfig = contentWrap?.content?.wholesale || null;
+    const offerStatus = getWholesaleOfferStatus(customer, Date.now(), wholesaleConfig);
     const summary = summarizeCart(cart, offerStatus);
 
     if (!summary.meetsMinimum) {
@@ -38,8 +48,6 @@ export default async function handler(req, res) {
         error: `Minimum wholesale order is $${summary.minOrder}. Add $${Number(summary.remainingToMin || 0).toFixed(2)} more to continue.`,
       });
     }
-
-    const { shippingAddress = "", notes = "" } = req.body || {};
     const host = req.headers.host;
     const proto = req.headers["x-forwarded-proto"] || "https";
     const origin =

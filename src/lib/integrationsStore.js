@@ -93,7 +93,7 @@ export const DEFAULT_INTEGRATIONS = {
     defaultGoogleCategory: "Apparel & Accessories > Shoes",
     currency: "USD",
     country: "US",
-    includeAllByDefault: true,
+    includeAllByDefault: false,
   },
 };
 

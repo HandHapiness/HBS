@@ -30,6 +30,7 @@ export default function AdminContent() {
     buttonColors: { ...DEFAULT_BUTTON_COLORS },
     footer: { copyright: "", links: [] },
     stripe: { enabled: false, currency: "usd" },
+    wholesale: { minOrder: 100, standardMinOrder: 100 },
     customHeadHtml: "",
   });
   const [autoSwap, setAutoSwap] = useState(true);
@@ -56,6 +57,15 @@ export default function AdminContent() {
           buttonColors: sanitizeButtonColors(data.buttonColors),
           footer: data.footer || { copyright: "", links: [] },
           stripe: data.stripe || { enabled: false, currency: "usd" },
+          wholesale: {
+            minOrder: Number(data.wholesale?.minOrder) >= 1 ? Number(data.wholesale.minOrder) : 100,
+            standardMinOrder:
+              Number(data.wholesale?.standardMinOrder) >= 1
+                ? Number(data.wholesale.standardMinOrder)
+                : Number(data.wholesale?.minOrder) >= 1
+                ? Number(data.wholesale.minOrder)
+                : 100,
+          },
           customHeadHtml: typeof data.customHeadHtml === "string" ? data.customHeadHtml : "",
         });
         setLoading(false);
@@ -282,6 +292,17 @@ export default function AdminContent() {
     setContent((prev) => ({
       ...prev,
       stripe: { ...prev.stripe, [field]: val },
+    }));
+  };
+
+  const handleWholesaleChange = (field, val) => {
+    const parsed = Number(val);
+    setContent((prev) => ({
+      ...prev,
+      wholesale: {
+        ...(prev.wholesale || { minOrder: 100, standardMinOrder: 100 }),
+        [field]: Number.isFinite(parsed) ? parsed : val,
+      },
     }));
   };
 
@@ -1484,6 +1505,46 @@ export default function AdminContent() {
               <div style={inputGroupStyle}>
                 <label style={labelStyle}>Contact Us Button Label</label>
                 <input type="text" value={content.buttons.contact} onChange={(e) => handleButtonsChange("contact", e.target.value)} style={inputStyle} />
+              </div>
+            </div>
+          </div>
+
+          {/* Wholesale Minimum Order & Rules */}
+          <div style={sectionStyle}>
+            <h3 style={sectionTitleStyle}>Wholesale Minimum Order &amp; Rules</h3>
+            <p style={{ fontSize: "13px", color: "#aaa", margin: "-12px 0 18px", lineHeight: 1.5 }}>
+              Control the minimum order (calculated at wholesale price — 50% off retail) required for wholesale buyers. Regular retail buyers always have no minimum order (1 unit at market price).
+            </p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px", maxWidth: "560px" }}>
+              <div style={inputGroupStyle}>
+                <label style={labelStyle}>Wholesale Minimum Order ($ USD)</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={100000}
+                  step="1"
+                  value={content.wholesale?.minOrder ?? 100}
+                  onChange={(e) => handleWholesaleChange("minOrder", e.target.value)}
+                  style={inputStyle}
+                />
+                <span style={{ fontSize: "11px", color: "#777" }}>
+                  Default: $100 at wholesale price (50% off).
+                </span>
+              </div>
+              <div style={inputGroupStyle}>
+                <label style={labelStyle}>Standard Wholesale Minimum ($ USD)</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={100000}
+                  step="1"
+                  value={content.wholesale?.standardMinOrder ?? 100}
+                  onChange={(e) => handleWholesaleChange("standardMinOrder", e.target.value)}
+                  style={inputStyle}
+                />
+                <span style={{ fontSize: "11px", color: "#777" }}>
+                  Applied after welcome period (default: $100).
+                </span>
               </div>
             </div>
           </div>

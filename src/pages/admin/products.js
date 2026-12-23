@@ -49,7 +49,7 @@ export default function AdminProducts() {
   const [colorsEntries, setColorsEntries] = useState([]);
   const [hasPersonalization, setHasPersonalization] = useState(false);
   const [personalizationPrompt, setPersonalizationPrompt] = useState("");
-  const [gmcEnabled, setGmcEnabled] = useState(true);
+  const [gmcEnabled, setGmcEnabled] = useState(false);
   const [socialPosting, setSocialPosting] = useState("");
   const [categories, setCategories] = useState([
     { name: "Footwear", brand: "Moroccan Footwear" },
@@ -75,6 +75,7 @@ export default function AdminProducts() {
   const [confirmDeleteIdx, setConfirmDeleteIdx] = useState(null);
   const [deletingIdx, setDeletingIdx] = useState(null);
   const [togglingStatusIdx, setTogglingStatusIdx] = useState(null);
+  const [togglingGmcIdx, setTogglingGmcIdx] = useState(null);
   const [tableNotice, setTableNotice] = useState("");
   const [tableError, setTableError] = useState("");
 
@@ -137,7 +138,7 @@ export default function AdminProducts() {
     setColorsEntries([]);
     setHasPersonalization(false);
     setPersonalizationPrompt("");
-    setGmcEnabled(true);
+    setGmcEnabled(false);
     setFormError("");
     setFormSuccess("");
     setIsModalOpen(true);
@@ -167,7 +168,7 @@ export default function AdminProducts() {
     setColorsEntries(v.colors.map((c) => ({ name: c.name || "", hex: c.hex || normalizeColorHex(c.name) })));
     setHasPersonalization(Boolean(v.hasPersonalization));
     setPersonalizationPrompt(v.personalizationPrompt || "");
-    setGmcEnabled(product.gmcEnabled !== false);
+    setGmcEnabled(product.gmcEnabled === true);
     setFormError("");
     setFormSuccess("");
     setIsModalOpen(true);
@@ -502,6 +503,40 @@ export default function AdminProducts() {
     }
   };
 
+  const handleQuickGmcToggle = async (index, product) => {
+    const token = localStorage.getItem("admin_token");
+    const isCurrentlyOn = product.gmcEnabled === true;
+    const nextAction = isCurrentlyOn ? "gmc_off" : "gmc_on";
+    setTogglingGmcIdx(index);
+    setTableError("");
+    setTableNotice("");
+
+    try {
+      const res = await fetch("/api/admin/products", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          action: nextAction,
+          items: [{ index, id: product.id, sku: product.sku, title: product.title }],
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "GMC feed update failed");
+
+      setTableNotice(
+        `"${product.title}" ${nextAction === "gmc_on" ? "added to" : "removed from"} GMC XML feed.`
+      );
+      fetchProducts();
+    } catch (err) {
+      setTableError(err.message);
+    } finally {
+      setTogglingGmcIdx(null);
+    }
+  };
+
   // Shopify-style Bulk Action (delete | publish | draft)
   const handleBulkAction = async (action) => {
     if (selectedIndices.length === 0) return;
@@ -534,7 +569,11 @@ export default function AdminProducts() {
           ? "deleted"
           : action === "publish"
           ? "published (set to Active)"
-          : "set as Draft (unpublished)";
+          : action === "draft"
+          ? "set as Draft (unpublished)"
+          : action === "gmc_on"
+          ? "enabled in GMC feed"
+          : "removed from GMC feed";
       setTableNotice(`${data.affected} product(s) ${actionLabel} successfully.`);
       fetchProducts();
     } catch (err) {
@@ -565,14 +604,18 @@ export default function AdminProducts() {
     });
   };
 
-  const { activeCount, draftCount } = useMemo(() => {
+  const { activeCount, draftCount, gmcOnCount, gmcOffCount } = useMemo(() => {
     let active = 0;
     let draft = 0;
+    let gmcOn = 0;
+    let gmcOff = 0;
     for (const p of products) {
       if (p.status === "draft") draft++;
       else active++;
+      if (p.gmcEnabled === true) gmcOn++;
+      else gmcOff++;
     }
-    return { activeCount: active, draftCount: draft };
+    return { activeCount: active, draftCount: draft, gmcOnCount: gmcOn, gmcOffCount: gmcOff };
   }, [products]);
 
   const filteredProducts = useMemo(() => {
@@ -582,6 +625,8 @@ export default function AdminProducts() {
       .filter(({ product: p }) => {
         if (statusFilter === "active" && p.status === "draft") return false;
         if (statusFilter === "draft" && p.status !== "draft") return false;
+        if (statusFilter === "gmc_on" && p.gmcEnabled !== true) return false;
+        if (statusFilter === "gmc_off" && p.gmcEnabled === true) return false;
         if (!q) return true;
         return (
           (p.title || "").toLowerCase().includes(q) ||
@@ -706,6 +751,8 @@ export default function AdminProducts() {
             { key: "all", label: `All (${products.length})` },
             { key: "active", label: `Active (${activeCount})` },
             { key: "draft", label: `Draft (${draftCount})` },
+            { key: "gmc_on", label: `GMC On (${gmcOnCount})` },
+            { key: "gmc_off", label: `GMC Off (${gmcOffCount})` },
           ].map((tab) => {
             const isTabActive = statusFilter === tab.key;
             return (
@@ -805,7 +852,7 @@ export default function AdminProducts() {
             WebkitOverflowScrolling: "touch",
             width: "100%",
           }}>
-            <table style={{ width: "100%", minWidth: "900px", borderCollapse: "collapse", textAlign: "left", fontSize: "14px" }}>
+            <table style={{ width: "100%", minWidth: "1020px", borderCollapse: "collapse", textAlign: "left", fontSize: "14px" }}>
               <thead>
                 <tr style={{ background: "rgba(255,255,255,0.03)", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
                   <th style={{ padding: "16px 14px 16px 20px", width: "36px" }}>
@@ -822,7 +869,8 @@ export default function AdminProducts() {
                   </th>
                   <th style={{ padding: "16px 16px", color: "#aaa", fontWeight: "500", width: "76px" }}>Image</th>
                   <th style={{ padding: "16px 16px", color: "#aaa", fontWeight: "500" }}>Title</th>
-                  <th style={{ padding: "16px 16px", color: "#aaa", fontWeight: "500", width: "110px" }}>Status</th>
+                  <th style={{ padding: "16px 12px", color: "#aaa", fontWeight: "500", width: "100px" }}>Status</th>
+                  <th style={{ padding: "16px 12px", color: "#aaa", fontWeight: "500", width: "120px" }}>GMC Feed</th>
                   <th style={{ padding: "16px 16px", color: "#aaa", fontWeight: "500", width: "130px" }}>SKU</th>
                   <th style={{ padding: "16px 16px", color: "#aaa", fontWeight: "500", width: "140px" }}>Category</th>
                   <th style={{ padding: "16px 16px", color: "#aaa", fontWeight: "500", width: "90px" }}>Price</th>
@@ -905,7 +953,7 @@ export default function AdminProducts() {
                           );
                         })()}
                       </td>
-                      <td style={{ padding: "12px 16px" }}>
+                      <td style={{ padding: "12px 12px" }}>
                         <span
                           style={{
                             display: "inline-block",
@@ -920,6 +968,53 @@ export default function AdminProducts() {
                         >
                           {isDraft ? "Draft" : "Active"}
                         </span>
+                      </td>
+                      <td style={{ padding: "12px 12px" }}>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={p.gmcEnabled === true}
+                          disabled={togglingGmcIdx === originalIndex}
+                          onClick={() => handleQuickGmcToggle(originalIndex, p)}
+                          title={
+                            p.gmcEnabled === true
+                              ? "Included in /api/feeds/gmc.xml — click to exclude"
+                              : "Excluded from /api/feeds/gmc.xml — click to include"
+                          }
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "7px",
+                            padding: "5px 10px",
+                            borderRadius: "999px",
+                            fontSize: "11.5px",
+                            fontWeight: "600",
+                            cursor: togglingGmcIdx === originalIndex ? "wait" : "pointer",
+                            background: p.gmcEnabled === true ? "rgba(59,130,246,0.18)" : "rgba(255,255,255,0.05)",
+                            color: p.gmcEnabled === true ? "#93c5fd" : "#9ca3af",
+                            border: p.gmcEnabled === true
+                              ? "1px solid rgba(59,130,246,0.45)"
+                              : "1px solid rgba(255,255,255,0.14)",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: "10px",
+                              height: "10px",
+                              borderRadius: "50%",
+                              display: "inline-block",
+                              border: p.gmcEnabled === true ? "3px solid #60a5fa" : "2px solid #6b7280",
+                              background: p.gmcEnabled === true ? "#eff6ff" : "transparent",
+                              boxSizing: "border-box",
+                            }}
+                          />
+                          {togglingGmcIdx === originalIndex
+                            ? "..."
+                            : p.gmcEnabled === true
+                            ? "GMC On"
+                            : "GMC Off"}
+                        </button>
                       </td>
                       <td style={{ padding: "12px 16px", color: "#ccc", fontFamily: "monospace", fontSize: "12.5px" }}>
                         {p.sku || "—"}
@@ -1148,6 +1243,42 @@ export default function AdminProducts() {
             }}
           >
             Make as draft
+          </button>
+
+          <button
+            type="button"
+            disabled={bulkActionLoading}
+            onClick={() => handleBulkAction("gmc_on")}
+            style={{
+              background: "rgba(59,130,246,0.18)",
+              border: "1px solid rgba(59,130,246,0.4)",
+              color: "#93c5fd",
+              padding: "8px 14px",
+              borderRadius: "8px",
+              cursor: bulkActionLoading ? "not-allowed" : "pointer",
+              fontSize: "12.5px",
+              fontWeight: "600",
+            }}
+          >
+            GMC On
+          </button>
+
+          <button
+            type="button"
+            disabled={bulkActionLoading}
+            onClick={() => handleBulkAction("gmc_off")}
+            style={{
+              background: "rgba(255,255,255,0.06)",
+              border: "1px solid rgba(255,255,255,0.14)",
+              color: "#d1d5db",
+              padding: "8px 14px",
+              borderRadius: "8px",
+              cursor: bulkActionLoading ? "not-allowed" : "pointer",
+              fontSize: "12.5px",
+              fontWeight: "600",
+            }}
+          >
+            GMC Off
           </button>
 
           {confirmBulkDelete ? (
@@ -1938,7 +2069,7 @@ export default function AdminProducts() {
                       onChange={(e) => setGmcEnabled(e.target.checked)}
                       style={{ accentColor: "#a855f7", width: "15px", height: "15px" }}
                     />
-                    Include in Google Merchant Center (GMC) feed (/api/feeds/gmc.xml)
+                    Include in Google Merchant Center (GMC) feed (/api/feeds/gmc.xml) — off by default for new products
                   </label>
                   {editIndex !== null && (
                     <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>

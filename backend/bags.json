@@ -25,7 +25,8 @@
     "variants": [],
     "status": "active",
     "updatedAt": "2026-12-21T17:20:12.648Z",
-    "createdAt": "2026-12-21T17:20:12.648Z"
+    "createdAt": "2026-12-21T17:20:12.648Z",
+    "gmcEnabled": true
   },
   {
     "id": "silky-rayon-decorative-tassels-8cm-diy-craft-decor",
@@ -160,7 +161,8 @@
       ],
       "hasPersonalization": true,
       "personalizationPrompt": "Add your preferred color or personalization note"
-    }
+    },
+    "gmcEnabled": true
   },
   {
     "id": "handcrafted-leather-woven-duffle-bag-3-sizes",
@@ -225,7 +227,8 @@
       "colors": [],
       "hasPersonalization": false,
       "personalizationPrompt": ""
-    }
+    },
+    "gmcEnabled": true
   },
   {
     "title": "Handmade Moroccan Embroidered Straw Tote Bag flowers",
@@ -262,7 +265,8 @@
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
     "updatedAt": "2026-12-21T23:14:48.161Z",
-    "status": "active"
+    "status": "active",
+    "gmcEnabled": true
   },
   {
     "title": "Handmade Moroccan Embroidered Straw Tote Bag",
@@ -301,7 +305,8 @@
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
     "updatedAt": "2026-12-21T23:14:51.688Z",
-    "status": "active"
+    "status": "active",
+    "gmcEnabled": true
   },
   {
     "title": "Handmade Embroidered Straw Tote Bag | Woven Market Basket",
@@ -337,7 +342,8 @@
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
     "updatedAt": "2026-12-21T23:14:53.634Z",
-    "status": "active"
+    "status": "active",
+    "gmcEnabled": true
   },
   {
     "title": "Handwoven Seagrass Nested Serving Trays with Braided Handles",
@@ -375,7 +381,8 @@
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
     "updatedAt": "2026-12-21T23:14:57.354Z",
-    "status": "active"
+    "status": "active",
+    "gmcEnabled": true
   },
   {
     "title": "Round Woven Straw Tote Bag with Leather Shoulder Straps",
@@ -413,7 +420,8 @@
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
     "updatedAt": "2026-12-21T23:14:58.811Z",
-    "status": "active"
+    "status": "active",
+    "gmcEnabled": true
   },
   {
     "title": "Moroccan Handwoven Straw Basket Tote|Handmade",
@@ -477,7 +485,8 @@
       "hasPersonalization": true,
       "personalizationPrompt": "Add preferred Colors"
     },
-    "id": "hbs-1797986317660-8"
+    "id": "hbs-1797986317660-8",
+    "gmcEnabled": true
   },
   {
     "title": "Handmade Moroccan Woven Palm Leaf Basket Bag | Leather Handl",
@@ -535,7 +544,8 @@
       ],
       "hasPersonalization": false,
       "personalizationPrompt": ""
-    }
+    },
+    "gmcEnabled": true
   },
   {
     "title": "Moroccan Handwoven Mini Palm Leaf Basket | Small Straw Stora",
@@ -573,7 +583,8 @@
     "createdAt": "2026-12-18T19:48:52.928Z",
     "updatedAt": "2026-12-21T23:12:46.728Z",
     "status": "active",
-    "id": "hbs-1797894762754-127"
+    "id": "hbs-1797894762754-127",
+    "gmcEnabled": true
   },
   {
     "title": "Handwoven Moroccan Straw Pink Wool Embroidered Tote",
@@ -609,7 +620,8 @@
       "original_category": "Bag Strap - Women's"
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
-    "updatedAt": "2026-12-18T19:48:52.928Z"
+    "updatedAt": "2026-12-18T19:48:52.928Z",
+    "gmcEnabled": true
   },
   {
     "title": "Handcrafted Moroccan Leather Sequin Babouche Slippers",
@@ -670,7 +682,8 @@
       ],
       "hasPersonalization": false,
       "personalizationPrompt": ""
-    }
+    },
+    "gmcEnabled": true
   },
   {
     "title": "Handmade Moroccan Strawberry Straw Basket Tote Bag",
@@ -706,7 +719,8 @@
       "original_category": "Bag Strap - Women's"
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
-    "updatedAt": "2026-12-18T19:48:52.928Z"
+    "updatedAt": "2026-12-18T19:48:52.928Z",
+    "gmcEnabled": true
   },
   {
     "title": "Handwoven Moroccan Multicolor Sequin Palm Straw Tote",
@@ -742,7 +756,8 @@
       "original_category": "Bag Strap - Women's"
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
-    "updatedAt": "2026-12-18T19:48:52.928Z"
+    "updatedAt": "2026-12-18T19:48:52.928Z",
+    "gmcEnabled": true
   },
   {
     "title": "Handwoven Moroccan Straw Basket Bag Floral Embroidery",
@@ -790,7 +805,8 @@
       "colors": [],
       "hasPersonalization": false,
       "personalizationPrompt": ""
-    }
+    },
+    "gmcEnabled": true
   },
   {
     "title": "Handwoven Moroccan Floral Straw Tote Pastel Blue Trim",
@@ -828,7 +844,8 @@
       "original_category": "Bag Strap - Women's"
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
-    "updatedAt": "2026-12-18T19:48:52.928Z"
+    "updatedAt": "2026-12-18T19:48:52.928Z",
+    "gmcEnabled": true
   },
   {
     "title": "Custom Embroidered Wide Brim Straw Beach Sun Hat",
@@ -883,7 +900,8 @@
       ],
       "hasPersonalization": true,
       "personalizationPrompt": "Add custom name & color code (e.g. Sofie - 29)"
-    }
+    },
+    "gmcEnabled": true
   },
   {
     "title": "Handmade Moroccan Straw Tote with Floral Embroidery",
@@ -920,7 +938,8 @@
       "original_category": "Bag Strap - Women's"
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
-    "updatedAt": "2026-12-18T19:48:52.928Z"
+    "updatedAt": "2026-12-18T19:48:52.928Z",
+    "gmcEnabled": true
   },
   {
     "title": "French Market Double-Handle Moroccan Straw Basket Tote",
@@ -959,7 +978,8 @@
       "original_category": "Bag Strap - Women's"
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
-    "updatedAt": "2026-12-18T19:48:52.928Z"
+    "updatedAt": "2026-12-18T19:48:52.928Z",
+    "gmcEnabled": true
   },
   {
     "title": "Artisan Moroccan Woven Leather Crossbody Handbag",
@@ -997,7 +1017,8 @@
       "original_category": "Bag Strap - Women's"
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
-    "updatedAt": "2026-12-18T19:48:52.928Z"
+    "updatedAt": "2026-12-18T19:48:52.928Z",
+    "gmcEnabled": true
   },
   {
     "title": "French Market Bag",
@@ -1057,7 +1078,8 @@
       "colors": [],
       "hasPersonalization": false,
       "personalizationPrompt": ""
-    }
+    },
+    "gmcEnabled": true
   },
   {
     "title": "Custom Embroidered Moroccan Straw Round Basket Tote",
@@ -1113,7 +1135,8 @@
       ],
       "hasPersonalization": true,
       "personalizationPrompt": "Add your preferred color or personalization note"
-    }
+    },
+    "gmcEnabled": true
   },
   {
     "title": "Artisan Embroidered Platform Babouche Mules",
@@ -1131,7 +1154,8 @@
       "https://cdn.faire.com/fastly/84d1cbc21d77e8d988e26b59308b04fc2f792accce294a0d3bc84b12b547d3d5.jpeg",
       "https://cdn.faire.com/fastly/016527be9d8ceb5a139b26eeb46581385608eb5571a017f2671c56b4079e717a.jpeg"
     ],
-    "createdAt": "2026-12-10T11:57:00.000Z"
+    "createdAt": "2026-12-10T11:57:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Babouche marocaine noire en cuir - Chaussons classiques fait",
@@ -1154,7 +1178,8 @@
       "https://cdn.faire.com/fastly/8b1bb1669fe23e4bde0dc223c9c5569dd5cc775b4b63ed3433c515eadd474d11.jpeg",
       "https://cdn.faire.com/fastly/9f0920f3d36b24a921a51d4e9f0a6b3f0fa08238ba6db173baa5ab5d90fe8c3b.jpeg"
     ],
-    "createdAt": "2026-12-10T11:56:00.000Z"
+    "createdAt": "2026-12-10T11:56:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Blue Moroccan Leather Babouche – Unisex Handmade Traditional",
@@ -1277,7 +1302,8 @@
       ],
       "hasPersonalization": true,
       "personalizationPrompt": "Add your preferred color or personalization note"
-    }
+    },
+    "gmcEnabled": true
   },
   {
     "title": "Bright Yellow Moroccan Leather Babouche – Handmade Tradition",
@@ -1400,7 +1426,8 @@
       ],
       "hasPersonalization": true,
       "personalizationPrompt": "Add your preferred color or personalization note"
-    }
+    },
+    "gmcEnabled": true
   },
   {
     "title": "Gold Leather Pointed-Toe Mules with Tassels.",
@@ -1421,7 +1448,8 @@
     ],
     "status": "active",
     "updatedAt": "2026-12-21T23:14:35.282Z",
-    "createdAt": "2026-12-10T11:53:00.000Z"
+    "createdAt": "2026-12-10T11:53:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "-Handmade Openwork Rope Basket-Moroccan Palm Leaf Bag",
@@ -1445,7 +1473,8 @@
       "colors": [],
       "hasPersonalization": true,
       "personalizationPrompt": "Add your preferred color or personalization note"
-    }
+    },
+    "gmcEnabled": true
   },
   {
     "title": "Artisan Embroidered Straw Bag: Handcrafted Elegance",
@@ -1464,7 +1493,8 @@
       "https://cdn.faire.com/fastly/f71e4cc7e92b3dcb2ce9a5057b20fa083f0a4652b87566ddeef4ea7b01163644.jpeg",
       "https://cdn.faire.com/fastly/87826b806ada0c05237a42cac6a985557ba209fa50273f9cafe12851c4816ec3.jpeg"
     ],
-    "createdAt": "2026-12-10T11:51:00.000Z"
+    "createdAt": "2026-12-10T11:51:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Artisan Leather Travelers Journal - Custom Brass Hardware",
@@ -1490,7 +1520,8 @@
       "colors": [],
       "hasPersonalization": true,
       "personalizationPrompt": "Add your preferred color or personalization note"
-    }
+    },
+    "gmcEnabled": true
   },
   {
     "title": "Artisan Woven Raffia & white Leather Tote Bag with Tassel",
@@ -1545,7 +1576,8 @@
       "colors": [],
       "hasPersonalization": false,
       "personalizationPrompt": ""
-    }
+    },
+    "gmcEnabled": true
   },
   {
     "title": "Artisan Woven Straw Bag with Red Pom Heart & Leather",
@@ -1567,7 +1599,8 @@
       "https://cdn.faire.com/fastly/f07d0e2557ee844cf9be58acc95cf9beabe7554c8b05b7179cacb777e76fac89.png",
       "https://cdn.faire.com/fastly/8e7989f73334fc3621abede8913ee7809fb152d2009ee32edbcd01ca2323b920.png"
     ],
-    "createdAt": "2026-12-10T11:48:00.000Z"
+    "createdAt": "2026-12-10T11:48:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Artisan Woven Straw Tote | Hand-Embroidered Floral Basket",
@@ -1589,7 +1622,8 @@
     ],
     "status": "active",
     "updatedAt": "2026-12-21T23:16:05.578Z",
-    "createdAt": "2026-12-10T11:47:00.000Z"
+    "createdAt": "2026-12-10T11:47:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Authentic Moroccan Straw Bag with  Leather handles",
@@ -1604,7 +1638,8 @@
       "https://cdn.faire.com/fastly/9f49737f8e2ee512478de1e9cbcfecc3231c18af36d1f20bc2b4a1fe603d037c.jpeg",
       "https://cdn.faire.com/fastly/1e87941b63a6cf8e30b4636cd39451ca59dccd1d8be4194a1bff1d6061c23205.jpeg"
     ],
-    "createdAt": "2026-12-10T11:46:00.000Z"
+    "createdAt": "2026-12-10T11:46:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Beach Ready Straw Basket Bag",
@@ -1620,7 +1655,8 @@
       "https://cdn.faire.com/fastly/3245532dc34fdb6092bff16a8477f914ba8bde091e0502248d043d27e140b66f.webp",
       "https://cdn.faire.com/fastly/5eba781b7c6acbcb1217d7a10592e763825007e9b1963714306f7097f3f913dd.webp"
     ],
-    "createdAt": "2026-12-10T11:45:00.000Z"
+    "createdAt": "2026-12-10T11:45:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Big Straw Tote Bag - Double leather handles",
@@ -1636,7 +1672,8 @@
       "https://cdn.faire.com/fastly/e0bfc165bfac7f58fffd22c061fb24b174353a23f50bfe7a4ad1104206c2b314.webp",
       "https://cdn.faire.com/fastly/04aa5d5f41ff2c1f243a721792eff28904c15fc7283069d010e5c51352817fb4.webp"
     ],
-    "createdAt": "2026-12-10T11:44:00.000Z"
+    "createdAt": "2026-12-10T11:44:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "BLACK Straw and Leather Tote Basket",
@@ -1652,7 +1689,8 @@
       "https://cdn.faire.com/fastly/109d039f22ab8994f7deaf893b4adb4a21d4171e3f478c4c9e1b7aa8799651a0.jpeg",
       "https://cdn.faire.com/fastly/bfba57c328a0d961a97df0dd884ddf3ef3340a1dd9b1ffb173a33a8a46f41cf2.jpeg"
     ],
-    "createdAt": "2026-12-10T11:43:00.000Z"
+    "createdAt": "2026-12-10T11:43:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Chic Straw Tote: Handcrafted with Premium Leather Handles",
@@ -1668,7 +1706,8 @@
       "https://cdn.faire.com/fastly/f1b62f4cdd4946e300c49874e5510359b5ca32e995794d4cee2cde0f0502e086.jpeg",
       "https://cdn.faire.com/fastly/f2b5d1a533269ddce254ff16e3ea9db4c50ccede5b52cd535d9ebd2d52da2a96.jpeg"
     ],
-    "createdAt": "2026-12-10T11:42:00.000Z"
+    "createdAt": "2026-12-10T11:42:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Custom Personalized Straw Tote Bag | Embroidered Beach Baske",
@@ -1723,7 +1762,8 @@
       ],
       "hasPersonalization": true,
       "personalizationPrompt": "Add your preferred color or personalization note"
-    }
+    },
+    "gmcEnabled": true
   },
   {
     "title": "Evil Eye Straw beach bag, bridesmaid beach bag",
@@ -1742,7 +1782,8 @@
       "https://cdn.faire.com/fastly/4a8342eac032d6b9a3dfbe3110e007779d91e278d34ff43848233b18d994eadd.webp",
       "https://cdn.faire.com/fastly/c5dd3da4aef304f8a98291d77be4032526f2bec33eab7662eb3f0b3160bd85f0.jpeg"
     ],
-    "createdAt": "2026-12-10T11:40:00.000Z"
+    "createdAt": "2026-12-10T11:40:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Artisan Handwoven Straw Basket with Floral Embroidery",
@@ -1759,7 +1800,8 @@
       "https://cdn.faire.com/fastly/529fcbc7d26abb95de6481eb0e41c719fbc45a2b2e44bf7b27d5c4214f18f5c3.png",
       "https://cdn.faire.com/fastly/fce0cbcb4e182e371b9449f0014aaffc73d79c85e9af5623bccf538160e7cf55.png"
     ],
-    "createdAt": "2026-12-10T11:39:00.000Z"
+    "createdAt": "2026-12-10T11:39:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "French Market Basket with Leather Handles",
@@ -1777,7 +1819,8 @@
       "https://cdn.faire.com/fastly/cdf39af988140b2e4c85fde2c1bb3a6ee7edeba591ef299998f4a105d4fa237f.jpeg",
       "https://cdn.faire.com/fastly/4141427673d39f9925cc3434ed633ffb521f85f935d29c473e62b6d29ec0ace8.jpeg"
     ],
-    "createdAt": "2026-12-10T11:38:00.000Z"
+    "createdAt": "2026-12-10T11:38:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Ghost Trick or Treat Basket: Woven Halloween Candy Tote",
@@ -1793,7 +1836,8 @@
       "https://cdn.faire.com/fastly/8b084712cecd041dd2b2fdc47a5403eb428b27508212149fd393ec16cfb07b0e.jpeg",
       "https://cdn.faire.com/fastly/de3485d8fbdaabdfd657da61a9803d19c5ba7fca6aa553cea077b89a4a575197.jpeg"
     ],
-    "createdAt": "2026-12-10T11:37:00.000Z"
+    "createdAt": "2026-12-10T11:37:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Hand-woven palm leaf storage with leather trim",
@@ -1808,7 +1852,8 @@
       "https://cdn.faire.com/fastly/bf3d01742f58e7960c249a5d88a820d1e9c328edc9f70f1f8cfb584ad5135e98.webp",
       "https://cdn.faire.com/fastly/14bbf4d822e5c0d20490d7f12b57aad5c7a3544c2db76699741b87a0a338ae94.webp"
     ],
-    "createdAt": "2026-12-10T11:36:00.000Z"
+    "createdAt": "2026-12-10T11:36:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Handcrafted Moroccan Palm Leaf Tote with Leather Handles",
@@ -1826,7 +1871,8 @@
       "https://cdn.faire.com/fastly/df36cbfb258609c19147c93ad379283c479ca6d5da1a0d8e9544627445bd56b5.png",
       "https://cdn.faire.com/fastly/8c292eb8b527b0b6432d961e6562f24500f03adab7adc4886ab094deefa0c7c0.jpeg"
     ],
-    "createdAt": "2026-12-10T11:35:00.000Z"
+    "createdAt": "2026-12-10T11:35:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Handcrafted Straw Basket with Embroidered Floral Design",
@@ -1843,7 +1889,8 @@
       "https://cdn.faire.com/fastly/d9259244162f1176fbccfd58814b9b1af0deec89f6141832f737ac41d12dba77.png",
       "https://cdn.faire.com/fastly/9e22c8887c683811ee8c914ac75d4081b3f2f8457063849269920f00a42e63aa.png"
     ],
-    "createdAt": "2026-12-10T11:34:00.000Z"
+    "createdAt": "2026-12-10T11:34:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Handcrafted Straw Basket with Hearts Design",
@@ -1866,7 +1913,8 @@
       "colors": [],
       "hasPersonalization": true,
       "personalizationPrompt": "Add your preferred color or personalization note"
-    }
+    },
+    "gmcEnabled": true
   },
   {
     "title": "Handcrafted Straw Tote Featuring Leather Handles and Sequins",
@@ -1881,7 +1929,8 @@
       "https://cdn.faire.com/fastly/88e109a693029eb07d3f5630f3301106ad1f9560752e572ba4d8e880080f688c.png",
       "https://cdn.faire.com/fastly/40d353f10b6994fe4e07bbd41f41ba1c36963840a55be5ef470d5328cbee411a.png"
     ],
-    "createdAt": "2026-12-10T11:32:00.000Z"
+    "createdAt": "2026-12-10T11:32:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Handmade Embroidered Straw Basket",
@@ -1917,7 +1966,8 @@
       "colors": [],
       "hasPersonalization": false,
       "personalizationPrompt": ""
-    }
+    },
+    "gmcEnabled": true
   },
   {
     "title": "Handmade Embroidered Straw Basket with Leather Handles",
@@ -1934,7 +1984,8 @@
       "https://cdn.faire.com/fastly/8594df207f878b8e634d1e1de7c10bf86b0f36bfddd0ed3695d5e0a5d26775e5.png",
       "https://cdn.faire.com/fastly/72830069936fe9c41567ce7ae0b1a85e01c929f73c4d794861907ab640aa221e.png"
     ],
-    "createdAt": "2026-12-10T11:30:00.000Z"
+    "createdAt": "2026-12-10T11:30:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Handmade Embroidered Straw Basket – Floral Design",
@@ -1951,7 +2002,8 @@
       "https://cdn.faire.com/fastly/f1e5b01d474ec6223774de0c1883eda0ae0a7780b9ca2f1368bf3d34281a5b1b.png",
       "https://cdn.faire.com/fastly/606520d124023f36cc676bb14229723dff042f641ade9cb2eedcf88d8a1ec007.png"
     ],
-    "createdAt": "2026-12-10T11:29:00.000Z"
+    "createdAt": "2026-12-10T11:29:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Handmade Mini Reed Basket with Cherry Pom-Poms",
@@ -1967,7 +2019,8 @@
       "https://cdn.faire.com/fastly/e801c774fee2036198a05537e1deb33290f96a005c37cdd155c5e79e4f1e01f2.png",
       "https://cdn.faire.com/fastly/93bce51eb10c9be96c51e09a9c14e11c9354c003c58444c5dca25fdadc54854e.png"
     ],
-    "createdAt": "2026-12-10T11:28:00.000Z"
+    "createdAt": "2026-12-10T11:28:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Handmade Mini Reed Basket with Lemon Design",
@@ -1984,7 +2037,8 @@
       "https://cdn.faire.com/fastly/a82dbd533a737545788dc5d30d06337b210cedabb81b4c2784736d7ed63b39fb.png",
       "https://cdn.faire.com/fastly/7621d7d793f0c49e5848c6880021e7bcd192203cec9a9b7bbb49294e73fa8131.png"
     ],
-    "createdAt": "2026-12-10T11:27:00.000Z"
+    "createdAt": "2026-12-10T11:27:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Handmade Mini Reed Basket with Strawberry Design",
@@ -2000,7 +2054,8 @@
       "https://cdn.faire.com/fastly/ccda149f8488b62e5de3d25e4fdb1258b8f85ff5047de66ceaff9ba9ab8b2aa6.png",
       "https://cdn.faire.com/fastly/31dd512d235ecfe3619677a0d487aac267ed07064e6c7742275ff0167859d5ec.png"
     ],
-    "createdAt": "2026-12-10T11:26:00.000Z"
+    "createdAt": "2026-12-10T11:26:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Handmade Moroccan Mini Sequin Straw Basket",
@@ -2021,7 +2076,8 @@
     ],
     "status": "active",
     "updatedAt": "2026-12-21T23:15:11.493Z",
-    "createdAt": "2026-12-10T11:25:00.000Z"
+    "createdAt": "2026-12-10T11:25:00.000Z",
+    "gmcEnabled": true
   },
   {
     "title": "Handwoven Moroccan Straw Basket with Strawberry Embroidery",
@@ -2040,6 +2096,7 @@
     ],
     "status": "active",
     "updatedAt": "2026-12-21T23:14:49.978Z",
-    "createdAt": "2026-12-10T11:24:00.000Z"
+    "createdAt": "2026-12-10T11:24:00.000Z",
+    "gmcEnabled": true
   }
 ]

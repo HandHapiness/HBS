@@ -161,6 +161,7 @@ export default function AdminLayout({ children }) {
     { label: "Customers", path: "/admin/customers", icon: "👥" },
     { label: "Orders & Tracking", path: "/admin/orders", icon: "📦" },
     { label: "Support & WhatsApp", path: "/admin/support", icon: "💬" },
+    { label: "Customer Reviews", path: "/admin/reviews", icon: "⭐" },
     { label: "CMS Website Editor", path: "/admin/content", icon: "⚙️" },
     { label: "3D Grid & Motion Studio", path: "/admin/studio", icon: "🎛️" },
     { label: "Integrations & SEO", path: "/admin/integrations", icon: "🔌" },

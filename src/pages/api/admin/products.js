@@ -139,7 +139,7 @@ export default async function handler(req, res) {
             ? product.gallery.map((u) => String(u).trim()).filter(Boolean)
             : [],
           status: product.status === "draft" ? "draft" : "active",
-          gmcEnabled: product.gmcEnabled !== undefined ? Boolean(product.gmcEnabled) : true,
+          gmcEnabled: product.gmcEnabled === true,
           createdAt: now,
           updatedAt: now,
           ...(product.details && typeof product.details === "object"
@@ -193,7 +193,7 @@ export default async function handler(req, res) {
             : (products[index].status || "active"),
           gmcEnabled: product.gmcEnabled !== undefined
             ? Boolean(product.gmcEnabled)
-            : (products[index].gmcEnabled !== undefined ? products[index].gmcEnabled : true),
+            : products[index].gmcEnabled === true,
           createdAt: products[index].createdAt || now,
           updatedAt: now,
           ...(product.details && typeof product.details === "object"
@@ -231,10 +231,10 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true, deleted: deleted[0] });
       }
 
-      // NEW: Shopify-style Bulk Edits (delete, publish, draft)
+      // NEW: Shopify-style Bulk Edits (delete, publish, draft, gmc_on, gmc_off)
       case "PATCH": {
         const { action, items } = req.body || {};
-        if (!["delete", "publish", "draft"].includes(action)) {
+        if (!["delete", "publish", "draft", "gmc_on", "gmc_off"].includes(action)) {
           return res.status(400).json({ error: "Invalid bulk action" });
         }
         if (!Array.isArray(items) || items.length === 0) {
@@ -252,6 +252,16 @@ export default async function handler(req, res) {
         if (action === "delete") {
           nextProducts = products.filter((_, i) => !matchedIndices.has(i));
           await saveProductsLive(nextProducts, `Bulk delete ${matchedIndices.size} products [skip ci]`, sha);
+        } else if (action === "gmc_on" || action === "gmc_off") {
+          const targetGmc = action === "gmc_on";
+          nextProducts = products.map((p, i) =>
+            matchedIndices.has(i) ? { ...p, gmcEnabled: targetGmc, updatedAt: now } : p
+          );
+          await saveProductsLive(
+            nextProducts,
+            `Bulk ${targetGmc ? "enable" : "disable"} GMC for ${matchedIndices.size} products [skip ci]`,
+            sha
+          );
         } else {
           const targetStatus = action === "publish" ? "active" : "draft";
           nextProducts = products.map((p, i) =>

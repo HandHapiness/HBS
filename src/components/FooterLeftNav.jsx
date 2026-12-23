@@ -1,11 +1,27 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useCustomer } from "@/context/CustomerContext";
 import { parseSlot } from "@/lib/layoutConfig";
 
-// Configurable storefront actions: Chat with us, Account, and Cart
+let cachedFooterAvg = null;
+
+// Configurable storefront actions: Reviews (4.8), Chat with us, Account, and Cart
 export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
   const slotInfo = parseSlot(slot, "bottom-left");
+  const [avgRating, setAvgRating] = useState(cachedFooterAvg || 4.8);
+
+  useEffect(() => {
+    if (cachedFooterAvg) return;
+    fetch("/api/reviews?summary=1")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.summary && data.summary.total > 0) {
+          cachedFooterAvg = data.summary.average;
+          setAvgRating(data.summary.average);
+        }
+      })
+      .catch(() => {});
+  }, []);
   const {
     customer,
     cartSummary,
@@ -37,6 +53,16 @@ export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
       className={`hbs-slot hbs-slot-${slotInfo.slot} footer-left-nav`}
       aria-label="Customer actions"
     >
+      {/* Reviews (4.8) — placed before Chat with us */}
+      <Link
+        href="/reviews"
+        className="footer-left-btn footer-left-reviews"
+        aria-label={`Customer Reviews (${Number(avgRating).toFixed(1)} stars)`}
+      >
+        <span style={{ color: "#d97706", fontSize: "12px", lineHeight: 1 }} aria-hidden="true">★</span>
+        <span>Reviews ({Number(avgRating).toFixed(1)})</span>
+      </Link>
+
       {/* Chat with us */}
       <button
         type="button"

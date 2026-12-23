@@ -1,7 +1,13 @@
 export const WHOLESALE_DISCOUNT = 0.5; // 50% off normal retail price
 export const WELCOME_MIN_ORDER = 100; // $100 during first 7 days after signup
-export const STANDARD_MIN_ORDER = 1000; // $1000 after 7-day offer expires
+export const STANDARD_MIN_ORDER = 100; // Default wholesale minimum (editable in Admin Dashboard)
 export const WELCOME_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 days (1 week)
+
+export function normalizeWholesaleMinOrder(value, fallback = WELCOME_MIN_ORDER) {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < 1) return fallback;
+  return Math.round(Math.min(100000, num) * 100) / 100;
+}
 
 export function parsePriceNumber(price) {
   if (typeof price === "number") return isNaN(price) ? 0 : price;
@@ -29,13 +35,16 @@ export function getProductKey(product) {
     .toLowerCase();
 }
 
-export function getWholesaleOfferStatus(user, nowMs = Date.now()) {
+export function getWholesaleOfferStatus(user, nowMs = Date.now(), config = null) {
+  const promoMin = normalizeWholesaleMinOrder(config?.minOrder, WELCOME_MIN_ORDER);
+  const stdMin = normalizeWholesaleMinOrder(config?.standardMinOrder, STANDARD_MIN_ORDER);
+
   if (!user || !user.offerExpiresAt) {
     return {
       isGuest: true,
       isPromoActive: true,
-      minOrder: WELCOME_MIN_ORDER,
-      standardMinOrder: STANDARD_MIN_ORDER,
+      minOrder: promoMin,
+      standardMinOrder: stdMin,
       remainingMs: WELCOME_DURATION_MS,
       expiresAt: null,
     };
@@ -46,8 +55,8 @@ export function getWholesaleOfferStatus(user, nowMs = Date.now()) {
   return {
     isGuest: false,
     isPromoActive,
-    minOrder: isPromoActive ? WELCOME_MIN_ORDER : STANDARD_MIN_ORDER,
-    standardMinOrder: STANDARD_MIN_ORDER,
+    minOrder: isPromoActive ? promoMin : stdMin,
+    standardMinOrder: stdMin,
     remainingMs,
     expiresAt: user.offerExpiresAt,
   };

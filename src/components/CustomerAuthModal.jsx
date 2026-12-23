@@ -15,6 +15,7 @@ export default function CustomerAuthModal() {
     refreshCustomer,
     refreshOrders,
     setSession,
+    offerStatus,
   } = useCustomer();
 
   const [name, setName] = useState("");
@@ -192,7 +193,7 @@ export default function CustomerAuthModal() {
             <div className="hbs-auth-body">
               <p className="hbs-auth-subtitle">
                 {authModalMode === "register"
-                  ? "Get 50% off retail prices with a $100 minimum order for your first 7 days (after 7 days, the minimum becomes $1,000)."
+                  ? `Regular retail buyers have no minimum order (buy 1 unit at market price). Create a wholesale account to unlock 50% off with a $${offerStatus?.minOrder || 100} wholesale minimum.`
                   : "Sign in to access your 50% wholesale cart, order tracking, watchlist, and dedicated support agent."}
               </p>
 

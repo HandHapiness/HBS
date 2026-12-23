@@ -17,6 +17,8 @@ export default async function handler(req, res) {
 
   const routes = [
     { path: "/", priority: "1.0", changefreq: "daily" },
+    { path: "/reviews", priority: "0.8", changefreq: "weekly" },
+    { path: "/faq", priority: "0.8", changefreq: "weekly" },
     { path: "/become-a-partner", priority: "0.8", changefreq: "weekly" },
     { path: "/shipping-policy", priority: "0.6", changefreq: "monthly" },
     { path: "/return-policy", priority: "0.6", changefreq: "monthly" },

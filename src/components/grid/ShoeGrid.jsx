@@ -14,6 +14,17 @@ import { Leva } from "leva";
 // --- REAL DATA IMPORT ---
 import initialShoes from "../../../backend/bags.json";
 import { sortProductsNewestFirst } from "@/lib/productVariations";
+import { useCustomer } from "@/context/CustomerContext";
+import {
+    SECTION_IDX,
+    readBrowserInterestKeywords,
+    addBrowserInterestKeywords,
+    clearBrowserInterestKeywords,
+    extractAccountKeywords,
+    getBestSellers,
+    getNewlyListed,
+    getRecommendedProducts,
+} from "@/lib/smartCollections";
 import MiniMap from "../MiniMap";
 import { DEFAULT_CONFIG, CONFIG, sanitizeGridConfig, applyGridConfig } from "./gridConfig";
 import { rigState, calculateGridDimensions, EMPTY_COLORS, matchesFilter } from "./gridState";
@@ -209,18 +220,73 @@ export default function ShoeGrid({
         };
     }, [isMobileViewport, viewport.width, gridSettings]);
 
-    // Filter state for Footwear collection
+    const { customer, orders } = useCustomer();
+
+    // Filter state for Footwear collection + smart collection interest signals
     const [nikeFilter, setNikeFilter] = useState("all");
     const [colorFilter, setColorFilter] = useState(EMPTY_COLORS);
+    const [browserKeywords, setBrowserKeywords] = useState([]);
+    const [reviewCounts, setReviewCounts] = useState({});
 
-    // Collections - Footwear, Bags & Backpacks, Baskets & Decor, All
+    useEffect(() => {
+        const kw = readBrowserInterestKeywords();
+        if (kw.length > 0) {
+            Promise.resolve().then(() => setBrowserKeywords(kw));
+        }
+        let cancelled = false;
+        fetch("/api/reviews")
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => {
+                if (cancelled || !Array.isArray(d?.reviews)) return;
+                const counts = {};
+                for (const rev of d.reviews) {
+                    const pid = String(rev?.productId || "").trim().toLowerCase();
+                    const titleKey = String(rev?.productTitle || "").trim().toLowerCase();
+                    if (pid) counts[pid] = (counts[pid] || 0) + 1;
+                    if (titleKey) counts[titleKey] = (counts[titleKey] || 0) + 1;
+                }
+                setReviewCounts(counts);
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const combinedInterestKeywords = useMemo(() => {
+        const acctKw = extractAccountKeywords(customer, orders);
+        const seen = new Set();
+        const out = [];
+        for (const k of [...browserKeywords, ...acctKw]) {
+            const clean = String(k || "").trim().toLowerCase();
+            if (!clean || seen.has(clean)) continue;
+            seen.add(clean);
+            out.push(clean);
+        }
+        return out;
+    }, [browserKeywords, customer, orders]);
+
+    // Collections - Footwear, Bags & Backpacks, Baskets & Decor, All, Best sellers, Newly listed, Recommended
+    const bestSellersList = useMemo(
+        () => getBestSellers(products, reviewCounts, 24),
+        [products, reviewCounts]
+    );
+    const newlyListedList = useMemo(
+        () => getNewlyListed(products, 24),
+        [products]
+    );
+    const recommendedResult = useMemo(
+        () => getRecommendedProducts(products, combinedInterestKeywords, bestSellersList, 24),
+        [products, combinedInterestKeywords, bestSellersList]
+    );
+
     const collectionsData = useMemo(() => {
         const footwear = products.filter((s) => s.brand === "Moroccan Footwear");
         const bags = products.filter((s) => s.brand === "Moroccan Bags");
         const decor = products.filter((s) => s.brand === "Moroccan Home");
         const all = [...products];
-        return [footwear, bags, decor, all];
-    }, [products]);
+        return [footwear, bags, decor, all, bestSellersList, newlyListedList, recommendedResult.items];
+    }, [products, bestSellersList, newlyListedList, recommendedResult.items]);
 
     // Default Home Page = All Products (index 3)
     const [gridLayers, setGridLayers] = useState(() => [
@@ -236,6 +302,42 @@ export default function ShoeGrid({
     useEffect(() => {
         activeCollectionIdxRef.current = activeCollectionIdx;
     }, [activeCollectionIdx]);
+
+    const handleAddRecommendedQuery = useCallback(
+        (rawQuery) => {
+            const nextKw = addBrowserInterestKeywords(rawQuery);
+            setBrowserKeywords(nextKw);
+            if (activeCollectionIdxRef.current === SECTION_IDX.RECOMMENDED) {
+                const acctKw = extractAccountKeywords(customer, orders);
+                const merged = Array.from(new Set([...nextKw, ...acctKw]));
+                const nextRec = getRecommendedProducts(products, merged, bestSellersList, 24);
+                setGridLayers((prev) =>
+                    prev.map((layer, idx) =>
+                        idx === prev.length - 1 ? { ...layer, items: nextRec.items } : layer
+                    )
+                );
+                rigState.activeId = null;
+                rigState.target.set(0, 0, 0);
+            }
+        },
+        [customer, orders, products, bestSellersList]
+    );
+
+    const handleClearRecommendedQuery = useCallback(() => {
+        clearBrowserInterestKeywords();
+        setBrowserKeywords([]);
+        if (activeCollectionIdxRef.current === SECTION_IDX.RECOMMENDED) {
+            const acctKw = extractAccountKeywords(customer, orders);
+            const nextRec = getRecommendedProducts(products, acctKw, bestSellersList, 24);
+            setGridLayers((prev) =>
+                prev.map((layer, idx) =>
+                    idx === prev.length - 1 ? { ...layer, items: nextRec.items } : layer
+                )
+            );
+            rigState.activeId = null;
+            rigState.target.set(0, 0, 0);
+        }
+    }, [customer, orders, products, bestSellersList]);
 
     const [layoutConfig, setLayoutConfig] = useState(() =>
         initialContent?.layout ? sanitizeLayout(initialContent.layout) : DEFAULT_LAYOUT
@@ -315,7 +417,10 @@ export default function ShoeGrid({
                     const footwear = optimizedLive.filter((s) => s.brand === "Moroccan Footwear");
                     const bags = optimizedLive.filter((s) => s.brand === "Moroccan Bags");
                     const decor = optimizedLive.filter((s) => s.brand === "Moroccan Home");
-                    const byIdx = [footwear, bags, decor, optimizedLive];
+                    const liveBest = getBestSellers(optimizedLive, reviewCounts, 24);
+                    const liveNew = getNewlyListed(optimizedLive, 24);
+                    const liveRec = getRecommendedProducts(optimizedLive, combinedInterestKeywords, liveBest, 24).items;
+                    const byIdx = [footwear, bags, decor, optimizedLive, liveBest, liveNew, liveRec];
                     const nextItems = byIdx[activeCollectionIdxRef.current] ?? optimizedLive;
                     return prev.map((layer, idx) =>
                         idx === prev.length - 1 ? { ...layer, items: nextItems } : layer
@@ -326,6 +431,7 @@ export default function ShoeGrid({
         return () => {
             cancelled = true;
         };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // Track active selection & zoom transitions ONLY when values actually change (zero idle re-renders)
@@ -346,7 +452,12 @@ export default function ShoeGrid({
                 const isActive = activeIdNow !== null;
                 setHasActiveSelection(isActive);
                 if (isActive && activeLayerItems && activeIdNow < activeLayerItems.length) {
-                    setActiveProductData(activeLayerItems[activeIdNow]);
+                    const picked = activeLayerItems[activeIdNow];
+                    setActiveProductData(picked);
+                    if (picked?.title) {
+                        const updatedKw = addBrowserInterestKeywords(picked.title);
+                        setBrowserKeywords(updatedKw);
+                    }
                 } else {
                     setActiveProductData(null);
                 }
@@ -768,6 +879,10 @@ export default function ShoeGrid({
                 onFilterChange={handleFilterChange}
                 slot={adminStudioMode ? "bottom-center" : layoutConfig.categoryBar}
                 initialCmsConfig={cmsConfig}
+                recommendedKeywords={recommendedResult.matchedKeywords}
+                hasRecommendedMatches={recommendedResult.hasMatches}
+                onAddRecommendedQuery={handleAddRecommendedQuery}
+                onClearRecommendedQuery={handleClearRecommendedQuery}
             />
             <GalleryLightbox
                 product={galleryState?.product || null}

@@ -149,7 +149,7 @@ export default function AdminIntegrationsPage() {
     defaultGoogleCategory: "Apparel & Accessories > Shoes",
     currency: "USD",
     country: "US",
-    includeAllByDefault: true,
+    includeAllByDefault: false,
   });
 
   const hydrateFromResponse = (s) => {
@@ -219,7 +219,7 @@ export default function AdminIntegrationsPage() {
       defaultGoogleCategory: s.gmc?.defaultGoogleCategory || "Apparel & Accessories > Shoes",
       currency: s.gmc?.currency || "USD",
       country: s.gmc?.country || "US",
-      includeAllByDefault: s.gmc?.includeAllByDefault !== false,
+      includeAllByDefault: s.gmc?.includeAllByDefault === true,
     });
   };
 
@@ -1230,7 +1230,7 @@ export default function AdminIntegrationsPage() {
                       checked={gmc.includeAllByDefault}
                       onChange={(e) => setGmc((p) => ({ ...p, includeAllByDefault: e.target.checked }))}
                     />
-                    <span>Include all active products in GMC by default (override per product inside Products Manager)</span>
+                    <span>New products are <strong>off</strong> by default — only products switched to <strong>GMC On</strong> in Products Manager appear in <code>/api/feeds/gmc.xml</code></span>
                   </label>
                 </div>
 

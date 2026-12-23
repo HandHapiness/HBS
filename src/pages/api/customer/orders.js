@@ -15,6 +15,7 @@ import {
   parsePriceNumber,
   summarizeCart,
 } from "@/lib/wholesale";
+import { getContentLive } from "@/pages/api/admin/content";
 
 export default async function handler(req, res) {
   const customer = await authenticateCustomer(req);
@@ -73,7 +74,9 @@ export default async function handler(req, res) {
       }
 
       const cart = Array.isArray(customer.cart) ? customer.cart : [];
-      const offerStatus = getWholesaleOfferStatus(customer);
+      const contentWrap = await getContentLive().catch(() => ({ content: null }));
+      const wholesaleConfig = contentWrap?.content?.wholesale || null;
+      const offerStatus = getWholesaleOfferStatus(customer, Date.now(), wholesaleConfig);
       const summary = summarizeCart(cart, offerStatus);
 
       let orderItems = cart.map((item) => {

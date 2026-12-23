@@ -4,50 +4,53 @@ export default function ReturnPolicyPage() {
   return (
     <PolicyLayout
       title="Return & Refund Policy"
-      subtitle="Transparent return, refund, and damaged-item procedures for HandmadeBestSeller, aligned with Faire wholesale standards."
-      lastUpdated="December 18, 2026"
+      subtitle="Transparent return, refund, and damaged-item procedures for orders placed directly on HandmadeBestSeller."
+      lastUpdated="December 23, 2026"
     >
-      <PolicySection heading="1. Opening Order Free Returns (Faire Wholesale — 60-Day Window)">
+      <PolicySection heading="1. Return Window &amp; Eligibility">
         <p>
-          For wholesale orders placed with <strong>HandmadeBestSeller</strong> through{" "}
-          <strong>Faire</strong>, Faire provides <strong>free returns on your opening (first) order</strong> with
-          our brand:
+          For eligible unused items ordered directly on <strong>HandmadeBestSeller</strong>, you may request a return
+          by contacting our support team within <strong>14 days of delivery</strong> (or within 30 days for approved
+          retail opening orders where stated on your invoice):
         </p>
         <ul>
           <li>
-            <strong>60-Day Return Window:</strong> Retailers generally have up to <strong>60 days</strong> from the
-            order date to submit a return for eligible items inside their Faire portal. Exact eligibility and
-            deadlines always appear in your Faire order details.
+            <strong>How to Request a Return:</strong> Email{" "}
+            <a href="mailto:contact@handmadebestseller.com" style={{ color: "#3b2314" }}>
+              contact@handmadebestseller.com
+            </a>{" "}
+            with your order number, item details, and reason for return before shipping anything back so we can issue
+            return instructions.
           </li>
           <li>
-            <strong>Free Return Shipping:</strong> For eligible opening order returns, Faire supplies a trackable
-            return shipping label and covers the cost of shipping items back to the Faire processing facility.
+            <strong>Return Shipping Costs:</strong> Return postage for non-defective returns is the responsibility of
+            the buyer unless otherwise approved in writing by our team.
           </li>
           <li>
             <strong>Initial Shipping Non-Refundable:</strong> Original outbound shipping costs paid to deliver the
-            order to your store are non-refundable.
+            order are non-refundable once the order has dispatched.
           </li>
           <li>
-            <strong>Reorders:</strong> Subsequent reorders after your opening order are generally{" "}
-            <strong>not eligible</strong> for return through Faire.
+            <strong>Wholesale Bulk Reorders:</strong> Custom-quantity wholesale orders and subsequent reorders are
+            generally <strong>non-returnable</strong> except for damaged or defective items reported on arrival.
           </li>
         </ul>
       </PolicySection>
 
-      <PolicySection heading="2. Refunds &amp; Net 60 Billing">
+      <PolicySection heading="2. Refunds &amp; Processing">
         <ul>
           <li>
-            <strong>Unpaid Net 60 Invoices:</strong> If your opening order was placed with Net 60 terms and the
-            invoice has not yet been paid, you will not be charged for eligible returned items once processed.
+            <strong>Inspection:</strong> Once your returned parcel arrives and is inspected in our receiving
+            warehouse, we confirm approval by email.
           </li>
           <li>
-            <strong>Paid Orders / Payment on Shipment:</strong> If your order has already been paid, refunds are
-            issued back to your original payment method once the return is received and inspected.
+            <strong>Original Payment Method:</strong> Approved refunds are issued back to your original payment
+            method (Stripe card or PayPal) within 5–10 business days, depending on your bank or card issuer.
           </li>
         </ul>
       </PolicySection>
 
-      <PolicySection heading="3. Non-Returnable Items (Faire Policy)">
+      <PolicySection heading="3. Non-Returnable Items">
         <p>The following items are not eligible for return:</p>
         <ul>
           <li>Customized or personalized products (e.g., custom monograms, sizing, or custom colors).</li>
@@ -60,32 +63,23 @@ export default function ReturnPolicyPage() {
       <PolicySection heading="4. Packaging &amp; Condition of Returns">
         <p>
           Returned items must be unused, unwashed, in original resalable condition, and carefully packed in sturdy
-          boxes to prevent damage in transit. Per Faire policy, if returned items arrive missing or in unsellable
-          condition due to improper packaging, Faire reserves the right to charge for those items.
+          boxes to prevent damage in transit. If returned items arrive missing or in unsellable condition due to
+          improper packaging, HandmadeBestSeller reserves the right to deduct the affected item value or decline the
+          refund.
         </p>
       </PolicySection>
 
       <PolicySection heading="5. Damaged, Defective, or Missing Items">
         <p>
           We inspect every piece before it leaves our Marrakech workshop. If your order arrives with damaged,
-          defective, or missing items:
+          defective, or missing items, please contact{" "}
+          <a href="mailto:contact@handmadebestseller.com" style={{ color: "#3b2314" }}>
+            contact@handmadebestseller.com
+          </a>{" "}
+          within <strong>14 days of delivery</strong> (or submit a report inside your Account&rsquo;s{" "}
+          <strong>Report an Issue</strong> tab) with clear photos and item counts so our team can arrange a{" "}
+          <strong>refund</strong> or a <strong>replacement</strong> promptly.
         </p>
-        <ul>
-          <li>
-            <strong>Faire Wholesale Orders:</strong> Please report the issue directly in your Faire account portal
-            with clear photos and item counts. Depending on availability and Faire policy, you may choose between a{" "}
-            <strong>refund</strong> or a <strong>replacement</strong>. (Brands have a review window—typically 10–12
-            days—to verify packing records and respond to claims.)
-          </li>
-          <li>
-            <strong>Direct Website Orders:</strong> Email{" "}
-            <a href="mailto:contact@handmadebestseller.com" style={{ color: "#3b2314" }}>
-              contact@handmadebestseller.com
-            </a>{" "}
-            within <strong>14 days of delivery</strong> with your order details and photos so our team can arrange a
-            replacement or refund promptly.
-          </li>
-        </ul>
       </PolicySection>
 
       <PolicySection heading="6. Authentic Handmade Variations">
@@ -102,7 +96,7 @@ export default function ReturnPolicyPage() {
           <a href="mailto:contact@handmadebestseller.com" style={{ color: "#3b2314" }}>
             contact@handmadebestseller.com
           </a>{" "}
-          or via Faire messages / Instagram{" "}
+          or message us on Instagram{" "}
           <a
             href="https://instagram.com/handmadebestseller"
             target="_blank"

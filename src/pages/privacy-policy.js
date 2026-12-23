@@ -5,15 +5,15 @@ export default function PrivacyPolicyPage() {
   return (
     <PolicyLayout
       title="Privacy Policy"
-      subtitle="How HandmadeBestSeller collects, uses, shares, and safeguards personal and business information across our storefront and Faire wholesale orders."
-      lastUpdated="December 18, 2026"
+      subtitle="How HandmadeBestSeller collects, uses, shares, and safeguards personal and business information across our storefront and direct orders."
+      lastUpdated="December 23, 2026"
     >
       <PolicySection heading="1. Who We Are">
         <p>
           This Privacy Policy describes how <strong>HandmadeBestSeller</strong> (established in 2018, based in the
           United Kingdom, with artisan production workshops in Marrakech, Morocco) handles personal and business
-          information when you browse our website, contact us, place a direct order, or purchase wholesale through{" "}
-          <strong>Faire</strong>.
+          information when you browse our website, contact us, or place a retail or wholesale order directly on our
+          storefront.
         </p>
         <p>
           Privacy contact:{" "}
@@ -27,21 +27,15 @@ export default function PrivacyPolicyPage() {
         <ul>
           <li>
             <strong>Contact &amp; Identity Data:</strong> Name, email address, phone number, and business or store
-            name provided through our contact form, checkout, or Faire wholesale profile.
+            name provided through our contact form, checkout, or customer account profile.
           </li>
           <li>
             <strong>Order &amp; Fulfillment Data:</strong> Shipping and billing addresses, ordered items, SKU and
             customization requests, and communication history required to craft and deliver your order from Morocco.
           </li>
           <li>
-            <strong>Payment Information:</strong> Direct payments are processed securely by <strong>Stripe</strong>;
-            wholesale payments and Net 60 terms are processed by <strong>Faire</strong>. HandmadeBestSeller does not
-            store raw credit card numbers on our servers.
-          </li>
-          <li>
-            <strong>Wholesale Verification Data (via Faire):</strong> As part of Faire&rsquo;s platform terms, Faire
-            may collect business identity, store profiles, tax IDs, and payout details to verify legitimate brands
-            and retailers and prevent fraud.
+            <strong>Payment Information:</strong> Website payments are processed securely by <strong>Stripe</strong>{" "}
+            and <strong>PayPal</strong>. HandmadeBestSeller does not store raw credit card numbers on our servers.
           </li>
           <li>
             <strong>Technical &amp; Usage Data:</strong> Standard browser information, device type, IP address, and
@@ -68,22 +62,8 @@ export default function PrivacyPolicyPage() {
         <p>We never sell your personal data. We share information only with trusted parties needed to operate:</p>
         <ul>
           <li>
-            <strong>Faire Wholesale Marketplace:</strong> When you order through Faire, Faire shares necessary
-            shipping and contact details with HandmadeBestSeller strictly to fulfill your order. Certain business
-            profile elements (store name, location, reviews, and public interactions) are governed by{" "}
-            <a
-              href="https://www.faire.com/privacy"
-              target="_blank"
-              rel="noreferrer"
-              style={{ color: "#3b2314" }}
-            >
-              Faire&rsquo;s Privacy Policy
-            </a>
-            .
-          </li>
-          <li>
-            <strong>Payment Processors:</strong> Stripe (for direct website checkout) and Faire (for wholesale
-            billing and payouts).
+            <strong>Payment Processors:</strong> Stripe and PayPal (for secure checkout billing and transaction
+            verification).
           </li>
           <li>
             <strong>Shipping &amp; Logistics Carriers:</strong> International couriers such as FedEx and DHL receive
@@ -125,8 +105,7 @@ export default function PrivacyPolicyPage() {
           <a href="mailto:contact@handmadebestseller.com" style={{ color: "#3b2314" }}>
             contact@handmadebestseller.com
           </a>
-          . For data held inside your Faire account, please also consult your Faire account settings or Faire&rsquo;s
-          Privacy Policy.
+          .
         </p>
       </PolicySection>
 

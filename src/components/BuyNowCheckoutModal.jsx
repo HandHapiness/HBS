@@ -1,6 +1,7 @@
 // src/components/BuyNowCheckoutModal.jsx
 // Instant customer info & payment gateway picker shown right before redirecting to Stripe or PayPal.
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCustomer } from "@/context/CustomerContext";
 
@@ -48,6 +49,7 @@ export default function BuyNowCheckoutModal({
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [acceptedPolicies, setAcceptedPolicies] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -57,6 +59,7 @@ export default function BuyNowCheckoutModal({
       if (cancelled) return;
       setError("");
       setSubmitting(false);
+      setAcceptedPolicies(false);
 
       // Pre-fill from logged-in customer or last local non-sensitive shipping contact
       let cached = {};
@@ -97,6 +100,8 @@ export default function BuyNowCheckoutModal({
     };
   }, [open, customer, fallbackStripeEnabled]);
 
+  const totalQty = items.reduce((sum, it) => sum + Math.max(1, parseInt(it.qty, 10) || 1), 0);
+
   const totalAmount = items.reduce((sum, it) => {
     const p = parseFloat(String(it.price || "").replace(/[^0-9.,-]/g, "").replace(",", "."));
     const q = Math.max(1, parseInt(it.qty, 10) || 1);
@@ -133,6 +138,10 @@ export default function BuyNowCheckoutModal({
       setError("No product selected.");
       return;
     }
+    if (!acceptedPolicies) {
+      setError("Please check the box confirming you have read and accept the Shipping Policy and Return Policy.");
+      return;
+    }
 
     try {
       localStorage.setItem(
@@ -148,6 +157,7 @@ export default function BuyNowCheckoutModal({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          acceptedPolicies: true,
           customer: {
             customerId: customer?.id || "",
             firstName: fn,
@@ -409,6 +419,55 @@ export default function BuyNowCheckoutModal({
                 </div>
               </div>
 
+              <div
+                style={{
+                  fontSize: "11.5px",
+                  lineHeight: 1.45,
+                  color: totalQty > 20 ? "#92400e" : "#3b2314",
+                  background: totalQty > 20 ? "#fffbeb" : "#faf5f0",
+                  border: totalQty > 20 ? "1px solid #fde68a" : "1px solid #eadfd2",
+                  borderRadius: "10px",
+                  padding: "8px 10px",
+                }}
+              >
+                <strong>Handling Time:</strong>{" "}
+                {totalQty > 20
+                  ? `10–15 business days for orders over 20 units (${totalQty} units).`
+                  : "3–5 business days (orders over 20 units require 10–15 business days handling)."}
+              </div>
+
+              <div
+                style={{
+                  fontSize: "12px",
+                  color: "#222",
+                  background: "#fafafa",
+                  border: "1px solid #e4e4e7",
+                  borderRadius: "10px",
+                  padding: "9px 11px",
+                }}
+              >
+                <label style={{ display: "flex", alignItems: "flex-start", gap: "8px", cursor: "pointer", lineHeight: 1.4 }}>
+                  <input
+                    type="checkbox"
+                    checked={acceptedPolicies}
+                    onChange={(e) => {
+                      setAcceptedPolicies(e.target.checked);
+                      if (e.target.checked) setError("");
+                    }}
+                    style={{ marginTop: "2px", accentColor: "#3b2314", cursor: "pointer", flexShrink: 0 }}
+                  />
+                  <span>I have already read and accept the Shipping Policy and Return Policy.</span>
+                </label>
+                <div style={{ marginTop: "5px", marginLeft: "22px", fontSize: "11.5px", display: "flex", gap: "12px", flexWrap: "wrap" }}>
+                  <Link href="/shipping-policy" style={{ color: "#3b2314", fontWeight: "600", textDecoration: "underline" }}>
+                    Shipping Policy
+                  </Link>
+                  <Link href="/return-policy" style={{ color: "#3b2314", fontWeight: "600", textDecoration: "underline" }}>
+                    Return Policy
+                  </Link>
+                </div>
+              </div>
+
               {error && (
                 <div style={{ padding: "10px 12px", borderRadius: "10px", background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", fontSize: "12.5px", fontWeight: "600" }}>
                   {error}
@@ -417,18 +476,22 @@ export default function BuyNowCheckoutModal({
 
               <button
                 type="submit"
-                disabled={submitting || (!gateways.stripe && !gateways.paypal)}
+                disabled={submitting || !acceptedPolicies || (!gateways.stripe && !gateways.paypal)}
                 style={{
                   marginTop: "4px",
                   width: "100%",
                   padding: "13px 16px",
                   borderRadius: "12px",
                   border: "none",
-                  background: gateway === "paypal" ? "#0070ba" : "#111",
+                  background: !acceptedPolicies
+                    ? "#d4d4d8"
+                    : gateway === "paypal"
+                    ? "#0070ba"
+                    : "#111",
                   color: "#fff",
                   fontSize: "14px",
                   fontWeight: "700",
-                  cursor: submitting ? "not-allowed" : "pointer",
+                  cursor: submitting || !acceptedPolicies ? "not-allowed" : "pointer",
                   opacity: submitting ? 0.72 : 1,
                 }}
               >

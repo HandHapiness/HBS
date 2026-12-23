@@ -44,9 +44,11 @@ export default function App({ Component, pageProps }) {
 
   if (isAdminRoute) {
     return (
-      <main className={inter.className}>
-        <Component {...pageProps} />
-      </main>
+      <CustomerProvider>
+        <main className={inter.className}>
+          <Component {...pageProps} />
+        </main>
+      </CustomerProvider>
     );
   }
 

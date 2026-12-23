@@ -34,11 +34,10 @@ export default async function handler(req, res) {
     const baseUrl = String(seo.canonicalBaseUrl || "https://www.handmadebestseller.com").replace(/\/+$/, "");
     const currency = String(gmc.currency || "USD").toUpperCase();
 
-    const items = (Array.isArray(products) ? products : [])
+    const items = (gmc.enabled === false ? [] : (Array.isArray(products) ? products : []))
       .filter((p) => {
         if (p.status === "draft") return false;
-        if (p.gmcEnabled === false) return false;
-        if (p.gmcEnabled === undefined && gmc.includeAllByDefault === false) return false;
+        if (p.gmcEnabled !== true) return false;
         return Boolean(p.title && parsePriceValue(p.price) && p.image_url);
       })
       .map((p, idx) => {
@@ -89,7 +88,7 @@ ${items}
 </rss>`;
 
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
-    res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+    res.setHeader("Cache-Control", "no-store, max-age=0");
     return res.status(200).send(xml);
   } catch (err) {
     console.error("GMC feed error:", err);

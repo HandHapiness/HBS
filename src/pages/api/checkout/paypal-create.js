@@ -30,6 +30,11 @@ export default async function handler(req, res) {
         error: "Please fill in your first name, last name, valid email, phone number, and shipping address.",
       });
     }
+    if (body.acceptedPolicies !== true) {
+      return res.status(400).json({
+        error: "Please confirm that you have read and accept the Shipping Policy and Return Policy before continuing.",
+      });
+    }
 
     const rawItems = Array.isArray(body.items) ? body.items : [];
     if (rawItems.length === 0 || rawItems.length > 50) {

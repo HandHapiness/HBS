@@ -41,6 +41,7 @@ export default function WholesaleCartDrawer() {
   const [orderErr, setOrderErr] = useState("");
   const [orderNote, setOrderNote] = useState("");
   const [noteDrafts, setNoteDrafts] = useState({});
+  const [acceptedPolicies, setAcceptedPolicies] = useState(false);
   const [nowMs, setNowMs] = useState(0);
 
   useEffect(() => {
@@ -67,11 +68,16 @@ export default function WholesaleCartDrawer() {
       openAuthForCheckout("register");
       return;
     }
+    if (!acceptedPolicies) {
+      setOrderErr("Please check the box confirming you have read and accept the Shipping Policy and Return Policy.");
+      return;
+    }
     setPlacing(true);
     try {
       await placeOrder({
         shippingAddress: customer?.shippingAddress || "",
         notes: orderNote.trim(),
+        acceptedPolicies: true,
       });
     } catch (err) {
       setOrderErr(err.message || "Could not start Stripe checkout");
@@ -369,6 +375,56 @@ export default function WholesaleCartDrawer() {
                 <span>Wholesale Total</span>
                 <span>{formatMoney(cartSummary.wholesaleTotal)}</span>
               </div>
+              {cart.length > 0 && (
+                <div
+                  style={{
+                    fontSize: "11.5px",
+                    lineHeight: 1.45,
+                    color: cartSummary.totalQty > 20 ? "#92400e" : "#3b2314",
+                    background: cartSummary.totalQty > 20 ? "#fffbeb" : "#faf5f0",
+                    border: cartSummary.totalQty > 20 ? "1px solid #fde68a" : "1px solid #eadfd2",
+                    borderRadius: "10px",
+                    padding: "8px 10px",
+                  }}
+                >
+                  <strong>Handling Time:</strong>{" "}
+                  {cartSummary.totalQty > 20
+                    ? `10–15 business days for wholesale orders over 20 units (${cartSummary.totalQty} units in cart).`
+                    : "3–5 business days (orders over 20 units require 10–15 business days handling)."}
+                </div>
+              )}
+              {!isGuestCart && cart.length > 0 && (
+                <div style={{ fontSize: "12px", color: "#222", background: "#fff", border: "1px solid rgba(0,0,0,0.1)", borderRadius: "10px", padding: "9px 10px" }}>
+                  <label style={{ display: "flex", alignItems: "flex-start", gap: "8px", cursor: "pointer", lineHeight: 1.4 }}>
+                    <input
+                      type="checkbox"
+                      checked={acceptedPolicies}
+                      onChange={(e) => {
+                        setAcceptedPolicies(e.target.checked);
+                        if (e.target.checked) setOrderErr("");
+                      }}
+                      style={{ marginTop: "2px", accentColor: "#3b2314", cursor: "pointer", flexShrink: 0 }}
+                    />
+                    <span>I have already read and accept the Shipping Policy and Return Policy.</span>
+                  </label>
+                  <div style={{ marginTop: "5px", marginLeft: "22px", fontSize: "11px", display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                    <Link
+                      href="/shipping-policy"
+                      onClick={() => setCartDrawerOpen(false)}
+                      style={{ color: "#3b2314", fontWeight: "600", textDecoration: "underline" }}
+                    >
+                      Shipping Policy
+                    </Link>
+                    <Link
+                      href="/return-policy"
+                      onClick={() => setCartDrawerOpen(false)}
+                      style={{ color: "#3b2314", fontWeight: "600", textDecoration: "underline" }}
+                    >
+                      Return Policy
+                    </Link>
+                  </div>
+                </div>
+              )}
               {isGuestCart && cart.length > 0 ? (
                 <>
                   <button
@@ -409,17 +465,17 @@ export default function WholesaleCartDrawer() {
               ) : (
                 <button
                   type="button"
-                  disabled={!cartSummary.meetsMinimum || placing}
+                  disabled={!cartSummary.meetsMinimum || !acceptedPolicies || placing}
                   onClick={handleCheckout}
                   style={{
-                    background: cartSummary.meetsMinimum ? "#111" : "#d4d4d8",
+                    background: cartSummary.meetsMinimum && acceptedPolicies ? "#111" : "#d4d4d8",
                     color: "#fff",
                     border: "none",
                     borderRadius: "12px",
                     padding: "13px",
                     fontSize: "13.5px",
                     fontWeight: "600",
-                    cursor: cartSummary.meetsMinimum && !placing ? "pointer" : "not-allowed",
+                    cursor: cartSummary.meetsMinimum && acceptedPolicies && !placing ? "pointer" : "not-allowed",
                   }}
                 >
                   {placing

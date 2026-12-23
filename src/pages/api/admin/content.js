@@ -9,6 +9,7 @@ import {
   DEFAULT_BUTTON_COLORS,
   sanitizeButtonColors,
 } from "@/lib/layoutConfig";
+import { normalizeWholesaleMinOrder } from "@/lib/wholesale";
 
 const CONTENT_FILE = path.resolve(process.cwd(), "backend/content.json");
 const REPO_OWNER = process.env.GITHUB_REPO_OWNER || "HandHapiness";
@@ -52,8 +53,18 @@ const DEFAULT_CONTENT = {
     enabled: false,
     currency: "usd",
   },
+  wholesale: {
+    minOrder: 100,
+    standardMinOrder: 100,
+  },
   customHeadHtml: "",
 };
+
+function sanitizeWholesaleConfig(raw) {
+  const minOrder = normalizeWholesaleMinOrder(raw?.minOrder, 100);
+  const standardMinOrder = normalizeWholesaleMinOrder(raw?.standardMinOrder, minOrder);
+  return { minOrder, standardMinOrder };
+}
 
 function mergeDefaults(parsed) {
   return {
@@ -66,6 +77,7 @@ function mergeDefaults(parsed) {
     buttonColors: sanitizeButtonColors(parsed?.buttonColors),
     footer: { ...DEFAULT_CONTENT.footer, ...(parsed?.footer || {}) },
     stripe: { ...DEFAULT_CONTENT.stripe, ...(parsed?.stripe || {}) },
+    wholesale: sanitizeWholesaleConfig(parsed?.wholesale),
     collections: Array.isArray(parsed?.collections) ? parsed.collections : DEFAULT_CONTENT.collections,
     customHeadHtml:
       typeof parsed?.customHeadHtml === "string"

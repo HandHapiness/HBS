@@ -10,6 +10,7 @@ import {
 } from "@/lib/productVariations";
 import { parseSlot } from "@/lib/layoutConfig";
 import BuyNowCheckoutModal, { prefetchCheckoutSettings } from "@/components/BuyNowCheckoutModal";
+import { SMART_COLLECTION_NAMES, SECTION_IDX } from "@/lib/smartCollections";
 // 1. THE PHYSICS
 // High stiffness, moderate damping = "Snappy but smooth" (Apple feel)
 const islandTransition = {
@@ -30,6 +31,10 @@ export function UnifiedControlBar({
   onFilterChange,
   slot = "bottom-center",
   initialCmsConfig = null,
+  recommendedKeywords = [],
+  hasRecommendedMatches = false,
+  onAddRecommendedQuery = null,
+  onClearRecommendedQuery = null,
 }) {
   const slotInfo = parseSlot(slot, "bottom-center");
   const isTopSlot = slotInfo.edge === "top";
@@ -61,6 +66,7 @@ export function UnifiedControlBar({
   const [buyNowOpen, setBuyNowOpen] = useState(false);
   const [buyNowItems, setBuyNowItems] = useState([]);
   const [variationError, setVariationError] = useState("");
+  const [recInput, setRecInput] = useState("");
   const { openUnlockWholesale, toggleSaved, isInList, offerStatus } = useCustomer();
   const isSaved = isInList(activeProductData, "saved");
   const isWatched = isInList(activeProductData, "watchlist");
@@ -82,7 +88,12 @@ export function UnifiedControlBar({
     };
   }, [initialCmsConfig]);
 
-  const collections = cmsConfig.collections.map((c) => c.name);
+  const collections = React.useMemo(() => {
+    const cmsNames = Array.isArray(cmsConfig?.collections)
+      ? cmsConfig.collections.map((c) => c?.name).filter(Boolean)
+      : [];
+    return SMART_COLLECTION_NAMES.map((fallback, i) => (i < 4 && cmsNames[i] ? cmsNames[i] : fallback));
+  }, [cmsConfig]);
 
   const nikeFilters = [
     { id: "all", label: "All" },
@@ -1492,6 +1503,135 @@ export function UnifiedControlBar({
           )}
         </AnimatePresence>
       </motion.div>
+
+      {/* Recommended keyword match bar - appears above main bar when Recommended tab is active */}
+      <AnimatePresence>
+        {currentCollection === SECTION_IDX.RECOMMENDED && !isZoomedIn && !hasActiveSelection && (
+          <motion.div
+            key="recommended-keyword-bar"
+            initial={{ opacity: 0, y: isTopSlot ? -10 : 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: isTopSlot ? -10 : 12, scale: 0.97 }}
+            transition={islandTransition}
+            style={{
+              position: "absolute",
+              ...(isTopSlot ? { top: "46px" } : { bottom: "46px" }),
+              left: 0,
+              right: 0,
+              display: "flex",
+              justifyContent: "center",
+              pointerEvents: "none",
+              padding: "0 12px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                flexWrap: "wrap",
+                justifyContent: "center",
+                gap: "6px",
+                maxWidth: "min(620px, calc(100vw - 24px))",
+                background: "rgba(255, 255, 255, 0.9)",
+                backdropFilter: "blur(32px) saturate(180%)",
+                WebkitBackdropFilter: "blur(32px) saturate(180%)",
+                borderRadius: "16px",
+                border: "1px solid rgba(59, 35, 20, 0.14)",
+                boxShadow: "0 6px 24px rgba(0, 0, 0, 0.1)",
+                padding: "6px 10px",
+                pointerEvents: "auto",
+                fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
+              }}
+            >
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const clean = recInput.trim();
+                  if (!clean || !onAddRecommendedQuery) return;
+                  onAddRecommendedQuery(clean);
+                  setRecInput("");
+                }}
+                style={{ display: "flex", alignItems: "center", gap: "5px" }}
+              >
+                <input
+                  type="text"
+                  value={recInput}
+                  onChange={(e) => setRecInput(e.target.value)}
+                  placeholder="Search interest (e.g. straw, leather, sandals)..."
+                  aria-label="Add interest keyword for recommended products"
+                  style={{
+                    width: "215px",
+                    maxWidth: "52vw",
+                    padding: "4px 9px",
+                    borderRadius: "10px",
+                    border: "1px solid rgba(0,0,0,0.14)",
+                    background: "#fff",
+                    fontSize: "11px",
+                    color: "#111",
+                    outline: "none",
+                  }}
+                />
+                <button
+                  type="submit"
+                  style={{
+                    padding: "4px 9px",
+                    borderRadius: "10px",
+                    border: "none",
+                    background: "#3b2314",
+                    color: "#fff",
+                    fontSize: "11px",
+                    fontWeight: "600",
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  Match
+                </button>
+              </form>
+
+              {recommendedKeywords.length > 0 && (
+                <div style={{ display: "flex", alignItems: "center", gap: "4px", flexWrap: "wrap" }}>
+                  <span style={{ fontSize: "10.5px", color: "#666", fontWeight: "600" }}>
+                    {hasRecommendedMatches ? "Matched:" : "Interests:"}
+                  </span>
+                  {recommendedKeywords.slice(0, 4).map((kw) => (
+                    <span
+                      key={kw}
+                      style={{
+                        fontSize: "10px",
+                        fontWeight: "600",
+                        color: "#3b2314",
+                        background: "rgba(59,35,20,0.08)",
+                        borderRadius: "999px",
+                        padding: "2px 7px",
+                      }}
+                    >
+                      {kw}
+                    </span>
+                  ))}
+                  {onClearRecommendedQuery && (
+                    <button
+                      type="button"
+                      onClick={onClearRecommendedQuery}
+                      style={{
+                        border: "none",
+                        background: "transparent",
+                        color: "#dc2626",
+                        fontSize: "10.5px",
+                        fontWeight: "600",
+                        cursor: "pointer",
+                        padding: "2px 4px",
+                      }}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Mobile Nike Filters - appears above main bar */}
       <AnimatePresence>

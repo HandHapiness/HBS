@@ -132,6 +132,27 @@ export function CustomerProvider({ children }) {
   const [guestCart, setGuestCart] = useState([]);
   const [guestCartExpiresAt, setGuestCartExpiresAt] = useState(null);
   const [openCartAfterAuth, setOpenCartAfterAuth] = useState(false);
+  const [wholesaleConfig, setWholesaleConfig] = useState({ minOrder: 100, standardMinOrder: 100 });
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 60000);
+    fetch("/api/public/settings")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.wholesale && Number(data.wholesale.minOrder) >= 1) {
+          setWholesaleConfig({
+            minOrder: Number(data.wholesale.minOrder),
+            standardMinOrder:
+              Number(data.wholesale.standardMinOrder) >= 1
+                ? Number(data.wholesale.standardMinOrder)
+                : Number(data.wholesale.minOrder),
+          });
+        }
+      })
+      .catch(() => {});
+    return () => window.clearInterval(timer);
+  }, []);
 
   const getStoredToken = () =>
     typeof window !== "undefined" ? localStorage.getItem(TOKEN_KEY) : null;
@@ -605,7 +626,7 @@ export function CustomerProvider({ children }) {
   }, []);
 
   // Redirect to Stripe Checkout for Wholesale Orders
-  const placeOrder = useCallback(async ({ shippingAddress = "", notes = "" } = {}) => {
+  const placeOrder = useCallback(async ({ shippingAddress = "", notes = "", acceptedPolicies = false } = {}) => {
     const t = getStoredToken();
     if (!t) throw new Error("Please sign in first.");
     const res = await fetch("/api/customer/checkout", {
@@ -614,7 +635,7 @@ export function CustomerProvider({ children }) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${t}`,
       },
-      body: JSON.stringify({ shippingAddress, notes }),
+      body: JSON.stringify({ shippingAddress, notes, acceptedPolicies }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Failed to start Stripe checkout");
@@ -686,7 +707,7 @@ export function CustomerProvider({ children }) {
 
   const activeCart = customer ? (customer.cart || []) : guestCart;
   const isGuestCart = !customer;
-  const rawOffer = getWholesaleOfferStatus(customer);
+  const rawOffer = getWholesaleOfferStatus(customer, nowMs, wholesaleConfig);
   const offerStatus = {
     ...rawOffer,
     daysLeft: Math.max(0, Math.ceil((rawOffer.remainingMs || 0) / (24 * 60 * 60 * 1000))),

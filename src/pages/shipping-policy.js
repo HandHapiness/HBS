@@ -5,7 +5,7 @@ export default function ShippingPolicyPage() {
     <PolicyLayout
       title="Shipping Policy"
       subtitle="How HandmadeBestSeller prepares, packs, and ships authentic Moroccan goods from our workshops in Marrakech to retailers and customers worldwide."
-      lastUpdated="December 18, 2026"
+      lastUpdated="December 23, 2026"
     >
       <PolicySection heading="1. Origin &amp; Ethical Fulfillment">
         <p>
@@ -16,15 +16,24 @@ export default function ShippingPolicyPage() {
         </p>
         <p>
           All orders <strong>ship directly from Morocco</strong> to the United States, the United Kingdom, Europe,
-          and destinations worldwide.
+          and destinations worldwide. We are also featured on <strong>Etsy</strong>.
         </p>
       </PolicySection>
 
-      <PolicySection heading="2. Processing &amp; Fulfillment Time">
+      <PolicySection heading="2. Processing, Fulfillment &amp; Handling Time">
         <ul>
           <li>
-            <strong>Standard Fulfillment Time:</strong> <strong>1–3 business days</strong> from order confirmation
-            for in-stock items.
+            <strong>Fulfillment Time:</strong> <strong>1–3 business days</strong> from order confirmation
+            for ready-to-ship in-stock items.
+          </li>
+          <li>
+            <strong>Standard Handling Time (up to 20 units):</strong> <strong>3–5 business days</strong> depending
+            on the quantity ordered, allowing our Marrakech artisans to inspect, finish, and carefully pack every item.
+          </li>
+          <li>
+            <strong>Wholesale Bulk Handling Time (over 20 units):</strong> For wholesale orders exceeding{" "}
+            <strong>20 units</strong>, handling time extends to <strong>10–15 business days</strong> so every piece is
+            crafted and quality-checked to the same handmade standard.
           </li>
           <li>
             <strong>Custom / Personalized Orders:</strong> Made-to-order colors, custom sizing, or personalized
@@ -34,21 +43,27 @@ export default function ShippingPolicyPage() {
             Orders are prepared on business days (Monday–Friday, excluding Moroccan and international public holidays).
           </li>
         </ul>
+        <p>
+          <em>Note:</em> Please confirm this handling schedule before completing checkout — some bulk buyers leave lower
+          shipping ratings only because the 10–15 business day handling window for orders over 20 units was missed.
+        </p>
       </PolicySection>
 
-      <PolicySection heading="3. Wholesale Minimums (Faire)">
-        <p>For retail partners ordering through our Faire wholesale storefront:</p>
+      <PolicySection heading="3. Retail &amp; Wholesale Minimums">
         <ul>
           <li>
-            <strong>Opening Order Minimum:</strong> US$68.15 (approx. £53.27).
+            <strong>Regular Retail Orders (No Minimum):</strong> Individual shoppers can buy as little as{" "}
+            <strong>1 unit</strong> at the regular market price shown on the product card — no minimum order required.
           </li>
           <li>
-            <strong>Reorder Minimum:</strong> US$68.15.
+            <strong>Direct Wholesale (50% Off):</strong> To unlock our 50% off wholesale discount directly on this
+            website, the minimum order is <strong>$100 at wholesale price</strong> (editable by our team for seasonal
+            programs).
           </li>
         </ul>
         <p>
-          Order eligibility, estimated delivery windows, and live shipping quotes are shown directly at checkout
-          inside your Faire portal (for example, typical estimated arrival windows are displayed before payment).
+          By checking the policy acceptance box at checkout, you confirm that you have already read and accept both
+          our Shipping Policy and Return Policy.
         </p>
       </PolicySection>
 
@@ -59,13 +74,14 @@ export default function ShippingPolicyPage() {
             <strong>DHL</strong>) to deliver straight from our Marrakech workshops to your door.
           </li>
           <li>
-            <strong>Shipping Costs:</strong> Standard shipping fees are paid by the buyer at checkout. Consistent
-            with Faire wholesale policy, <strong>initial shipping costs are non-refundable</strong> once an order
-            has shipped, even if eligible items are later returned.
+            <strong>Shipping Costs:</strong> Standard shipping fees are paid by the buyer at checkout.{" "}
+            <strong>Initial shipping costs are non-refundable</strong> once an order has shipped, even if eligible
+            items are later returned.
           </li>
           <li>
-            <strong>Tracking:</strong> Once your parcel is handed to the carrier, a tracking number is provided via
-            Faire or your order confirmation email so you can follow delivery status end-to-end.
+            <strong>Tracking:</strong> Once your parcel is handed to the carrier, a tracking number is sent to your
+            order confirmation email and posted inside your Account orders page so you can follow delivery status
+            end-to-end.
           </li>
         </ul>
       </PolicySection>
@@ -85,21 +101,14 @@ export default function ShippingPolicyPage() {
           woven items during international transit.
         </p>
         <p>
-          If your shipment is delayed, appears lost in transit, or arrives damaged or missing items:
+          If your shipment is delayed, appears lost in transit, or arrives damaged or missing items, please contact
+          us at{" "}
+          <a href="mailto:contact@handmadebestseller.com" style={{ color: "#3b2314" }}>
+            contact@handmadebestseller.com
+          </a>{" "}
+          or open a ticket inside your Account orders page with your order number and photos of the package/items so
+          we can resolve the issue quickly.
         </p>
-        <ul>
-          <li>
-            <strong>Faire Wholesale Orders:</strong> Please report missing or damaged items directly in your Faire
-            account portal so Faire can process your claim promptly.
-          </li>
-          <li>
-            <strong>Direct Website Orders:</strong> Contact us at{" "}
-            <a href="mailto:contact@handmadebestseller.com" style={{ color: "#3b2314" }}>
-              contact@handmadebestseller.com
-            </a>{" "}
-            with your order number and photos of the package/items so we can resolve the issue quickly.
-          </li>
-        </ul>
       </PolicySection>
 
       <PolicySection heading="7. Contact Us">

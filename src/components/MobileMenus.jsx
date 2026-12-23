@@ -2,13 +2,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCustomer } from "@/context/CustomerContext";
-
-const COLLECTION_NAMES = [
-  "Footwear",
-  "Bags & Backpacks",
-  "Baskets & Decor",
-  "All Products",
-];
+import { SMART_COLLECTION_NAMES as COLLECTION_NAMES } from "@/lib/smartCollections";
 
 // Top-Right mobile hamburger menu & Bottom-Left icon-only Cart + Account buttons
 export default function MobileMenus({
@@ -212,10 +206,16 @@ export default function MobileMenus({
                 </div>
               </div>
 
-              {/* Policies */}
+              {/* Policies & Help */}
               <div className="mobile-menu-section" style={{ borderBottom: "none", paddingBottom: 0 }}>
-                <div className="mobile-menu-section-title">Policies</div>
+                <div className="mobile-menu-section-title">Trust, Help &amp; Policies</div>
                 <div className="mobile-menu-btn-row">
+                  <Link href="/reviews" onClick={closeAll} className="mobile-menu-pill mobile-menu-accent">
+                    Reviews (4.8 ★)
+                  </Link>
+                  <Link href="/faq" onClick={closeAll} className="mobile-menu-pill">
+                    FAQ
+                  </Link>
                   <Link href="/shipping-policy" onClick={closeAll} className="mobile-menu-pill">
                     Shipping Policy
                   </Link>

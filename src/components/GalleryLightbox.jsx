@@ -914,8 +914,8 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                   onClick={handleUnlockWholesale}
                   title={
                     offerStatus?.isPromoActive
-                      ? `Unlock 50% off wholesale ($${offerStatus.minOrder} min during welcome offer)`
-                      : `Wholesale 50% off ($${offerStatus?.minOrder || 250} min order)`
+                      ? `Unlock 50% off wholesale ($${offerStatus.minOrder} min)`
+                      : `Wholesale 50% off ($${offerStatus?.minOrder || 100} min order)`
                   }
                   className="gl-btn-wholesale"
                 >

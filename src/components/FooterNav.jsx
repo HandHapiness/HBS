@@ -2,13 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCustomer } from "@/context/CustomerContext";
 import { parseSlot } from "@/lib/layoutConfig";
-
-const COLLECTION_NAMES = [
-  "Footwear",
-  "Bags & Backpacks",
-  "Baskets & Decor",
-  "All Products",
-];
+import { SMART_COLLECTION_NAMES as COLLECTION_NAMES } from "@/lib/smartCollections";
 
 // Configurable editorial navigation (Collections opens inward/up/down based on assigned slot)
 export default function FooterNav({
