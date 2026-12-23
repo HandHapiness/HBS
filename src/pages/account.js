@@ -274,8 +274,13 @@ export default function AccountPage() {
                   </div>
 
                   {o.shippingAddress && (
-                    <div style={{ fontSize: "12.5px", color: "#555", marginBottom: "10px" }}>
+                    <div style={{ fontSize: "12.5px", color: "#555", marginBottom: "8px" }}>
                       <strong>Ship to:</strong> {o.shippingAddress}
+                    </div>
+                  )}
+                  {o.notes && (
+                    <div style={{ fontSize: "12.5px", color: "#3b2314", background: "#fffaf5", border: "1px solid rgba(59,35,20,0.16)", borderRadius: "8px", padding: "7px 10px", marginBottom: "10px" }}>
+                      <strong>Order Note:</strong> {o.notes}
                     </div>
                   )}
 
@@ -283,7 +288,18 @@ export default function AccountPage() {
                     {(o.items || []).map((it, idx) => (
                       <div key={idx} style={{ display: "flex", alignItems: "center", gap: "8px", background: "#fafafa", border: "1px solid #eee", padding: "6px 10px", borderRadius: "8px", fontSize: "12px" }}>
                         {it.image_url && <img src={it.image_url} alt="" style={{ width: "32px", height: "32px", borderRadius: "6px", objectFit: "cover" }} />}
-                        <span>{it.title} × {it.qty}</span>
+                        <div>
+                          <div>{it.title} × {it.qty}</div>
+                          {(it.selectedSize || it.selectedColor || it.note) && (
+                            <div style={{ fontSize: "11px", color: "#666", marginTop: "2px" }}>
+                              {[
+                                it.selectedSize ? `Size: ${it.selectedSize}` : "",
+                                it.selectedColor ? `Color: ${it.selectedColor}` : "",
+                                it.note ? `Note: ${it.note}` : "",
+                              ].filter(Boolean).join(" · ")}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>

@@ -95,20 +95,19 @@ export default async function handler(req, res) {
           }));
           added = parsed.products.length;
         } else if (mode === "append") {
-          finalProducts = [
-            ...existing,
-            ...parsed.products.map((p, i) => ({
-              ...p,
-              id: p.id || `hbs-${Date.now()}-${i}`,
-              status: p.status === "draft" ? "draft" : "active",
-              createdAt: now,
-              updatedAt: now,
-            })),
-          ];
+          const incomingEntries = parsed.products.map((p, i) => ({
+            ...p,
+            id: p.id || `hbs-${Date.now()}-${i}`,
+            status: p.status === "draft" ? "draft" : "active",
+            createdAt: now,
+            updatedAt: now,
+          }));
+          finalProducts = [...incomingEntries, ...existing];
           added = parsed.products.length;
         } else {
-          // upsert by SKU (preferred) or exact lowercase title
+          // upsert by SKU (preferred) or exact lowercase title; prepend brand new products
           finalProducts = [...existing];
+          const newlyAdded = [];
           const skuIndex = new Map();
           const titleIndex = new Map();
           finalProducts.forEach((p, idx) => {
@@ -139,24 +138,25 @@ export default async function handler(req, res) {
                 price: incoming.price || prev.price || "",
                 sku: incoming.sku || prev.sku || "",
                 product_url: incoming.product_url || prev.product_url || "",
+                variations: incoming.variations || prev.variations || undefined,
                 createdAt: prev.createdAt || now,
                 updatedAt: now,
                 details: { ...(prev.details || {}), ...(incoming.details || {}) },
               };
               updated++;
             } else {
-              const newIdx = finalProducts.length;
-              finalProducts.push({
+              newlyAdded.push({
                 ...incoming,
-                id: incoming.id || `hbs-${Date.now()}-${newIdx}`,
+                id: incoming.id || `hbs-${Date.now()}-${newlyAdded.length}`,
                 status: incoming.status === "draft" ? "draft" : "active",
                 createdAt: now,
                 updatedAt: now,
               });
-              if (skuKey) skuIndex.set(skuKey, newIdx);
-              titleIndex.set(titleKey, newIdx);
               added++;
             }
+          }
+          if (newlyAdded.length > 0) {
+            finalProducts = [...newlyAdded, ...finalProducts];
           }
         }
 

@@ -13,6 +13,7 @@ export default function WholesaleCartDrawer() {
     cartDrawerOpen,
     setCartDrawerOpen,
     updateCartQty,
+    updateCartItemNote,
     removeFromCart,
     openUnlockWholesale,
     placeOrder,
@@ -20,6 +21,8 @@ export default function WholesaleCartDrawer() {
 
   const [placing, setPlacing] = useState(false);
   const [orderErr, setOrderErr] = useState("");
+  const [orderNote, setOrderNote] = useState("");
+  const [noteDrafts, setNoteDrafts] = useState({});
 
   const countdown = formatCountdown(offerStatus.remainingMs);
   const cart = customer?.cart || [];
@@ -32,10 +35,20 @@ export default function WholesaleCartDrawer() {
     }
     setPlacing(true);
     try {
-      await placeOrder();
+      await placeOrder({ notes: orderNote.trim() });
     } catch (err) {
       setOrderErr(err.message || "Could not start Stripe checkout");
       setPlacing(false);
+    }
+  };
+
+  const handleSaveItemNote = async (item, itemKey) => {
+    const draft = noteDrafts[itemKey];
+    if (draft === undefined || draft === (item.note || "")) return;
+    try {
+      await updateCartItemNote(item, draft);
+    } catch (err) {
+      setOrderErr(err.message || "Could not save item note");
     }
   };
 
@@ -131,29 +144,71 @@ export default function WholesaleCartDrawer() {
                 cart.map((item, idx) => {
                   const retail = parsePriceNumber(item.retailPrice || item.price);
                   const wholesale = getWholesalePrice(retail);
+                  const itemKey = `${item.key || item.sku || item.title}-${idx}`;
+                  const draftVal = noteDrafts[itemKey] !== undefined ? noteDrafts[itemKey] : (item.note || "");
                   return (
-                    <div key={`${item.key || item.sku || item.title}-${idx}`} style={{ display: "flex", gap: "12px", padding: "10px", border: "1px solid rgba(0,0,0,0.07)", borderRadius: "12px", alignItems: "center" }}>
-                      <img src={item.image_url} alt="" style={{ width: "56px", height: "56px", borderRadius: "8px", objectFit: "cover", background: "#f4f4f4", flexShrink: 0 }} />
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: "12.5px", fontWeight: "600", color: "#111", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                          {item.title}
+                    <div key={itemKey} style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "10px", border: "1px solid rgba(0,0,0,0.07)", borderRadius: "12px" }}>
+                      <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+                        <img src={item.image_url} alt="" style={{ width: "56px", height: "56px", borderRadius: "8px", objectFit: "cover", background: "#f4f4f4", flexShrink: 0 }} />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: "12.5px", fontWeight: "600", color: "#111", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {item.title}
+                          </div>
+                          {item.sku && <div style={{ fontSize: "10.5px", color: "#888" }}>SKU: {item.sku}</div>}
+                          {(item.selectedSize || item.selectedColor) && (
+                            <div style={{ display: "flex", gap: "5px", flexWrap: "wrap", marginTop: "3px" }}>
+                              {item.selectedSize && (
+                                <span style={{ fontSize: "10px", fontWeight: "600", background: "#f3f4f6", color: "#333", padding: "2px 6px", borderRadius: "5px" }}>
+                                  Size: {item.selectedSize}
+                                </span>
+                              )}
+                              {item.selectedColor && (
+                                <span style={{ fontSize: "10px", fontWeight: "600", background: "#faf5f0", color: "#3b2314", padding: "2px 6px", borderRadius: "5px", border: "1px solid rgba(59,35,20,0.16)" }}>
+                                  Color: {item.selectedColor}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: "12px" }}>
+                            <span style={{ fontWeight: "700", color: "#3b2314" }}>{formatMoney(wholesale)}</span>
+                            <span style={{ color: "#999", textDecoration: "line-through", fontSize: "11px" }}>{formatMoney(retail)}</span>
+                          </div>
                         </div>
-                        {item.sku && <div style={{ fontSize: "10.5px", color: "#888" }}>SKU: {item.sku}</div>}
-                        <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: "12px" }}>
-                          <span style={{ fontWeight: "700", color: "#3b2314" }}>{formatMoney(wholesale)}</span>
-                          <span style={{ color: "#999", textDecoration: "line-through", fontSize: "11px" }}>{formatMoney(retail)}</span>
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "6px" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "4px", background: "#f3f3f3", borderRadius: "8px", padding: "2px" }}>
+                            <button type="button" onClick={() => updateCartQty(item, (item.qty || 1) - 1)} style={qtyBtnStyle}>−</button>
+                            <span style={{ fontSize: "12px", fontWeight: "600", minWidth: "18px", textAlign: "center" }}>{item.qty || 1}</span>
+                            <button type="button" onClick={() => updateCartQty(item, (item.qty || 1) + 1)} style={qtyBtnStyle}>+</button>
+                          </div>
+                          <button type="button" onClick={() => removeFromCart(item)} style={{ border: "none", background: "transparent", color: "#dc2626", fontSize: "11px", cursor: "pointer" }}>
+                            Remove
+                          </button>
                         </div>
                       </div>
-                      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "6px" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "4px", background: "#f3f3f3", borderRadius: "8px", padding: "2px" }}>
-                          <button type="button" onClick={() => updateCartQty(item, (item.qty || 1) - 1)} style={qtyBtnStyle}>−</button>
-                          <span style={{ fontSize: "12px", fontWeight: "600", minWidth: "18px", textAlign: "center" }}>{item.qty || 1}</span>
-                          <button type="button" onClick={() => updateCartQty(item, (item.qty || 1) + 1)} style={qtyBtnStyle}>+</button>
-                        </div>
-                        <button type="button" onClick={() => removeFromCart(item)} style={{ border: "none", background: "transparent", color: "#dc2626", fontSize: "11px", cursor: "pointer" }}>
-                          Remove
-                        </button>
-                      </div>
+                      <input
+                        type="text"
+                        value={draftVal}
+                        onChange={(e) => setNoteDrafts((prev) => ({ ...prev, [itemKey]: e.target.value }))}
+                        onBlur={() => handleSaveItemNote(item, itemKey)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.currentTarget.blur();
+                          }
+                        }}
+                        placeholder="Add color or personalization note for this item..."
+                        maxLength={300}
+                        style={{
+                          width: "100%",
+                          boxSizing: "border-box",
+                          padding: "6px 9px",
+                          fontSize: "11.5px",
+                          borderRadius: "8px",
+                          border: "1px solid rgba(0,0,0,0.1)",
+                          background: item.note ? "#fffaf5" : "#fafafa",
+                          color: "#222",
+                          outline: "none",
+                        }}
+                      />
                     </div>
                   );
                 })
@@ -161,7 +216,33 @@ export default function WholesaleCartDrawer() {
             </div>
 
             {/* Footer totals */}
-            <div style={{ padding: "18px 22px", borderTop: "1px solid rgba(0,0,0,0.08)", background: "#fafafa", display: "flex", flexDirection: "column", gap: "10px" }}>
+            <div style={{ padding: "16px 22px", borderTop: "1px solid rgba(0,0,0,0.08)", background: "#fafafa", display: "flex", flexDirection: "column", gap: "10px" }}>
+              {cart.length > 0 && (
+                <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                  <label style={{ fontSize: "11px", fontWeight: "600", color: "#555" }}>
+                    Order Note / Preferred Colors or Personalization
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={orderNote}
+                    onChange={(e) => setOrderNote(e.target.value)}
+                    placeholder="e.g. Colors preferred, custom name/monogram, sizing request..."
+                    maxLength={480}
+                    style={{
+                      width: "100%",
+                      boxSizing: "border-box",
+                      padding: "8px 10px",
+                      borderRadius: "9px",
+                      border: "1px solid rgba(0,0,0,0.12)",
+                      fontSize: "12px",
+                      resize: "none",
+                      outline: "none",
+                      background: "#fff",
+                      color: "#111",
+                    }}
+                  />
+                </div>
+              )}
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12.5px", color: "#666" }}>
                 <span>Retail Value</span>
                 <span style={{ textDecoration: "line-through" }}>{formatMoney(cartSummary.retailTotal)}</span>

@@ -141,17 +141,32 @@ export default function AdminOrdersPage() {
                     </div>
                   </div>
 
+                  {order.notes && (
+                    <div style={{ fontSize: "12.5px", color: "#fde68a", background: "rgba(251,191,36,0.09)", border: "1px solid rgba(251,191,36,0.28)", borderRadius: "10px", padding: "8px 12px" }}>
+                      <strong>Order Note:</strong> {order.notes}
+                    </div>
+                  )}
+
                   {/* Ordered items */}
                   {Array.isArray(order.items) && order.items.length > 0 && (
                     <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-                      {order.items.map((item) => (
-                        <div key={item.key} style={{ display: "flex", alignItems: "center", gap: "8px", background: "rgba(255,255,255,0.04)", borderRadius: "10px", padding: "6px 10px" }}>
+                      {order.items.map((item, itemIdx) => (
+                        <div key={`${item.key || item.sku || item.title}-${itemIdx}`} style={{ display: "flex", alignItems: "center", gap: "8px", background: "rgba(255,255,255,0.04)", borderRadius: "10px", padding: "6px 10px" }}>
                           {item.image_url && <img src={item.image_url} alt="" style={{ width: "32px", height: "32px", borderRadius: "6px", objectFit: "cover", background: "#fff" }} />}
                           <div style={{ fontSize: "12px", color: "#ddd" }}>
                             <div style={{ fontWeight: "600" }}>{item.title}</div>
                             <div style={{ color: "#999", fontSize: "11px" }}>
                               {item.sku ? `SKU: ${item.sku} · ` : ""}Qty {item.qty} × {formatMoney(item.wholesaleUnitPrice)}
                             </div>
+                            {(item.selectedSize || item.selectedColor || item.note) && (
+                              <div style={{ color: "#e9d5ff", fontSize: "11px", marginTop: "2px" }}>
+                                {[
+                                  item.selectedSize ? `Size: ${item.selectedSize}` : "",
+                                  item.selectedColor ? `Color: ${item.selectedColor}` : "",
+                                  item.note ? `Note: ${item.note}` : "",
+                                ].filter(Boolean).join(" · ")}
+                              </div>
+                            )}
                           </div>
                         </div>
                       ))}

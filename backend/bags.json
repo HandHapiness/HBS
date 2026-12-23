@@ -24,7 +24,8 @@
     "description": "Bring effortless coastal charm and heartfelt gifting appeal to your boutique with this handmade natural woven straw “MOM” tote bag. Thoughtfully crafted by skilled artisans, each mini basket combines timeless, eco-friendly weaving with playful, tactile yarn embroidery—spelling out “MOM” in vibrant pastel pink yarn with a fluffy white daisy flower and bright yellow-orange tufted center forming the “O.” Finished with sturdy, color-blocked pink and white yarn-wrapped top handles, this lightweight summer tote instantly catches shoppers' eyes both online and on the sales floor.\n\nDesigned with compact, versatile proportions, this handcrafted straw purse measures approximately 25 x 15 x 11 cm (9.8 x 5.9 x 4.3 inches), making it ideal for carrying daily essentials like sunglasses, a phone, keys, sunscreen, and a small wallet. Whether styled for beach days, farmers markets, summer holidays, garden picnics, or casual weekend outings, it transitions seamlessly from functional accessory to keepsake gift. It also doubles as a charming gift basket base—ready to be filled with tissue paper, candles, skincare minis, or floral accents for Mother’s Day, birthdays, baby showers, and thank-you gifting.\n\nProduct Specifications & Material Highlights\n\nMaterial: 100% natural handwoven palm straw with soft acrylic/cotton yarn embroidery and wrapped handles\n\nApproximate Dimensions: 25 x 15 x 11 cm (9.8 x 5.9 x 4.3 inches)\n\nColorway: Natural golden-beige straw with pastel pink, white, and golden-yellow daisy accents\n\nDesign Features: Reinforced braided rim, structured tapered basket silhouette, plain woven back finish\n\nEco-Friendly Appeal: Lightweight, reusable, plastic-free craftsmanship built for seasonal and year-round use\n\nWhy Faire Wholesale Buyers Love It\nThis bestselling giftable silhouette delivers strong visual merchandising impact and reliable seasonal sell-through across women’s boutiques, resort shops, gift stores, floral studios, and lifestyle concept spaces. Its universal “MOM” motif resonates far beyond Mother’s Day—driving steady demand for birthdays, new-mom celebrations, summer travel, and everyday impulse gifting. Compact and easy to stack or nest on oak shelving and display tables, it offers high perceived artisanal value at an accessible retail price point.\n\nCare Instructions\nKeep dry to preserve the natural straw fibers and yarn texture. Spot clean gently with a soft, dry cloth or lightly dampened sponge, and avoid submerging in water. Store upright in a cool, airy space away from prolonged direct dampness to maintain the bag’s crisp woven shape.",
     "variants": [],
     "status": "active",
-    "updatedAt": "2026-12-21T17:20:12.648Z"
+    "updatedAt": "2026-12-21T17:20:12.648Z",
+    "createdAt": "2026-12-21T17:20:12.648Z"
   },
   {
     "id": "silky-rayon-decorative-tassels-8cm-diy-craft-decor",
@@ -119,7 +120,47 @@
       }
     ],
     "status": "active",
-    "updatedAt": "2026-12-21T15:52:36.614Z"
+    "updatedAt": "2026-12-21T15:52:36.614Z",
+    "createdAt": "2026-12-21T15:18:26.304Z",
+    "variations": {
+      "sizes": [],
+      "colors": [
+        {
+          "name": "Sky Blue",
+          "hex": "#62a8dc"
+        },
+        {
+          "name": "Black",
+          "hex": "#1a1a1a"
+        },
+        {
+          "name": "White",
+          "hex": "#f8f8f5"
+        },
+        {
+          "name": "Red",
+          "hex": "#c82828"
+        },
+        {
+          "name": "Gold",
+          "hex": "#cfa33a"
+        },
+        {
+          "name": "Pink",
+          "hex": "#e58fb0"
+        },
+        {
+          "name": "Green",
+          "hex": "#2f6f44"
+        },
+        {
+          "name": "Burgundy",
+          "hex": "#6d1b2d"
+        }
+      ],
+      "hasPersonalization": true,
+      "personalizationPrompt": "Add your preferred color or personalization note"
+    }
   },
   {
     "id": "handcrafted-leather-woven-duffle-bag-3-sizes",
@@ -161,607 +202,30 @@
       }
     ],
     "status": "active",
-    "updatedAt": "2026-12-20T19:17:23.915Z"
-  },
-  {
-    "title": "Artisan Embroidered Platform Babouche Mules",
-    "price": "$45",
-    "image_url": "/bags/bag_4_artisan_embroidered.png",
-    "product_url": "https://www.faire.com/product/p_prjt3nb38v",
-    "brand": "Moroccan Footwear",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Discover the pinnacle of conscious luxury with our handcrafted Embroidered Platform Babouche Mules. Meticulously hand-woven by master artisans, each pair tells a unique story of ancient craftsmanship and vibrant bohemian spirit. Features intricate, multi-colored geometric patterns, textured white textile, and playful wool pompoms, all set upon a lightweight, cushioned platform sole for all-day comfort. Embrace sustainable elegance and a premium lifestyle with this statement of unparalleled handmade quality and artisanal heritage.\nArtisan babouche platform mules, Hand-embroidered footwear, Moroccan style mules, Luxury boho slippers, Sustainable artisanal shoes, Handwoven platform slides, Premium handcrafted mules.",
-    "gallery": [
-      "https://cdn.faire.com/fastly/bb023ca480c1edebd1db76a1b2a0d3fdabf5179be0f531a85420ae6cee2c50b1.jpeg",
-      "https://cdn.faire.com/fastly/d972e93b19d44b2d67be730a372eaa1e8dcbeec96c77c06db29d5cd4e5864d5a.jpeg",
-      "https://cdn.faire.com/fastly/3a507c503bf56ac4bc87bdbaca844324ca88ae54c6a77db9d4d0a1e0cd65f78f.jpeg",
-      "https://cdn.faire.com/fastly/84d1cbc21d77e8d988e26b59308b04fc2f792accce294a0d3bc84b12b547d3d5.jpeg",
-      "https://cdn.faire.com/fastly/016527be9d8ceb5a139b26eeb46581385608eb5571a017f2671c56b4079e717a.jpeg"
-    ]
-  },
-  {
-    "title": "Babouche marocaine noire en cuir - Chaussons classiques fait",
-    "price": "$89",
-    "image_url": "/bags/bag_9_babouche_marocaine_n.png",
-    "product_url": "https://www.faire.com/product/p_g2gcd2nsfc",
-    "brand": "Moroccan Footwear",
-    "primary_color": "brown",
-    "primary_color_hex": "#8b5a2b",
-    "description": "CHAUSSONS en cuir avec talons pliables - Tradition berbère marocaine faite main\n\nDécouvrez l'élégance et le confort de chaussons en cuir faits main avec des talons pliables, entièrement fabriqués dans la plus pure tradition berbère marocaine.\n\nCaractéristiques :\n\nCoupe confortable : fabriqué à partir de cuir de superbe qualité qui devient plus flexible avec le temps pour un confort inégalé.\n\nFacile à porter : enfilez-les sans effort.\n\nSemelles antidérapantes : les semelles en élastomère offrent sécurité, durabilité et légèreté.\n\nUtilisation polyvalente : convient pour l'intérieur et l'extérieur, alliant le style de chaussures au confort de chaussons.\n\nTannage du cuir naturel : cuir coloré 100 % naturel tanné avec de l'eau et des minéraux, sans produits chimiques.\n\n\nTailles disponibles : UE 37-48 (hommes et femmes)\nCouleur : marron\nFait main : chaque paire est fabriquée à la main avec soin, garantissant une pièce unique et authentique de l'artisanat marocain.\n\nImportant :\n\nN'hésitez pas à me contacter avant de commander pour toute question. En général, je réponds rapidement. Tailles et couleurs personnalisées disponibles pour les sandales et les sacs, envoyez-moi simplement un message !",
-    "gallery": [
-      "https://cdn.faire.com/fastly/d57fbd91f62fd7ac69e42325d21d5b484d0a077d559fc109c446376e9b6f41e8.jpeg",
-      "https://cdn.faire.com/fastly/3df23fba81196aa6be87b5f0a1d98a11eaca6911976282a443ec455a9ae6a11c.jpeg",
-      "https://cdn.faire.com/fastly/3a3e3f5fb4951555f88ebbd6b8c99095dacbdcb63541e76bd6152803cdd1c61d.jpeg",
-      "https://cdn.faire.com/fastly/3292a877ce7b9c6565b169e8846dddc5f5f078593c83800be2b4cf2781eb4a6c.jpeg",
-      "https://cdn.faire.com/fastly/788a0c0f25b47af61b5b0a55d9c9184ef9b7532461b5d392599ec3de228927c4.jpeg",
-      "https://cdn.faire.com/fastly/029182f23470ecdb105c9bf7427b9fd2e4468b145609520e84eb3db937708c17.jpeg",
-      "https://cdn.faire.com/fastly/0bb3eda43df65c3a5507e07ce602c308c53aae26fa240625f04bb7f08b8024cd.jpeg",
-      "https://cdn.faire.com/fastly/8bc1d9ff9a9e78d0e0ba0d56538a54c3caa1c721d8c5d853991b2bbe7b3db274.jpeg",
-      "https://cdn.faire.com/fastly/8b1bb1669fe23e4bde0dc223c9c5569dd5cc775b4b63ed3433c515eadd474d11.jpeg",
-      "https://cdn.faire.com/fastly/9f0920f3d36b24a921a51d4e9f0a6b3f0fa08238ba6db173baa5ab5d90fe8c3b.jpeg"
-    ]
-  },
-  {
-    "title": "Blue Moroccan Leather Babouche – Unisex Handmade Traditional",
-    "price": "$87",
-    "image_url": "/bags/bag_11_blue_moroccan_leathe.png",
-    "product_url": "https://www.faire.com/product/p_67j24etnud",
-    "brand": "Moroccan Footwear",
-    "primary_color": "brown",
-    "primary_color_hex": "#8b5a2b",
-    "description": "SLIPPERS in Leather with Foldable Heels – Handmade Moroccan Berber Tradition\n\nExperience the elegance and comfort of handmade leather slippers with foldable heels, crafted entirely in the purest Moroccan Berber tradition.\n\nFeatures:\n\nComfortable Fit: Made from superb quality leather that becomes more flexible over time for unparalleled comfort.\n\nEasy to Wear: Slip them on effortlessly.\n\nNon-Slip Soles: Elastomer soles provide safety, durability, and lightweight support.\n\nVersatile Use: Suitable for indoors and outdoors, combining the style of shoes with the comfort of slippers.\n\nNatural Leather Tanning: 100% natural colored leather tanned with water and minerals, without chemicals.\n\n\nSizes Available: EU 37–48 (Men & Women)\nColor: Brown\nHandmade: Each pair is carefully handcrafted, ensuring a unique and authentic piece of Moroccan craftsmanship.\n\nImportant:\n\nDo not hesitate to contact me before ordering for any questions. I generally respond quickly.Custom sizes and colors available for both sandals and bags – just send me a message!",
-    "gallery": [
-      "https://cdn.faire.com/fastly/861066438fa71ef0457414406001e1a5dad210f0920cd53be9058a49b0b13d4c.jpeg",
-      "https://cdn.faire.com/fastly/e6d7e55f45477eea3e44926e42edd1b4d07d69a64a4fadf8901793cbdbc2fec2.jpeg",
-      "https://cdn.faire.com/fastly/3a3e3f5fb4951555f88ebbd6b8c99095dacbdcb63541e76bd6152803cdd1c61d.jpeg",
-      "https://cdn.faire.com/fastly/788a0c0f25b47af61b5b0a55d9c9184ef9b7532461b5d392599ec3de228927c4.jpeg",
-      "https://cdn.faire.com/fastly/20720e61b857fe5e8e7632465d15339df635eb82629df57464223596158cae0d.jpeg",
-      "https://cdn.faire.com/fastly/029182f23470ecdb105c9bf7427b9fd2e4468b145609520e84eb3db937708c17.jpeg",
-      "https://cdn.faire.com/fastly/0ea744c6a895e28d4680d0e2071b96d4ce1811f0af373a06f2f1709148e291b5.jpeg",
-      "https://cdn.faire.com/fastly/aae59bc6496b0bce73c287e59b3e759af3556d25d2c3768b84f0cb1c484b66ed.jpeg",
-      "https://cdn.faire.com/fastly/e604e7d4c979367d844a466c0eeee1fdbe496a466508b4b6f0585f2b50562fbb.jpeg",
-      "https://cdn.faire.com/fastly/92a06c1758b2b1131f1f360172f4dbe7bcc3baf32bdf63c8e33de286fb28a59f.jpeg"
-    ]
-  },
-  {
-    "title": "Bright Yellow Moroccan Leather Babouche – Handmade Tradition",
-    "price": "$89",
-    "image_url": "/bags/bag_12_bright_yellow_morocc.png",
-    "product_url": "https://www.faire.com/product/p_k7tudhw39q",
-    "brand": "Moroccan Footwear",
-    "primary_color": "brown",
-    "primary_color_hex": "#8b5a2b",
-    "description": "SLIPPERS in Leather with Foldable Heels – Handmade Moroccan Berber Tradition\n\nExperience the elegance and comfort of handmade leather slippers with foldable heels, crafted entirely in the purest Moroccan Berber tradition.\n\nFeatures:\n\nComfortable Fit: Made from superb quality leather that becomes more flexible over time for unparalleled comfort.\n\nEasy to Wear: Slip them on effortlessly.\n\nNon-Slip Soles: Elastomer soles provide safety, durability, and lightweight support.\n\nVersatile Use: Suitable for indoors and outdoors, combining the style of shoes with the comfort of slippers.\n\nNatural Leather Tanning: 100% natural colored leather tanned with water and minerals, without chemicals.\n\n\nSizes Available: EU 37–48 (Men & Women)\nColor: Brown\nHandmade: Each pair is carefully handcrafted, ensuring a unique and authentic piece of Moroccan craftsmanship.\n\nImportant:\n\nDo not hesitate to contact me before ordering for any questions. I generally respond quickly.Custom sizes and colors available for both sandals and bags – just send me a message!",
-    "gallery": [
-      "https://cdn.faire.com/fastly/eb234952852ed37f79f530ec5f9788f4afb0837689a6c7e11a6540075b90b16c.jpeg",
-      "https://cdn.faire.com/fastly/92a06c1758b2b1131f1f360172f4dbe7bcc3baf32bdf63c8e33de286fb28a59f.jpeg",
-      "https://cdn.faire.com/fastly/3a3e3f5fb4951555f88ebbd6b8c99095dacbdcb63541e76bd6152803cdd1c61d.jpeg",
-      "https://cdn.faire.com/fastly/a7dbd7275433b009feaa80e82fa3434a0633c6ad7e14da42e79af74812e94393.jpeg",
-      "https://cdn.faire.com/fastly/8b1bb1669fe23e4bde0dc223c9c5569dd5cc775b4b63ed3433c515eadd474d11.jpeg",
-      "https://cdn.faire.com/fastly/0ea744c6a895e28d4680d0e2071b96d4ce1811f0af373a06f2f1709148e291b5.jpeg",
-      "https://cdn.faire.com/fastly/9524c8b72f3d88cfc9842ba50fac8c3ba5f7d7ffca46b22ee5ed5bb7771b9d94.jpeg",
-      "https://cdn.faire.com/fastly/e6d7e55f45477eea3e44926e42edd1b4d07d69a64a4fadf8901793cbdbc2fec2.jpeg",
-      "https://cdn.faire.com/fastly/9795c8c67e45048492484ebed4cd33d7e134fe05cac049754da3b8519c01004e.jpeg",
-      "https://cdn.faire.com/fastly/4e92bca5109e4d4c96a87afb622ccc4d526a96b1ac051ad602ce5a9ab6d8c6c0.jpeg"
-    ]
-  },
-  {
-    "title": "Gold Leather Pointed-Toe Mules with Tassels.",
-    "price": "$45",
-    "image_url": "/bags/bag_19_gold_leather_pointed.png",
-    "product_url": "https://www.faire.com/product/p_23mmvst9bu",
-    "brand": "Moroccan Footwear",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Turn heads with these stunning handcrafted gold leather pointed-toe mules. Featuring elegant tassel details, these slip-on flats are the epitome of style and sophistication. Perfect for formal occasions, casual outings, or adding a touch of luxury to your everyday look. Their metallic finish and pointed design make them a standout piece in any wardrobe.\n\nMaterial: Premium metallic gold leather with handcrafted tassel accents.\nDesign: Slip-on mules with a pointed toe and decorative tassels for a chic touch.\nFeatures: Lightweight, durable sole with a comfortable insole for all-day wear.\nOccasion: Ideal for weddings, parties, office wear, or casual chic looks.\nCare Instructions: Clean with a soft cloth to maintain shine;avoid excessive moisture.",
-    "gallery": [
-      "https://cdn.faire.com/fastly/4dd2451f39ff8b94c5becc97fb77a3dd2b3ffbc1a85ef0d1ad2e4c593f45329f.jpeg",
-      "https://cdn.faire.com/fastly/ac7eb9bdcb6f83aeb72ab1f1a60610b84852e6e64b9615b688896a63de294d1e.jpeg",
-      "https://cdn.faire.com/fastly/b53de887fa4648ddad5595c49c0b75be3a11b90770ebb7a9deb08ef8dad18b49.jpeg",
-      "https://cdn.faire.com/fastly/31a9f6d2e4781d5ce83bfa0bbad2a110139d5279802c514f30cd7a849dbfa3bd.jpeg",
-      "https://cdn.faire.com/fastly/0d453a9c8ac1cf719ada0705415b7a9b94335623c5f014f8eda0020d37359f24.jpeg",
-      "https://cdn.faire.com/fastly/8ab41cee8d8065c1a80392bbf40581eca3c0de65d2940a522eab99fd7bea04f2.jpeg"
-    ],
-    "status": "active",
-    "updatedAt": "2026-12-21T23:14:35.282Z"
-  },
-  {
-    "title": "-Handmade Openwork Rope Basket-Moroccan Palm Leaf Bag",
-    "price": "$45",
-    "image_url": "/bags/bag_40_handmade_openwork_r.png",
-    "product_url": "https://www.faire.com/product/p_tfjue82sgj",
-    "brand": "Moroccan Bags",
-    "primary_color": "brown",
-    "primary_color_hex": "#8b5a2b",
-    "description": "This bag embodies the values of Slow Fashion by being meticulously woven by hand in the souks of Morocco from palm leaves. It highlights eco-responsibility, ethics and respect for the environment. Even during the spring and summer season, dedicated to straw, this bag stands out for its personalization.\n\nWith dimensions of H35 cm x W50 cm x D30 cm, this bag combines space and elegance, allowing you to carry your essentials in style. Each measurement is approximate, as this bag is a unique piece of handmade craftsmanship.\n\nAffirm your commitment to eco-responsible fashion with this Moroccan palm leaf bag, discovering the elegance of Slow Fashion, which combines style and respect for the environment.",
-    "gallery": [
-      "https://cdn.faire.com/fastly/3c05984f8ac91acb6081fa6405ad106e8afdc803b6d0b385631e10e1a26c10e6.webp",
-      "https://cdn.faire.com/fastly/6ed87331958e6a544c36e4062cbc5cce1c70012fbeb0ec01a3610f575f111235.webp",
-      "https://cdn.faire.com/fastly/2e443af30259168f93a40fdb74f1856f1b5bc361012e1213b0d92794f74c135a.webp",
-      "https://cdn.faire.com/fastly/cbd3ae64121b4e5ef0bb5ceb4dbf4939b92816417f336718be52568f0a51aef7.webp",
-      "https://cdn.faire.com/fastly/8301f816a21e5a7c4cacf9e39915c64d02f8eac3d2557f465aa9d66573a9a429.webp"
-    ]
-  },
-  {
-    "title": "Artisan Embroidered Straw Bag: Handcrafted Elegance",
-    "price": "$45",
-    "image_url": "/bags/bag_43_artisan_embroidered.png",
-    "product_url": "https://www.faire.com/product/p_zftkef6epq",
-    "brand": "Moroccan Bags",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Absolutely! Here's a description for your straw bag with an embroidered motif:\n\nElevate your accessory game with our Artisan Embroidered Straw Bag, a masterpiece of handmade craftsmanship. Each bag is meticulously woven from natural straw and features an enchanting embroidered motif, showcasing the skill and artistry of our talented artisans. Perfect for those who appreciate unique, one-of-a-kind pieces, this bag effortlessly combines style with sustainability. Whether you're strolling through markets or lounging by the beach, our Artisan Embroidered Straw Bag is sure to add a touch of charm and elegance to any ensemble. Embrace the beauty of handcrafted fashion and support ethical craftsmanship with every carry of this exquisite piece.\n⭐DETAILS:\n100% handmade piece of art.\nMaterials: Straw\nApproximate dimensions:\nLength: 50 cm\nHeight: 30 cm\nHandle Height: 50 cm",
-    "gallery": [
-      "https://cdn.faire.com/fastly/42a593e285a1e3aa3b4f1e5b6bd1ee2537c6e140492877640f9b847baf3f5883.jpeg",
-      "https://cdn.faire.com/fastly/0195fc013b01b94500f77ea299f1d0555e74c57ac28e2ba0a24e7b4e13787b69.jpeg",
-      "https://cdn.faire.com/fastly/3737b89a2bef5f920a064a9e49f704fb4783e3afa7155c4dffaaa46136a4242f.jpeg",
-      "https://cdn.faire.com/fastly/83ed4a4d7720fd5a3972840066c1454f01195ab6926fe97979746546c1c3376a.jpeg",
-      "https://cdn.faire.com/fastly/f71e4cc7e92b3dcb2ce9a5057b20fa083f0a4652b87566ddeef4ea7b01163644.jpeg",
-      "https://cdn.faire.com/fastly/87826b806ada0c05237a42cac6a985557ba209fa50273f9cafe12851c4816ec3.jpeg"
-    ]
-  },
-  {
-    "title": "Artisan Leather Travelers Journal - Custom Brass Hardware",
-    "price": "$45",
-    "image_url": "/bags/bag_49_artisan_leather_trav.png",
-    "product_url": "https://www.faire.com/product/p_cd6dsqrnrp",
-    "brand": "Moroccan Bags",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Step into a world of curated elegance with our Artisan Leather Travelers Journal. This is not just a notebook; it's a testament to the tactile beauty of premium, vegetable-tanned leather and custom-forged metal. Hand-cut from a substantial hide, this refillable cover is designed to acquire a unique patina with every journey. \n\nThe rich, dark espresso leather serves as a canvas for your life's work, secured by a custom-forged, aged brass circular clasp that is as functional as it is beautiful. Every detail, from the artisan charms to the integrated, top-entry brass clip, is considered. While the premium leather is consistent, the hand-stamped or embossed motifs on the interior and cover can be customized, allowing for a personal touch within the same bespoke style. Built for the modern nomad and the conscious writer, this is premium craftsmanship for a life well-lived.\n\nPlease Note: This item includes the premium A5 leather journal cover only; notebook inserts and charms are not included. For those who wish to elevate their piece, the journal can be purchased with charms—each curated set featuring entirely unique, one-of-a-kind artisan charms to ensure your journal is unlike any other.\n\n#artisanjournal #leatherjournal #travelersnotebook #luxuryofficesupplies #sustainablecraftsmanship #handmadeleathergoods #custombrasshardware",
-    "gallery": [
-      "https://cdn.faire.com/fastly/62083d48d44913cabd44113f64f3dd86d2c8821f8fbd587bf975697e23669686.jpeg",
-      "https://cdn.faire.com/fastly/7e02e6c8248e40acd74da0abaab3b6c1c90cd88ca2bf23826b71be9f1ab3a629.jpeg",
-      "https://cdn.faire.com/fastly/09bd7c0280de8ba3a099415e87bd58d6a6c616914e81c45cd5afc332e37abcee.jpeg",
-      "https://cdn.faire.com/fastly/1f16b54ae0f46fa5ec91703ce21d2b241ec6fd81507656fc1aa18432cbd763f1.jpeg",
-      "https://cdn.faire.com/fastly/69f76df2e3a0a90c0dbc06f38f513fc33307138a4fd7678e39d5cab0ae5f3ec6.jpeg"
-    ],
-    "status": "active",
-    "updatedAt": "2026-12-21T23:15:35.781Z"
-  },
-  {
-    "title": "Artisan Woven Raffia & white Leather Tote Bag with Tassel",
-    "price": "$45",
-    "image_url": "/bags/bag_52_artisan_woven_raffia.png",
-    "product_url": "https://www.faire.com/product/p_3ffnppwh54",
-    "brand": "Moroccan Bags",
-    "primary_color": "yellow",
-    "primary_color_hex": "#ffd700",
-    "description": "Handmade Moroccan Straw Tote Bag – a stylish boho accessory designed for boutiques, beach shops, and lifestyle retailers.\nBring natural texture and effortless summer style to your collection with this handwoven straw tote bag, crafted in Morocco with traditional artisan techniques. Featuring elegant Moroccan-inspired handles, soft suede details, a decorative tassel, and a secure metal clasp, this basket tote combines fashion and functionality.\nPerfect for beach days, summer travel, shopping, resort wear, and everyday styling, this lightweight yet durable woven bag offers a premium handmade look customers love.\nProduct Features:\n• Handmade woven straw body\n• Moroccan craftsmanship\n• Suede handles & strap details\n• Decorative tassel accent\n• Secure metal clasp closure\n• Lightweight and durable design\n• Natural boho style\nAvailable Sizes:\n• Small: approx. 10–12\" x H8\"\n• Medium: approx. 14\" x H10–12\"\n• Large: approx. 16\" x H12\"\n• XL: approx. 20\" x H16\"\nIdeal for:\n✓ Boutique collections\n✓ Beach & resort stores\n✓ Summer accessories\n✓ Bohemian fashion retailers\n✓ Gift shops\nMade in Morocco.\nMoroccan straw bag\nwoven straw tote\nhandmade beach bag\nboho tote bag\nsummer tote bag\nstraw basket bag\nnatural fiber bag\nresort accessory\nartisan handbag\nMoroccan basket\nbeach tote wholesale\nbohemian handbag\nvacation bag\neco friendly tote\nhandmade straw purse",
-    "gallery": [
-      "https://cdn.faire.com/fastly/a8175b42d6b815ccccdb4f38e268afb03aea8e0cdfb003e366eb15c707d70168.png",
-      "https://cdn.faire.com/fastly/cbea591e3cbd3cbe6f369c442fb5cc0a3ab50a391d3716384513d28ce6ace635.png",
-      "https://cdn.faire.com/fastly/a77d5fff2839aa40a2237d91eae0a7d2bbd223d32bf9bcc7757f5daed8a12262.png",
-      "https://cdn.faire.com/fastly/d84af442f8fe7bb841ce7616c82a9fb0f1c5c5a573238c4ca309dd78c63e82a8.png",
-      "https://cdn.faire.com/fastly/1cea6ce58ef39efce42a08167567171481d3152e257f95769479d6ed317b2d37.png",
-      "https://cdn.faire.com/fastly/d4b2b8f404ff7422c26c6c10aa5954ec6c1bda38952b041f49e69a6466f80c69.png",
-      "https://cdn.faire.com/fastly/d2cdd3979780487ea67f47020173b310ac297cc92bfdeadc4b5419d5f0f6290c.png",
-      "https://cdn.faire.com/fastly/4c9e1f20a47ffbccc72c675f13378922b053b99a084467138dd520c945e9f915.png",
-      "https://cdn.faire.com/fastly/986fd50cd5671658aa895584ad7a374086ac3c9c9faee81f6ad43f0a69ed3319.png",
-      "https://cdn.faire.com/fastly/8e772491e52fc285917b9821751065f110b11ae400b2f6923ab0f45a323f11da.png",
-      "https://cdn.faire.com/fastly/023bc2525762728e8be6088ad4aa52964ff99348ceec474cd8088c7dd9c90a20.png",
-      "https://cdn.faire.com/fastly/61d56236bc205f4ecfb53b80ce56cf88a8c7753886071575a807131a49bb0aa8.png",
-      "https://cdn.faire.com/fastly/2d212a37a4f2519b5f466776c46e851014daa4fddc825c0b48b4aced853be17d.png",
-      "https://cdn.faire.com/fastly/2f55f57396f6b9ec669b48aaac541129a31349bbd7ae612f96ade1796b594800.png",
-      "https://cdn.faire.com/fastly/039285ea879ba2b44a6f3bc96675d82edd626aa8abc435618639a3927fdaee6a.png"
-    ]
-  },
-  {
-    "title": "Artisan Woven Straw Bag with Red Pom Heart & Leather",
-    "price": "$45",
-    "image_url": "/bags/bag_53_artisan_woven_straw.png",
-    "product_url": "https://www.faire.com/product/p_a59wm7pe69",
-    "brand": "Moroccan Bags",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Indulge in artisanal luxury with our 'Amour' Woven Straw Tote. Meticulously handcrafted by skilled artisans using sustainably sourced natural palm leaf, this bag embodies true craftsmanship. A vibrant, plush red pom-pom heart serves as a tactile focal point, juxtaposed against rich, authentic saddle leather handles and a refined red lining. Perfect for discerning travelers and collectors of unique, sustainable fashion, this tote is an heirloom piece designed to make a statement, combining rustic charm with sophisticated elegance. Embrace conscious luxury that tells a story.\n\nHandwoven straw tote\n\nArtisan crafted handbag\n\nSustainably sourced basket bag\n\nLuxury resort wear accessory\n\nPom-pom heart basket\n\nEthical luxury market bag\n\nSustainable fashion statement piece",
-    "gallery": [
-      "https://cdn.faire.com/fastly/8e7989f73334fc3621abede8913ee7809fb152d2009ee32edbcd01ca2323b920.png",
-      "https://cdn.faire.com/fastly/b99fce6aac8a95f204cbf9d7cfda4f7e4d011862528f348a63a6890c41e34b52.png",
-      "https://cdn.faire.com/fastly/e9df4e1ada0ba8c687c69587294871f91ac2f755c7b7913787a73d69aefac97b.png",
-      "https://cdn.faire.com/fastly/a538587b750231e89394b493d5994270754b1f7d4e98e5e3d6dd1a359146cb05.png",
-      "https://cdn.faire.com/fastly/855c3c9714a7627580a7c87910ffff196ab5e5f5f5cf1365350865394df8e524.png",
-      "https://cdn.faire.com/fastly/c73d284bba4b5cdf2017ddea6a42c3c8207b34bcc53dc06a64cda18ef5e79f4b.png",
-      "https://cdn.faire.com/fastly/c566889a0e52cf1876502fc06f50085a755e0376bfe67b5781cc192424270b76.png",
-      "https://cdn.faire.com/fastly/f07d0e2557ee844cf9be58acc95cf9beabe7554c8b05b7179cacb777e76fac89.png",
-      "https://cdn.faire.com/fastly/8e7989f73334fc3621abede8913ee7809fb152d2009ee32edbcd01ca2323b920.png"
-    ]
-  },
-  {
-    "title": "Artisan Woven Straw Tote | Hand-Embroidered Floral Basket",
-    "price": "$45",
-    "image_url": "/bags/bag_56_artisan_woven_straw.png",
-    "product_url": "https://www.faire.com/product/p_gfkehq8bph",
-    "brand": "Moroccan Bags",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Indulge in conscious luxury with the 'Coral Bloom' Artisan Woven Tote. Meticulously hand-crafted from sustainably sourced Mediterranean palm fiber, this basket is more than an accessory; it's a testament to heritage craftsmanship. Our master weavers in Morocco utilize traditional techniques to create the durable, beautifully textured body, which is then paired with premium, vegetable-tanned natural leather handles for lasting comfort and style. The defining feature is the intricate, hand-embroidered floral motif—vibrant coral blossoms with tactile centers and deep green stems—making each piece a unique work of art. This is a bag for the discerning traveler and conscious collector, perfect for a chic resort look or an elevated market visit. Embrace sustainable elegance that tells a story.\n\n \nArtisan Woven Straw Basket\n\nSustainable Luxury Beach Bag\n\nHand-Embroidered Floral Tote\n\nMediterranean Palm Fiber Bag\n\nEthical Bohemian Chic\n\nUnique Handcrafted Market Tote\n\nPremium Leather Handle Basket",
-    "gallery": [
-      "https://cdn.faire.com/fastly/eba7f52a31dd374044f83f8b8eb1be8415b06d5ab77f3bfb0033247574417676.png",
-      "https://cdn.faire.com/fastly/1e5ec423d1166651f88eb46089fb7a6cdc3f62c2bc27d724d7411ca3a24c630a.png",
-      "https://cdn.faire.com/fastly/aff1664237158824258a60c38194b9634e3e4af9567b1baffd582cc9e50a2d3c.png",
-      "https://cdn.faire.com/fastly/ed1f7bd9bd86075ee1fa396685548e90878d0cc7f2c8fee0c240edce0d574bdf.png",
-      "https://cdn.faire.com/fastly/7b7a842a47b9cc5931fbc719fc5dcf22bb48e7bccb96f654570d75ffca14dd23.png",
-      "https://cdn.faire.com/fastly/7a76a860a5a289070a43006184118c3631288059e9651eae6bf7479129b720d6.png",
-      "https://cdn.faire.com/fastly/cf5d6f9ee17cfe7d3ae6c534e51e53bd285e75c120afd5df5288b560cc9e9929.png"
-    ],
-    "status": "active",
-    "updatedAt": "2026-12-21T23:16:05.578Z"
-  },
-  {
-    "title": "Authentic Moroccan Straw Bag with  Leather handles",
-    "price": "$45",
-    "image_url": "/bags/bag_58_authentic_moroccan_s.png",
-    "product_url": "https://www.faire.com/product/p_34nkxsan4q",
-    "brand": "Moroccan Bags",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Indulge in the allure of Moroccan craftsmanship with our exquisite Straw Bag adorned with a playful Flamingo design. Each piece is meticulously handcrafted by skilled artisans, ensuring unparalleled quality and attention to detail. Made from natural straw and featuring sumptuous leather handles, this bag seamlessly blends rustic charm with modern elegance. Whether you're strolling along sandy beaches or exploring bustling markets, this versatile accessory effortlessly elevates any ensemble. Embrace the spirit of adventure and add a touch of exotic flair to your wardrobe with our Moroccan-inspired masterpiece.\n\nProduct Dimensions:\n\nWidth: 52cm\nHeight: 33cm\nHandle Length: 66cm\nPlease note that all sizes are approximate.",
-    "gallery": [
-      "https://cdn.faire.com/fastly/9f49737f8e2ee512478de1e9cbcfecc3231c18af36d1f20bc2b4a1fe603d037c.jpeg",
-      "https://cdn.faire.com/fastly/1e87941b63a6cf8e30b4636cd39451ca59dccd1d8be4194a1bff1d6061c23205.jpeg"
-    ]
-  },
-  {
-    "title": "Beach Ready Straw Basket Bag",
-    "price": "$45",
-    "image_url": "/bags/bag_61_beach_ready_straw_ba.png",
-    "product_url": "https://www.faire.com/product/p_nfk8wjmct3",
-    "brand": "Moroccan Bags",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Embrace beach days with style and functionality using this chic straw basket bag. Perfect for carrying all your essentials—towels, books, and snacks—this bag features durable leather handles. The combination of natural straw material and minimalist design offers a versatile look that fits any casual occasion. Get ready to relax and enjoy your day with this elegant and practical straw basket bag.\n\nDimensions (approx):\n\nL – 40 cm, W – 16 cm, H – 27 cm\nL – 15,7 in, W – 6,29 in, H – 10,62 in",
-    "gallery": [
-      "https://cdn.faire.com/fastly/db1c6bf869a930dc53022d1474b3fd9fd16d502c7413c95e8945ce0fad5dd117.webp",
-      "https://cdn.faire.com/fastly/3245532dc34fdb6092bff16a8477f914ba8bde091e0502248d043d27e140b66f.webp",
-      "https://cdn.faire.com/fastly/5eba781b7c6acbcb1217d7a10592e763825007e9b1963714306f7097f3f913dd.webp"
-    ]
-  },
-  {
-    "title": "Big Straw Tote Bag - Double leather handles",
-    "price": "$45",
-    "image_url": "/bags/bag_66_big_straw_tote_bag.png",
-    "product_url": "https://www.faire.com/product/p_cfvreb4xpt",
-    "brand": "Moroccan Bags",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "This Large Valentine's Day Straw Tote Bag is the perfect accessory for any outing, whether you're running errands, heading to the beach, or just spending a day out with your loved one. Made from high-quality straw and featuring double leather handles, this bag is both practical and fashionable.\n\nThe large size of this tote bag is perfect for carrying all of your essentials, and the double leather handles provide a comfortable and stylish way to carry your belongings. The natural straw material adds a touch of rustic charm to any outfit, and the brown leather handles add a touch of sophistication.\n\nThis tote bag is environmentally friendly and durable, making it a great choice for those who want to make a positive impact on the planet. The natural straw color is a classic and timeless look that pairs well with a variety of outfits, and the brown leather handles add a touch of sophistication.",
-    "gallery": [
-      "https://cdn.faire.com/fastly/5140eded733d5665aa79b687cf7d61beed196eac1fdde8c75033e164421c1135.webp",
-      "https://cdn.faire.com/fastly/e0bfc165bfac7f58fffd22c061fb24b174353a23f50bfe7a4ad1104206c2b314.webp",
-      "https://cdn.faire.com/fastly/04aa5d5f41ff2c1f243a721792eff28904c15fc7283069d010e5c51352817fb4.webp"
-    ]
-  },
-  {
-    "title": "BLACK Straw and Leather Tote Basket",
-    "price": "$45",
-    "image_url": "/bags/bag_67_black_straw_and_leat.png",
-    "product_url": "https://www.faire.com/product/p_kssgkxa468",
-    "brand": "Moroccan Bags",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "mmerse yourself in authentic Moroccan craftsmanship with this handmade tote basket from Marrakech, designed by passionate artisans. Woven from natural palm straw and adorned with black embroidery inspired by Berber motifs, this bag embodies ancestral Moroccan know-how.\n\nEach basket is entirely handmade, with meticulous attention to detail, ensuring a unique and authentic piece. The hand-sewn genuine leather handles ensure a comfortable grip and great durability.\n\nDimensions\n📏 Length: 50 cm x Height: 30 cm x Width: 28 cm\n📏 Handles: 25 cm\n\nMaterials\n🌿 Palm straw hand-woven in Marrakech\n🐄 Genuine leather, handcrafted",
-    "gallery": [
-      "https://cdn.faire.com/fastly/df167e9ebbd6aa0b68522d995ad7bef9cdfc18e6d1b67eac18d2b16a5850ad40.jpeg",
-      "https://cdn.faire.com/fastly/109d039f22ab8994f7deaf893b4adb4a21d4171e3f478c4c9e1b7aa8799651a0.jpeg",
-      "https://cdn.faire.com/fastly/bfba57c328a0d961a97df0dd884ddf3ef3340a1dd9b1ffb173a33a8a46f41cf2.jpeg"
-    ]
-  },
-  {
-    "title": "Chic Straw Tote: Handcrafted with Premium Leather Handles",
-    "price": "$45",
-    "image_url": "/bags/bag_72_chic_straw_tote__han.png",
-    "product_url": "https://www.faire.com/product/p_wgwzc4385v",
-    "brand": "Moroccan Bags",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Immerse yourself in artisanal luxury with our exquisite straw tote, meticulously handcrafted and adorned with premium leather handles. Each bag is a testament to the skilled craftsmanship of our artisans, ensuring both durability and timeless style. The natural straw exudes rustic charm, while the sleek leather handles add a touch of sophistication. Spacious and versatile, this tote is perfect for daily errands, beach days, or weekend getaways. Elevate your ensemble with the effortless elegance of our straw tote, a must-have accessory for the modern adventurer.\n\nRest assured, our French basket is entirely handcrafted in our workshops, reflecting the highest level of artistry and attention to detail.\n\nApproximate Dimensions:\n\nHeight: 12 inches (30 cm)\nWidth: 20 inches (50 cm)\nDepth: 5 inches (13 cm)",
-    "gallery": [
-      "https://cdn.faire.com/fastly/d2ff69bd4f1e96bb72d329c05de0523019ad55ccd94f9b14660f3d341ad81493.jpeg",
-      "https://cdn.faire.com/fastly/f1b62f4cdd4946e300c49874e5510359b5ca32e995794d4cee2cde0f0502e086.jpeg",
-      "https://cdn.faire.com/fastly/f2b5d1a533269ddce254ff16e3ea9db4c50ccede5b52cd535d9ebd2d52da2a96.jpeg"
-    ]
-  },
-  {
-    "title": "Custom Personalized Straw Tote Bag | Embroidered Beach Baske",
-    "price": "$45",
-    "image_url": "/bags/bag_75_custom_personalized.png",
-    "product_url": "https://www.faire.com/product/p_vvkf9cwyhz",
-    "brand": "Moroccan Bags",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Handmade Personalized Straw Tote Bag – a stylish and eco-friendly accessory designed for boutiques, gift shops, and coastal retailers.\nThis custom woven beach tote is handcrafted from 100% natural palm leaf straw and features a beautiful embroidered personalization option, making every piece unique. Perfect as a beach bag, summer tote, market basket, resort accessory, or personalized gift.\nEach bag is handmade in Morocco with traditional craftsmanship, combining natural materials with a modern boho style that customers love.\nProduct Details:\n• Material: 100% Natural Palm Leaf Straw\n• Style: Handmade woven straw tote / beach basket\n• Size: Approx. 43 x 37 x 24 cm (17 x 14.6 x 9.5 in)\n• Personalization: Custom name or text embroidery\n• Handmade in Morocco\n• Eco-friendly natural fiber design\nGreat for:\n✓ Boutique stores\n✓ Beach & resort shops\n✓ Summer collections\n✓ Gift shops\n✓ Bohemian lifestyle retailers\nCustomization available: Add a customer name, special text, colors, pompom styles, or embroidery requests.\npersonalized straw bag\ncustom straw tote\nembroidered tote bag\nbeach tote bag\nwoven straw bag\nMoroccan straw basket\nhandmade tote bag\nboho beach bag\nsummer accessories\nresort accessories\nnatural fiber bag\nmarket basket\npersonalized gift\neco friendly bag\nwholesale beach bags",
-    "gallery": [
-      "https://cdn.faire.com/fastly/bae07e3dafc6b1dc16bb32508e246e08bb29c53c40c53156e49e2bb23ef3f608.png",
-      "https://cdn.faire.com/fastly/e8b6f0d54eae5598b7fe60ea14a336fabefc027d1a28227c405eb484fb8ef08c.png",
-      "https://cdn.faire.com/fastly/3f972d319612d6e9ffe8535737c07a1c73a25e2ab9c742b25c02f302ee870c54.png",
-      "https://cdn.faire.com/fastly/de592596bb371796a46d9db5b5d57a5798d6a00966225b5965c725b58bb65930.png",
-      "https://cdn.faire.com/fastly/02b0f790658ed4bec9ea0b3915a5df31b5f5f61dc114623206d2de028b9d7361.png",
-      "https://cdn.faire.com/fastly/976747bc303ad3a11cec822a3e55395727cc4c0fab8ae676aa2bdfd904874507.png",
-      "https://cdn.faire.com/fastly/02b0f790658ed4bec9ea0b3915a5df31b5f5f61dc114623206d2de028b9d7361.png",
-      "https://cdn.faire.com/fastly/13069ed4bd71002a552a5dce8ac5e4295af8d120a0af8d457a159166f67e0a03.png",
-      "https://cdn.faire.com/fastly/3f972d319612d6e9ffe8535737c07a1c73a25e2ab9c742b25c02f302ee870c54.png",
-      "https://cdn.faire.com/fastly/d46a64d1da109b819fc9de46731d9ad1f63c8ac41bd267f5e8b8c86cfcaf5dc5.png",
-      "https://cdn.faire.com/fastly/30ada6cee7a955905fc3004ed896dd5d42d40fc36dca7034d6ab49b47c367997.png"
-    ]
-  },
-  {
-    "title": "Evil Eye Straw beach bag, bridesmaid beach bag",
-    "price": "$45",
-    "image_url": "/bags/bag_78_evil_eye_straw_beach.png",
-    "product_url": "https://www.faire.com/product/p_293cub66sx",
-    "brand": "Moroccan Bags",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Introducing our charming Mini Straw Basket with an Eye 👁️, a delightful and whimsical creation perfect for your Etsy shop. Handcrafted with care and attention to detail, this unique piece seamlessly blends traditional craftsmanship with a touch of mystique.\n\nMeasuring approximately [dimensions], our Mini Straw Basket features a circular design that exudes warmth and rustic elegance. Carefully woven from natural straw 🌾, the basket embodies the essence of nature, bringing a sense of authenticity to any setting. The intricate weaving technique adds texture and depth to the piece, showcasing the artisanal skill that goes into its creation.",
-    "gallery": [
-      "https://cdn.faire.com/fastly/8a8406423127f5c3dad2c2084ee30c05543e223a7e08444452d1a690a8a8c4f0.jpeg",
-      "https://cdn.faire.com/fastly/dc2d0af1e4f803eaff0a60f1fa643219c24a8a034e0d2ecd002aa24641875efa.jpeg",
-      "https://cdn.faire.com/fastly/2dc95d1acba5885f030529211afb31c27668643c24820f55242f6cfc3dc48133.webp",
-      "https://cdn.faire.com/fastly/be3e24ceb27dd906545833e8393c26050f66c177bb56e2c6630a79538dfd1157.jpeg",
-      "https://cdn.faire.com/fastly/4a8342eac032d6b9a3dfbe3110e007779d91e278d34ff43848233b18d994eadd.webp",
-      "https://cdn.faire.com/fastly/c5dd3da4aef304f8a98291d77be4032526f2bec33eab7662eb3f0b3160bd85f0.jpeg"
-    ]
-  },
-  {
-    "title": "Artisan Handwoven Straw Basket with Floral Embroidery",
-    "price": "$45",
-    "image_url": "/bags/bag_80_artisan_handwoven_st.png",
-    "product_url": "https://www.faire.com/product/p_s7gb2z7r6f",
-    "brand": "Moroccan Home",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Featuring striking red floral embroidery, this artisan-crafted straw basket adds a unique charm to your everyday activities. Ideal for shopping, picnics, or enhancing your home décor, it combines practicality with style. Crafted from sturdy natural straw, it’s lightweight and easy to carry, making it suitable for a variety of purposes. Dimensions: 34 x 21 x 18 cm (13.3 x 8.2 x 7.0 inches).",
-    "gallery": [
-      "https://cdn.faire.com/fastly/1a03ebd7b2b04aabedf1af18f7aa48e714621471204c173706de3f86cc255370.png",
-      "https://cdn.faire.com/fastly/ddbe462b44c35b0470f0b658d4c8cc60e1165317ad6921b44d735d2a3d3e0aee.png",
-      "https://cdn.faire.com/fastly/529fcbc7d26abb95de6481eb0e41c719fbc45a2b2e44bf7b27d5c4214f18f5c3.png",
-      "https://cdn.faire.com/fastly/fce0cbcb4e182e371b9449f0014aaffc73d79c85e9af5623bccf538160e7cf55.png"
-    ]
-  },
-  {
-    "title": "French Market Basket with Leather Handles",
-    "price": "$45",
-    "image_url": "/bags/bag_85_french_market_basket.png",
-    "product_url": "https://www.faire.com/product/p_tmvkaxbqj6",
-    "brand": "Moroccan Home",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Indulge in the quintessential charm of the French market with our exquisite market basket, adorned with sturdy leather handles. Handcrafted with care, each basket exudes timeless elegance and artisanal craftsmanship. Perfect for leisurely strolls through local markets or as a stylish storage solution at home, this piece effortlessly combines functionality with French-inspired sophistication.\nDimensions: 35cm Tall / 55cm",
-    "gallery": [
-      "https://cdn.faire.com/fastly/8f0b75f5a47bfc3d18962b494e0c834ba9a88c1f16190f0a9bb0cf6b927cec0c.jpeg",
-      "https://cdn.faire.com/fastly/176979b461c287e7438571adb38d57eaa21c6363d5fdf78ec07be71485bc973d.jpeg",
-      "https://cdn.faire.com/fastly/4779abb666df61e501c541b31570baeda7884023ab6d9038c74d75415840068c.jpeg",
-      "https://cdn.faire.com/fastly/cdf39af988140b2e4c85fde2c1bb3a6ee7edeba591ef299998f4a105d4fa237f.jpeg",
-      "https://cdn.faire.com/fastly/4141427673d39f9925cc3434ed633ffb521f85f935d29c473e62b6d29ec0ace8.jpeg"
-    ]
-  },
-  {
-    "title": "Ghost Trick or Treat Basket: Woven Halloween Candy Tote",
-    "price": "$45",
-    "image_url": "/bags/bag_89_ghost_trick_or_treat.png",
-    "product_url": "https://www.faire.com/product/p_butyem4hbb",
-    "brand": "Moroccan Home",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Add a spooky yet charming touch to Halloween with this handmade woven basket featuring a playful ghost design! Perfect for kids to collect candy, for gifting as a “boo basket,” or as a unique Halloween home décor piece.\n\nFeatures & Details\n\n- Design: Natural woven straw/basket base with a playful monster face (black applique/paint/stitch detail) – bold eyes, cheek accents, “stitched” mouth.\n\n- Use Cases:\n• Trick or treat candy basket\n• Halloween party décor or table centerpiece\n• Gift basket filler or “boo” basket\n• Everyday storage piece after Halloween (toys, accessories, etc.)\n\n- Materials & Craftsmanship: High quality woven straw or similar natural fibers, hand-crafted or embroidered / stitched details. Strong handles, lightweight but sturdy.",
-    "gallery": [
-      "https://cdn.faire.com/fastly/0de30d4ca7978080de73fdb26a507eb537ba44a4c6081c74bb181d8bca34ae55.jpeg",
-      "https://cdn.faire.com/fastly/8b084712cecd041dd2b2fdc47a5403eb428b27508212149fd393ec16cfb07b0e.jpeg",
-      "https://cdn.faire.com/fastly/de3485d8fbdaabdfd657da61a9803d19c5ba7fca6aa553cea077b89a4a575197.jpeg"
-    ]
-  },
-  {
-    "title": "Hand-woven palm leaf storage with leather trim",
-    "price": "$45",
-    "image_url": "/bags/bag_91_hand_woven_palm_leaf.png",
-    "product_url": "https://www.faire.com/product/p_g2rna7jvxr",
-    "brand": "Moroccan Home",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Natural Craftsmanship with a Touch of Elegance\nThe Basket with Leather combines authentic Moroccan palm weaving with refined genuine leather details for a timeless, versatile design that elevates any space.\nDimensions: Ø 14cm x 14cm H (Small)\nMaterials: 100% natural palm leaf with genuine leather trim and handle\nColor: Natural palm with leather accents\nOrigin: Handmade in Morocco\nFeatures:\n\nHandwoven palm leaf with leather detailing\nDurable yet lightweight construction\nLeather handle for easy carrying\nTraditional Moroccan craftsmanship\nElegant rustic charm\n\nPerfect for: Small plant pot cover, succulent planter, bathroom organizer, jewelry holder, keys catch-all, desk accessories, cosmetics storage, gift basket, decorative accent, countertop organizer\nThis beautiful basket blends function with artistry—the soft leather trim elevates its rustic, bohemian charm while maintaining practical versatility. Ideal for modern, minimalist, Scandinavian, coastal, or boho interiors.\nPlease note: Each piece is individually handmade with natural variations in texture and color, making every basket unique. Store in a dry place to preserve natural quality. ✨",
-    "gallery": [
-      "https://cdn.faire.com/fastly/bf3d01742f58e7960c249a5d88a820d1e9c328edc9f70f1f8cfb584ad5135e98.webp",
-      "https://cdn.faire.com/fastly/14bbf4d822e5c0d20490d7f12b57aad5c7a3544c2db76699741b87a0a338ae94.webp"
-    ]
-  },
-  {
-    "title": "Handcrafted Moroccan Palm Leaf Tote with Leather Handles",
-    "price": "$45",
-    "image_url": "/bags/bag_93_handcrafted_moroccan.png",
-    "product_url": "https://www.faire.com/product/p_kv3nkqnyb5",
-    "brand": "Moroccan Home",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Discover our stunning handcrafted Moroccan palm leaf tote, made from natural materials. This elegant basket combines practicality and style, featuring sturdy leather handles for easy carrying. Perfect for your shopping trips, beach outings, or as a decorative element in your home.\n\nProduct Features:\n\nSize: Medium\nLength: 30 cm (11.5 inches)\nHeight: 18 cm (7 inches)\nMaterials: Moroccan palm leaf and leather\nUsage: Ideal for storage, shopping, or as a handbag\n\nAdd a touch of artisanal charm to your everyday life with this practical and stylish tote, designed to last.",
-    "gallery": [
-      "https://cdn.faire.com/fastly/fcaa02de7318b778fa1d33afafc2e09fbfe5a7a16e6bc9ee3cfd9619a5ce92de.png",
-      "https://cdn.faire.com/fastly/d74f99014a4a8743176e4426818e76593e5fa3e66e432a3e27b3eca8cf348534.png",
-      "https://cdn.faire.com/fastly/10683fac915da067d5d52835dcae48a8fd509a44dbbc9e47ab91532e29eac086.png",
-      "https://cdn.faire.com/fastly/df36cbfb258609c19147c93ad379283c479ca6d5da1a0d8e9544627445bd56b5.png",
-      "https://cdn.faire.com/fastly/8c292eb8b527b0b6432d961e6562f24500f03adab7adc4886ab094deefa0c7c0.jpeg"
-    ]
-  },
-  {
-    "title": "Handcrafted Straw Basket with Embroidered Floral Design",
-    "price": "$45",
-    "image_url": "/bags/bag_95_handcrafted_straw_ba.png",
-    "product_url": "https://www.faire.com/product/p_67szr97frk",
-    "brand": "Moroccan Home",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Experience the beauty of this handcrafted straw basket, featuring eye-catching red floral embroidery. Perfect for carrying groceries, enjoying a picnic, or using as decorative storage, it combines traditional craftsmanship with a colorful touch. Made from durable natural straw, it’s both lightweight and easy to handle. A practical and stylish accessory for everyday activities. Dimensions: 34 x 21 x 18 cm (13.3 x 8.2 x 7.0 inches).",
-    "gallery": [
-      "https://cdn.faire.com/fastly/ec24209c141ab632293e3c1b2e80f36601d54c2b701f2b8615a15c71e66b2f2d.png",
-      "https://cdn.faire.com/fastly/b44bb231ca5c65df279261d6a337bc60a84db01a9d6776e3361a155d479398ff.png",
-      "https://cdn.faire.com/fastly/d9259244162f1176fbccfd58814b9b1af0deec89f6141832f737ac41d12dba77.png",
-      "https://cdn.faire.com/fastly/9e22c8887c683811ee8c914ac75d4081b3f2f8457063849269920f00a42e63aa.png"
-    ]
-  },
-  {
-    "title": "Handcrafted Straw Basket with Hearts Design",
-    "price": "$45",
-    "image_url": "/bags/bag_96_handcrafted_straw_ba.png",
-    "product_url": "https://www.faire.com/product/p_7cr3rsctjx",
-    "brand": "Moroccan Home",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "ntroducing our Personalized Straw Baskets – the perfect blend of style, functionality, and eco-friendliness. These baskets are handcrafted using natural palm leaves, making them not only durable but also a sustainable choice for your home.\n\nThese versatile baskets can be used for a variety of purposes, from storing personal items to serving as a unique decoration for special occasions such as baby showers, weddings, birthdays, and bachelorette parties. They are also great for kids to use as a purse or Easter basket. \nMaterial: 100% Straw Basket by palm leaf.\n\n Approx size : 34 x 21 x 18 cm (13.3 x 8.2 x 7.0 inches).",
-    "gallery": [
-      "https://cdn.faire.com/fastly/6bba83319898384a9d306f25e58bb516ae95678f7eec43f5b58c6871f8dfe95a.jpeg",
-      "https://cdn.faire.com/fastly/bfecf4ddaf117275e4e9a2d22d60d143b05c06155cba95ec29410981d27499c8.jpeg",
-      "https://cdn.faire.com/fastly/33bab1d3d7a3c0effbb85f1992ff8894b66c45cae11679540a9c914f19e7e5f5.jpeg",
-      "https://cdn.faire.com/fastly/ca49859041c73d15390cb3e89ae5a3f27a8859107adea55d0ac3d57dc9b3f489.jpeg"
-    ]
-  },
-  {
-    "title": "Handcrafted Straw Tote Featuring Leather Handles and Sequins",
-    "price": "$45",
-    "image_url": "/bags/bag_97_handcrafted_straw_to.png",
-    "product_url": "https://www.faire.com/product/p_t4hw8hvw5b",
-    "brand": "Moroccan Home",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "This stunning handmade straw tote features a lively gold and pink sequin design, complemented by sturdy leather handles that offer both elegance and comfort. It's perfect for beach days, shopping trips, or as a standout piece in your boho-chic collection. The roomy interior combines functionality with a glamorous touch.\n\nDimensions: Approximately 43 x 37 x 24 cm (17 x 9.5 x 14.6 inches)\n\nMade from natural straw, leather handles, and hand-applied gold and pink sequins\nThoughtfully crafted by skilled artisans\nIdeal for bachelorette parties, summer gatherings, or everyday use\nA fashionable and eco-friendly accessory for any occasion",
-    "gallery": [
-      "https://cdn.faire.com/fastly/88e109a693029eb07d3f5630f3301106ad1f9560752e572ba4d8e880080f688c.png",
-      "https://cdn.faire.com/fastly/40d353f10b6994fe4e07bbd41f41ba1c36963840a55be5ef470d5328cbee411a.png"
-    ]
-  },
-  {
-    "title": "Handmade Embroidered Straw Basket",
-    "price": "$45",
-    "image_url": "/bags/bag_98_handmade_embroidered.png",
-    "product_url": "https://www.faire.com/product/p_d6uwjs6f4u",
-    "brand": "Moroccan Home",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Immerse your space in the rustic elegance of our Moroccan Berber Straw Storage Basket. Handcrafted with care by skilled artisans, this basket combines traditional Berber craftsmanship with contemporary style. Adorned with intricate embroidery, each piece tells a story of cultural heritage and artisanal skill. Perfect for storing blankets, magazines, or daily essentials, this versatile basket adds a touch of handmade charm to any room. Elevate your home decor with the timeless beauty of our Moroccan Berber Straw Storage Basket\nDimensions:\n.Medium: Height 28 / Diameter 26\n-Large: Height 40 / Diameter 38",
-    "gallery": [
-      "https://cdn.faire.com/fastly/7f76863bcfb08a4887b9e8dd7208f4584936276780e98dbea9805a56f7c45fd4.jpeg",
-      "https://cdn.faire.com/fastly/f7c185c8dca841503195ad1421645cfecf2ee09c3e5de41568e86a9a3ee3f5d8.jpeg",
-      "https://cdn.faire.com/fastly/61dcd574d46f214a1c293a4cb97bb454ca53a68653d5eb396fde580dc8c4ee09.jpeg",
-      "https://cdn.faire.com/fastly/6570fa28492aa8e0308b1871f30cc44ae7102037cf0e0e474e6a881031c82ba1.jpeg"
-    ],
-    "status": "draft",
-    "updatedAt": "2026-12-22T02:29:47.167Z"
-  },
-  {
-    "title": "Handmade Embroidered Straw Basket with Leather Handles",
-    "price": "$45",
-    "image_url": "/bags/bag_99_handmade_embroidered.png",
-    "product_url": "https://www.faire.com/product/p_zpzhyyhhww",
-    "brand": "Moroccan Home",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "This handmade straw basket showcases lovely red floral embroidery, adding a vibrant touch to any outfit. Featuring robust leather handles, it’s perfect for shopping, beach outings, or as a chic everyday bag. The durable natural straw ensures longevity, while the floral design brings an artisanal flair. A versatile accessory for any event, it beautifully merges traditional craftsmanship with contemporary style. Dimensions: 43 x 37 x 24 cm (17 x 14.6 x 9.5 inches).",
-    "gallery": [
-      "https://cdn.faire.com/fastly/4b1b8e2198b3e83bcf8492b07c4f0227e2340c2aedda3bead4d2f461cd4149d7.png",
-      "https://cdn.faire.com/fastly/1b46f4bc5186a20be6ed6d25e7971fc1137040df17b97d11233092f2a11db74d.png",
-      "https://cdn.faire.com/fastly/8594df207f878b8e634d1e1de7c10bf86b0f36bfddd0ed3695d5e0a5d26775e5.png",
-      "https://cdn.faire.com/fastly/72830069936fe9c41567ce7ae0b1a85e01c929f73c4d794861907ab640aa221e.png"
-    ]
-  },
-  {
-    "title": "Handmade Embroidered Straw Basket – Floral Design",
-    "price": "$45",
-    "image_url": "/bags/bag_100_handmade_embroidered.png",
-    "product_url": "https://www.faire.com/product/p_azbfnd3v2k",
-    "brand": "Moroccan Home",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Discover the charm of this handmade straw basket, adorned with beautiful red floral embroidery. Ideal for shopping, picnics, or as a decorative storage basket, it brings a touch of artisanal craftsmanship to any setting. The natural straw material ensures durability, while the floral pattern adds a vibrant accent. A versatile accessory for everyday use, it’s lightweight and easy to carry. Dimensions: 34 x 21 x 18 cm (13.3 x 8.2 x 7.0 inches).",
-    "gallery": [
-      "https://cdn.faire.com/fastly/e66f33037864bd653195c9184cd07e2bfbd17966619be90ca4d480f6d1812ebf.png",
-      "https://cdn.faire.com/fastly/c5eec4c7fe82650a8abdce6ba959036b240ecb478c398d0c9a09e0a0ccc47bcd.png",
-      "https://cdn.faire.com/fastly/f1e5b01d474ec6223774de0c1883eda0ae0a7780b9ca2f1368bf3d34281a5b1b.png",
-      "https://cdn.faire.com/fastly/606520d124023f36cc676bb14229723dff042f641ade9cb2eedcf88d8a1ec007.png"
-    ]
-  },
-  {
-    "title": "Handmade Mini Reed Basket with Cherry Pom-Poms",
-    "price": "$45",
-    "image_url": "/bags/bag_101_handmade_mini_reed_b.png",
-    "product_url": "https://www.faire.com/product/p_rwqk5nb2u8",
-    "brand": "Moroccan Home",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Add a touch of charm to your space with this handcrafted mini reed basket, featuring a playful cherry pom-pom design. Made from natural materials, this basket measures 23 cm in diameter at the top, 12 cm at the bottom, and stands 17 cm tall. The sturdy handle is wrapped with green and white yarn for a comfortable grip, making it ideal for small storage needs or as a decorative accent. Perfect for organizing toiletries, craft supplies, or even as a cute gift basket. Embrace artisanal craftsmanship with a unique, eco-friendly touch.",
-    "gallery": [
-      "https://cdn.faire.com/fastly/0e27ed9ff4c4ddd8c91f9a806af0f177bb94a533f740f932c73c5bf9aa84e38d.png",
-      "https://cdn.faire.com/fastly/e801c774fee2036198a05537e1deb33290f96a005c37cdd155c5e79e4f1e01f2.png",
-      "https://cdn.faire.com/fastly/93bce51eb10c9be96c51e09a9c14e11c9354c003c58444c5dca25fdadc54854e.png"
-    ]
-  },
-  {
-    "title": "Handmade Mini Reed Basket with Lemon Design",
-    "price": "$45",
-    "image_url": "/bags/bag_102_handmade_mini_reed_b.png",
-    "product_url": "https://www.faire.com/product/p_xf8bc2qngc",
-    "brand": "Moroccan Home",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Brighten up any space with this handcrafted mini reed basket featuring a cheerful lemon design. Made from natural materials, this basket measures 23 cm in diameter at the top, 12 cm at the bottom, and stands 17 cm tall. The handle is wrapped in yellow and white yarn, adding a sunny touch to its sturdy construction. Perfect for small storage, organizing items, or as a decorative piece, it brings an artisanal and eco-friendly flair to your home. Ideal for gifts or keeping essentials within reach while showcasing handcrafted quality.",
-    "gallery": [
-      "https://cdn.faire.com/fastly/d721bd364798b819710044e4d18a396b49064b08848b911daed1c0cf21381fdc.png",
-      "https://cdn.faire.com/fastly/895f0ff21eaa9020b92320612cc3bb448d56d0ffbc410141c6f12a30cd52ca3c.png",
-      "https://cdn.faire.com/fastly/a82dbd533a737545788dc5d30d06337b210cedabb81b4c2784736d7ed63b39fb.png",
-      "https://cdn.faire.com/fastly/7621d7d793f0c49e5848c6880021e7bcd192203cec9a9b7bbb49294e73fa8131.png"
-    ]
-  },
-  {
-    "title": "Handmade Mini Reed Basket with Strawberry Design",
-    "price": "$45",
-    "image_url": "/bags/bag_103_handmade_mini_reed_b.png",
-    "product_url": "https://www.faire.com/product/p_gtess5uwbj",
-    "brand": "Moroccan Home",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Add a sweet touch to your décor with this handcrafted mini reed basket featuring a charming strawberry design. Measuring 23 cm in diameter at the top, 12 cm at the bottom, and standing 17 cm tall, this basket is made from natural materials. The handle is wrapped in red and white yarn for a playful accent, perfect for small storage needs or as a decorative piece. Ideal for organizing toys, crafts, or as a delightful gift basket, it brings artisanal quality and eco-friendly style to any space.",
-    "gallery": [
-      "https://cdn.faire.com/fastly/f2619cd4c042eb0613bdfe162d66889d971f48291d6918a146a9007bcbe2bf08.png",
-      "https://cdn.faire.com/fastly/ccda149f8488b62e5de3d25e4fdb1258b8f85ff5047de66ceaff9ba9ab8b2aa6.png",
-      "https://cdn.faire.com/fastly/31dd512d235ecfe3619677a0d487aac267ed07064e6c7742275ff0167859d5ec.png"
-    ]
-  },
-  {
-    "title": "Handmade Moroccan Mini Sequin Straw Basket",
-    "price": "$45",
-    "image_url": "/bags/bag_108_handmade_moroccan_mi.png",
-    "product_url": "https://www.faire.com/product/p_thxzkhzvxs",
-    "brand": "Moroccan Home",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Add a sparkle of Moroccan charm to your home with this Medium Sequin Basket, handwoven from natural straw and decorated with shimmering sequins. 🌟\n\nEach basket is crafted by skilled artisans in Marrakech, making it a unique blend of tradition and style. The medium size makes it versatile and practical for everyday use:\n\n✔️ Perfect as stylish storage for scarves, cosmetics, or toys\n✔️ Chic boho accent for living room, bedroom, or bathroom\n✔️ Great as a handmade eco-friendly gift for special occasions\n\n✨ Product Details:\n\nMaterial: Natural straw / palm leaf\n\nSize (approx.): 11.4 inches x 7 inches x 4.3 inches\n\nStyle: Handmade, boho, eco-friendly\n\nOrigin: Authentic Moroccan craft\n\nBring both functionality and sparkle to your space with this artisan-made basket – a piece of décor you’ll love for years.",
-    "gallery": [
-      "https://cdn.faire.com/fastly/09f7e6fe1352b1d75885cdcf11222a14ed4ed37a3f7bf17a6a117516d6550d07.webp",
-      "https://cdn.faire.com/fastly/82e8f70683666f758cb718ce5975fd6c0747c40101a8dcca68d9b1e605a54d06.webp",
-      "https://cdn.faire.com/fastly/77a8efbd358656d0cc5c9ba33060dd6f85914a54b2c795eae6eedf21c3f76d80.webp",
-      "https://cdn.faire.com/fastly/8de90cb121a8f2a19c0f49f118a903befe62f0e81bb61b69011ef795f873ce88.webp",
-      "https://cdn.faire.com/fastly/049a1cf0c020dbfe5015cfbc45de5d2f726dc33f7abb7f0fd28ed8bf1d8dbf86.webp",
-      "https://cdn.faire.com/fastly/0d0b54766beeb06e1ed9f1e134a4695641e047dcba3695e4cd53a661ab7b5a09.webp"
-    ],
-    "status": "active",
-    "updatedAt": "2026-12-21T23:15:11.493Z"
-  },
-  {
-    "title": "Handwoven Moroccan Straw Basket with Strawberry Embroidery",
-    "price": "$45",
-    "image_url": "/bags/bag_119_handwoven_moroccan_s.png",
-    "product_url": "https://www.faire.com/product/p_xsa96uz5gx",
-    "brand": "Moroccan Home",
-    "primary_color": "beige",
-    "primary_color_hex": "#e8d8c8",
-    "description": "Made from natural palm straw, it is lightweight, durable, and eco-friendly. The sturdy red handles make it comfortable to carry, whether you’re heading to the beach, market, picnic, or using it as a decorative storage basket at home.\n\nEach piece is 100% handmade, making every basket unique. Small variations in weaving and embroidery highlight its authentic artisanal character.\n\n✨ Features:\nHandwoven Moroccan palm straw\n\nHandmade strawberry embroidery\n\nEco-friendly & sustainable materials\n\nLightweight yet durable\n\nPerfect for beach, shopping, picnic, or home decor\n\nHandmade – each piece is unique",
-    "gallery": [
-      "https://cdn.faire.com/fastly/5946c64cd2c1d123da0ce2196549943940d47de373ddb153eee69849615c0892.jpeg",
-      "https://cdn.faire.com/fastly/b9025f7563b58c5ab7660fd57eba2063034441ece8eecbd0e428bbf9c6502bd7.jpeg",
-      "https://cdn.faire.com/fastly/c8654e2bac5605876cd7e0f088d3d13992004a78559382d6107bb49f62a50ab9.webp",
-      "https://cdn.faire.com/fastly/b5567298e500eeb1a87e8d5262a5d6f70665257b748ebd058378210308096173.webp"
-    ],
-    "status": "active",
-    "updatedAt": "2026-12-21T23:14:49.978Z"
+    "updatedAt": "2026-12-20T19:17:23.915Z",
+    "createdAt": "2026-12-20T19:00:05.653Z",
+    "variations": {
+      "sizes": [
+        {
+          "label": "Small",
+          "abbr": "S",
+          "price": "$49.49"
+        },
+        {
+          "label": "Medium",
+          "abbr": "M",
+          "price": "$56.49"
+        },
+        {
+          "label": "Large",
+          "abbr": "L",
+          "price": "$63.49"
+        }
+      ],
+      "colors": [],
+      "hasPersonalization": false,
+      "personalizationPrompt": ""
+    }
   },
   {
     "title": "Handmade Moroccan Embroidered Straw Tote Bag flowers",
@@ -993,7 +457,18 @@
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
     "updatedAt": "2026-12-21T23:15:00.864Z",
-    "status": "active"
+    "status": "active",
+    "variations": {
+      "sizes": [],
+      "colors": [
+        {
+          "name": "Black",
+          "hex": "#1a1a1a"
+        }
+      ],
+      "hasPersonalization": false,
+      "personalizationPrompt": ""
+    }
   },
   {
     "title": "Handmade Moroccan Woven Palm Leaf Basket Bag | Leather Handl",
@@ -1040,7 +515,18 @@
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
     "updatedAt": "2026-12-21T23:15:02.706Z",
-    "status": "active"
+    "status": "active",
+    "variations": {
+      "sizes": [],
+      "colors": [
+        {
+          "name": "Black",
+          "hex": "#1a1a1a"
+        }
+      ],
+      "hasPersonalization": false,
+      "personalizationPrompt": ""
+    }
   },
   {
     "title": "Moroccan Handwoven Mini Palm Leaf Basket | Small Straw Stora",
@@ -1164,7 +650,18 @@
       "original_category": "Slippers - Unisex"
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
-    "updatedAt": "2026-12-18T19:48:52.928Z"
+    "updatedAt": "2026-12-18T19:48:52.928Z",
+    "variations": {
+      "sizes": [],
+      "colors": [
+        {
+          "name": "Black",
+          "hex": "#1a1a1a"
+        }
+      ],
+      "hasPersonalization": false,
+      "personalizationPrompt": ""
+    }
   },
   {
     "title": "Handmade Moroccan Strawberry Straw Basket Tote Bag",
@@ -1278,7 +775,13 @@
       "original_category": "Bag Strap - Women's"
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
-    "updatedAt": "2026-12-21T18:40:59.314Z"
+    "updatedAt": "2026-12-21T18:40:59.314Z",
+    "variations": {
+      "sizes": [],
+      "colors": [],
+      "hasPersonalization": false,
+      "personalizationPrompt": ""
+    }
   },
   {
     "title": "Handwoven Moroccan Floral Straw Tote Pastel Blue Trim",
@@ -1360,7 +863,18 @@
       "original_category": "Bag Strap - Women's"
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
-    "updatedAt": "2026-12-18T19:48:52.928Z"
+    "updatedAt": "2026-12-18T19:48:52.928Z",
+    "variations": {
+      "sizes": [],
+      "colors": [
+        {
+          "name": "Black",
+          "hex": "#1a1a1a"
+        }
+      ],
+      "hasPersonalization": true,
+      "personalizationPrompt": "Add custom name & color code (e.g. Sofie - 29)"
+    }
   },
   {
     "title": "Handmade Moroccan Straw Tote with Floral Embroidery",
@@ -1512,7 +1026,29 @@
       "original_category": "Bag Strap - Women's"
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
-    "updatedAt": "2026-12-21T18:38:53.777Z"
+    "updatedAt": "2026-12-21T18:38:53.777Z",
+    "variations": {
+      "sizes": [
+        {
+          "label": "Small",
+          "abbr": "S",
+          "price": "£23.44"
+        },
+        {
+          "label": "Medium",
+          "abbr": "M",
+          "price": "£30.44"
+        },
+        {
+          "label": "Large",
+          "abbr": "L",
+          "price": "£37.44"
+        }
+      ],
+      "colors": [],
+      "hasPersonalization": false,
+      "personalizationPrompt": ""
+    }
   },
   {
     "title": "Custom Embroidered Moroccan Straw Round Basket Tote",
@@ -1557,6 +1093,944 @@
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
     "updatedAt": "2026-12-21T23:35:22.734Z",
-    "status": "active"
+    "status": "active",
+    "variations": {
+      "sizes": [],
+      "colors": [
+        {
+          "name": "Black",
+          "hex": "#1a1a1a"
+        }
+      ],
+      "hasPersonalization": true,
+      "personalizationPrompt": "Add your preferred color or personalization note"
+    }
+  },
+  {
+    "title": "Artisan Embroidered Platform Babouche Mules",
+    "price": "$45",
+    "image_url": "/bags/bag_4_artisan_embroidered.png",
+    "product_url": "https://www.faire.com/product/p_prjt3nb38v",
+    "brand": "Moroccan Footwear",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Discover the pinnacle of conscious luxury with our handcrafted Embroidered Platform Babouche Mules. Meticulously hand-woven by master artisans, each pair tells a unique story of ancient craftsmanship and vibrant bohemian spirit. Features intricate, multi-colored geometric patterns, textured white textile, and playful wool pompoms, all set upon a lightweight, cushioned platform sole for all-day comfort. Embrace sustainable elegance and a premium lifestyle with this statement of unparalleled handmade quality and artisanal heritage.\nArtisan babouche platform mules, Hand-embroidered footwear, Moroccan style mules, Luxury boho slippers, Sustainable artisanal shoes, Handwoven platform slides, Premium handcrafted mules.",
+    "gallery": [
+      "https://cdn.faire.com/fastly/bb023ca480c1edebd1db76a1b2a0d3fdabf5179be0f531a85420ae6cee2c50b1.jpeg",
+      "https://cdn.faire.com/fastly/d972e93b19d44b2d67be730a372eaa1e8dcbeec96c77c06db29d5cd4e5864d5a.jpeg",
+      "https://cdn.faire.com/fastly/3a507c503bf56ac4bc87bdbaca844324ca88ae54c6a77db9d4d0a1e0cd65f78f.jpeg",
+      "https://cdn.faire.com/fastly/84d1cbc21d77e8d988e26b59308b04fc2f792accce294a0d3bc84b12b547d3d5.jpeg",
+      "https://cdn.faire.com/fastly/016527be9d8ceb5a139b26eeb46581385608eb5571a017f2671c56b4079e717a.jpeg"
+    ],
+    "createdAt": "2026-12-10T11:57:00.000Z"
+  },
+  {
+    "title": "Babouche marocaine noire en cuir - Chaussons classiques fait",
+    "price": "$89",
+    "image_url": "/bags/bag_9_babouche_marocaine_n.png",
+    "product_url": "https://www.faire.com/product/p_g2gcd2nsfc",
+    "brand": "Moroccan Footwear",
+    "primary_color": "brown",
+    "primary_color_hex": "#8b5a2b",
+    "description": "CHAUSSONS en cuir avec talons pliables - Tradition berbère marocaine faite main\n\nDécouvrez l'élégance et le confort de chaussons en cuir faits main avec des talons pliables, entièrement fabriqués dans la plus pure tradition berbère marocaine.\n\nCaractéristiques :\n\nCoupe confortable : fabriqué à partir de cuir de superbe qualité qui devient plus flexible avec le temps pour un confort inégalé.\n\nFacile à porter : enfilez-les sans effort.\n\nSemelles antidérapantes : les semelles en élastomère offrent sécurité, durabilité et légèreté.\n\nUtilisation polyvalente : convient pour l'intérieur et l'extérieur, alliant le style de chaussures au confort de chaussons.\n\nTannage du cuir naturel : cuir coloré 100 % naturel tanné avec de l'eau et des minéraux, sans produits chimiques.\n\n\nTailles disponibles : UE 37-48 (hommes et femmes)\nCouleur : marron\nFait main : chaque paire est fabriquée à la main avec soin, garantissant une pièce unique et authentique de l'artisanat marocain.\n\nImportant :\n\nN'hésitez pas à me contacter avant de commander pour toute question. En général, je réponds rapidement. Tailles et couleurs personnalisées disponibles pour les sandales et les sacs, envoyez-moi simplement un message !",
+    "gallery": [
+      "https://cdn.faire.com/fastly/d57fbd91f62fd7ac69e42325d21d5b484d0a077d559fc109c446376e9b6f41e8.jpeg",
+      "https://cdn.faire.com/fastly/3df23fba81196aa6be87b5f0a1d98a11eaca6911976282a443ec455a9ae6a11c.jpeg",
+      "https://cdn.faire.com/fastly/3a3e3f5fb4951555f88ebbd6b8c99095dacbdcb63541e76bd6152803cdd1c61d.jpeg",
+      "https://cdn.faire.com/fastly/3292a877ce7b9c6565b169e8846dddc5f5f078593c83800be2b4cf2781eb4a6c.jpeg",
+      "https://cdn.faire.com/fastly/788a0c0f25b47af61b5b0a55d9c9184ef9b7532461b5d392599ec3de228927c4.jpeg",
+      "https://cdn.faire.com/fastly/029182f23470ecdb105c9bf7427b9fd2e4468b145609520e84eb3db937708c17.jpeg",
+      "https://cdn.faire.com/fastly/0bb3eda43df65c3a5507e07ce602c308c53aae26fa240625f04bb7f08b8024cd.jpeg",
+      "https://cdn.faire.com/fastly/8bc1d9ff9a9e78d0e0ba0d56538a54c3caa1c721d8c5d853991b2bbe7b3db274.jpeg",
+      "https://cdn.faire.com/fastly/8b1bb1669fe23e4bde0dc223c9c5569dd5cc775b4b63ed3433c515eadd474d11.jpeg",
+      "https://cdn.faire.com/fastly/9f0920f3d36b24a921a51d4e9f0a6b3f0fa08238ba6db173baa5ab5d90fe8c3b.jpeg"
+    ],
+    "createdAt": "2026-12-10T11:56:00.000Z"
+  },
+  {
+    "title": "Blue Moroccan Leather Babouche – Unisex Handmade Traditional",
+    "price": "$87",
+    "image_url": "/bags/bag_11_blue_moroccan_leathe.png",
+    "product_url": "https://www.faire.com/product/p_67j24etnud",
+    "brand": "Moroccan Footwear",
+    "primary_color": "brown",
+    "primary_color_hex": "#8b5a2b",
+    "description": "SLIPPERS in Leather with Foldable Heels – Handmade Moroccan Berber Tradition\n\nExperience the elegance and comfort of handmade leather slippers with foldable heels, crafted entirely in the purest Moroccan Berber tradition.\n\nFeatures:\n\nComfortable Fit: Made from superb quality leather that becomes more flexible over time for unparalleled comfort.\n\nEasy to Wear: Slip them on effortlessly.\n\nNon-Slip Soles: Elastomer soles provide safety, durability, and lightweight support.\n\nVersatile Use: Suitable for indoors and outdoors, combining the style of shoes with the comfort of slippers.\n\nNatural Leather Tanning: 100% natural colored leather tanned with water and minerals, without chemicals.\n\n\nSizes Available: EU 37–48 (Men & Women)\nColor: Brown\nHandmade: Each pair is carefully handcrafted, ensuring a unique and authentic piece of Moroccan craftsmanship.\n\nImportant:\n\nDo not hesitate to contact me before ordering for any questions. I generally respond quickly.Custom sizes and colors available for both sandals and bags – just send me a message!",
+    "gallery": [
+      "https://cdn.faire.com/fastly/861066438fa71ef0457414406001e1a5dad210f0920cd53be9058a49b0b13d4c.jpeg",
+      "https://cdn.faire.com/fastly/e6d7e55f45477eea3e44926e42edd1b4d07d69a64a4fadf8901793cbdbc2fec2.jpeg",
+      "https://cdn.faire.com/fastly/3a3e3f5fb4951555f88ebbd6b8c99095dacbdcb63541e76bd6152803cdd1c61d.jpeg",
+      "https://cdn.faire.com/fastly/788a0c0f25b47af61b5b0a55d9c9184ef9b7532461b5d392599ec3de228927c4.jpeg",
+      "https://cdn.faire.com/fastly/20720e61b857fe5e8e7632465d15339df635eb82629df57464223596158cae0d.jpeg",
+      "https://cdn.faire.com/fastly/029182f23470ecdb105c9bf7427b9fd2e4468b145609520e84eb3db937708c17.jpeg",
+      "https://cdn.faire.com/fastly/0ea744c6a895e28d4680d0e2071b96d4ce1811f0af373a06f2f1709148e291b5.jpeg",
+      "https://cdn.faire.com/fastly/aae59bc6496b0bce73c287e59b3e759af3556d25d2c3768b84f0cb1c484b66ed.jpeg",
+      "https://cdn.faire.com/fastly/e604e7d4c979367d844a466c0eeee1fdbe496a466508b4b6f0585f2b50562fbb.jpeg",
+      "https://cdn.faire.com/fastly/92a06c1758b2b1131f1f360172f4dbe7bcc3baf32bdf63c8e33de286fb28a59f.jpeg"
+    ],
+    "createdAt": "2026-12-10T11:55:00.000Z",
+    "variations": {
+      "sizes": [
+        {
+          "label": "EU 37",
+          "abbr": "37",
+          "price": "$87"
+        },
+        {
+          "label": "EU 38",
+          "abbr": "38",
+          "price": "$87"
+        },
+        {
+          "label": "EU 39",
+          "abbr": "39",
+          "price": "$87"
+        },
+        {
+          "label": "EU 40",
+          "abbr": "40",
+          "price": "$87"
+        },
+        {
+          "label": "EU 41",
+          "abbr": "41",
+          "price": "$87"
+        },
+        {
+          "label": "EU 42",
+          "abbr": "42",
+          "price": "$87"
+        },
+        {
+          "label": "EU 43",
+          "abbr": "43",
+          "price": "$87"
+        },
+        {
+          "label": "EU 44",
+          "abbr": "44",
+          "price": "$87"
+        },
+        {
+          "label": "EU 45",
+          "abbr": "45",
+          "price": "$87"
+        },
+        {
+          "label": "EU 46",
+          "abbr": "46",
+          "price": "$87"
+        },
+        {
+          "label": "EU 47",
+          "abbr": "47",
+          "price": "$87"
+        },
+        {
+          "label": "EU 48",
+          "abbr": "48",
+          "price": "$87"
+        }
+      ],
+      "colors": [
+        {
+          "name": "Blue",
+          "hex": "#2563a6"
+        },
+        {
+          "name": "Yellow",
+          "hex": "#e5bd28"
+        },
+        {
+          "name": "Black",
+          "hex": "#1a1a1a"
+        },
+        {
+          "name": "Brown",
+          "hex": "#6e472b"
+        },
+        {
+          "name": "Red",
+          "hex": "#c82828"
+        },
+        {
+          "name": "White",
+          "hex": "#f8f8f5"
+        },
+        {
+          "name": "Green",
+          "hex": "#2f6f44"
+        },
+        {
+          "name": "Gold",
+          "hex": "#cfa33a"
+        }
+      ],
+      "hasPersonalization": true,
+      "personalizationPrompt": "Add your preferred color or personalization note"
+    }
+  },
+  {
+    "title": "Bright Yellow Moroccan Leather Babouche – Handmade Tradition",
+    "price": "$89",
+    "image_url": "/bags/bag_12_bright_yellow_morocc.png",
+    "product_url": "https://www.faire.com/product/p_k7tudhw39q",
+    "brand": "Moroccan Footwear",
+    "primary_color": "brown",
+    "primary_color_hex": "#8b5a2b",
+    "description": "SLIPPERS in Leather with Foldable Heels – Handmade Moroccan Berber Tradition\n\nExperience the elegance and comfort of handmade leather slippers with foldable heels, crafted entirely in the purest Moroccan Berber tradition.\n\nFeatures:\n\nComfortable Fit: Made from superb quality leather that becomes more flexible over time for unparalleled comfort.\n\nEasy to Wear: Slip them on effortlessly.\n\nNon-Slip Soles: Elastomer soles provide safety, durability, and lightweight support.\n\nVersatile Use: Suitable for indoors and outdoors, combining the style of shoes with the comfort of slippers.\n\nNatural Leather Tanning: 100% natural colored leather tanned with water and minerals, without chemicals.\n\n\nSizes Available: EU 37–48 (Men & Women)\nColor: Brown\nHandmade: Each pair is carefully handcrafted, ensuring a unique and authentic piece of Moroccan craftsmanship.\n\nImportant:\n\nDo not hesitate to contact me before ordering for any questions. I generally respond quickly.Custom sizes and colors available for both sandals and bags – just send me a message!",
+    "gallery": [
+      "https://cdn.faire.com/fastly/eb234952852ed37f79f530ec5f9788f4afb0837689a6c7e11a6540075b90b16c.jpeg",
+      "https://cdn.faire.com/fastly/92a06c1758b2b1131f1f360172f4dbe7bcc3baf32bdf63c8e33de286fb28a59f.jpeg",
+      "https://cdn.faire.com/fastly/3a3e3f5fb4951555f88ebbd6b8c99095dacbdcb63541e76bd6152803cdd1c61d.jpeg",
+      "https://cdn.faire.com/fastly/a7dbd7275433b009feaa80e82fa3434a0633c6ad7e14da42e79af74812e94393.jpeg",
+      "https://cdn.faire.com/fastly/8b1bb1669fe23e4bde0dc223c9c5569dd5cc775b4b63ed3433c515eadd474d11.jpeg",
+      "https://cdn.faire.com/fastly/0ea744c6a895e28d4680d0e2071b96d4ce1811f0af373a06f2f1709148e291b5.jpeg",
+      "https://cdn.faire.com/fastly/9524c8b72f3d88cfc9842ba50fac8c3ba5f7d7ffca46b22ee5ed5bb7771b9d94.jpeg",
+      "https://cdn.faire.com/fastly/e6d7e55f45477eea3e44926e42edd1b4d07d69a64a4fadf8901793cbdbc2fec2.jpeg",
+      "https://cdn.faire.com/fastly/9795c8c67e45048492484ebed4cd33d7e134fe05cac049754da3b8519c01004e.jpeg",
+      "https://cdn.faire.com/fastly/4e92bca5109e4d4c96a87afb622ccc4d526a96b1ac051ad602ce5a9ab6d8c6c0.jpeg"
+    ],
+    "createdAt": "2026-12-10T11:54:00.000Z",
+    "variations": {
+      "sizes": [
+        {
+          "label": "EU 37",
+          "abbr": "37",
+          "price": "$89"
+        },
+        {
+          "label": "EU 38",
+          "abbr": "38",
+          "price": "$89"
+        },
+        {
+          "label": "EU 39",
+          "abbr": "39",
+          "price": "$89"
+        },
+        {
+          "label": "EU 40",
+          "abbr": "40",
+          "price": "$89"
+        },
+        {
+          "label": "EU 41",
+          "abbr": "41",
+          "price": "$89"
+        },
+        {
+          "label": "EU 42",
+          "abbr": "42",
+          "price": "$89"
+        },
+        {
+          "label": "EU 43",
+          "abbr": "43",
+          "price": "$89"
+        },
+        {
+          "label": "EU 44",
+          "abbr": "44",
+          "price": "$89"
+        },
+        {
+          "label": "EU 45",
+          "abbr": "45",
+          "price": "$89"
+        },
+        {
+          "label": "EU 46",
+          "abbr": "46",
+          "price": "$89"
+        },
+        {
+          "label": "EU 47",
+          "abbr": "47",
+          "price": "$89"
+        },
+        {
+          "label": "EU 48",
+          "abbr": "48",
+          "price": "$89"
+        }
+      ],
+      "colors": [
+        {
+          "name": "Blue",
+          "hex": "#2563a6"
+        },
+        {
+          "name": "Yellow",
+          "hex": "#e5bd28"
+        },
+        {
+          "name": "Black",
+          "hex": "#1a1a1a"
+        },
+        {
+          "name": "Brown",
+          "hex": "#6e472b"
+        },
+        {
+          "name": "Red",
+          "hex": "#c82828"
+        },
+        {
+          "name": "White",
+          "hex": "#f8f8f5"
+        },
+        {
+          "name": "Green",
+          "hex": "#2f6f44"
+        },
+        {
+          "name": "Gold",
+          "hex": "#cfa33a"
+        }
+      ],
+      "hasPersonalization": true,
+      "personalizationPrompt": "Add your preferred color or personalization note"
+    }
+  },
+  {
+    "title": "Gold Leather Pointed-Toe Mules with Tassels.",
+    "price": "$45",
+    "image_url": "/bags/bag_19_gold_leather_pointed.png",
+    "product_url": "https://www.faire.com/product/p_23mmvst9bu",
+    "brand": "Moroccan Footwear",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Turn heads with these stunning handcrafted gold leather pointed-toe mules. Featuring elegant tassel details, these slip-on flats are the epitome of style and sophistication. Perfect for formal occasions, casual outings, or adding a touch of luxury to your everyday look. Their metallic finish and pointed design make them a standout piece in any wardrobe.\n\nMaterial: Premium metallic gold leather with handcrafted tassel accents.\nDesign: Slip-on mules with a pointed toe and decorative tassels for a chic touch.\nFeatures: Lightweight, durable sole with a comfortable insole for all-day wear.\nOccasion: Ideal for weddings, parties, office wear, or casual chic looks.\nCare Instructions: Clean with a soft cloth to maintain shine;avoid excessive moisture.",
+    "gallery": [
+      "https://cdn.faire.com/fastly/4dd2451f39ff8b94c5becc97fb77a3dd2b3ffbc1a85ef0d1ad2e4c593f45329f.jpeg",
+      "https://cdn.faire.com/fastly/ac7eb9bdcb6f83aeb72ab1f1a60610b84852e6e64b9615b688896a63de294d1e.jpeg",
+      "https://cdn.faire.com/fastly/b53de887fa4648ddad5595c49c0b75be3a11b90770ebb7a9deb08ef8dad18b49.jpeg",
+      "https://cdn.faire.com/fastly/31a9f6d2e4781d5ce83bfa0bbad2a110139d5279802c514f30cd7a849dbfa3bd.jpeg",
+      "https://cdn.faire.com/fastly/0d453a9c8ac1cf719ada0705415b7a9b94335623c5f014f8eda0020d37359f24.jpeg",
+      "https://cdn.faire.com/fastly/8ab41cee8d8065c1a80392bbf40581eca3c0de65d2940a522eab99fd7bea04f2.jpeg"
+    ],
+    "status": "active",
+    "updatedAt": "2026-12-21T23:14:35.282Z",
+    "createdAt": "2026-12-10T11:53:00.000Z"
+  },
+  {
+    "title": "-Handmade Openwork Rope Basket-Moroccan Palm Leaf Bag",
+    "price": "$45",
+    "image_url": "/bags/bag_40_handmade_openwork_r.png",
+    "product_url": "https://www.faire.com/product/p_tfjue82sgj",
+    "brand": "Moroccan Bags",
+    "primary_color": "brown",
+    "primary_color_hex": "#8b5a2b",
+    "description": "This bag embodies the values of Slow Fashion by being meticulously woven by hand in the souks of Morocco from palm leaves. It highlights eco-responsibility, ethics and respect for the environment. Even during the spring and summer season, dedicated to straw, this bag stands out for its personalization.\n\nWith dimensions of H35 cm x W50 cm x D30 cm, this bag combines space and elegance, allowing you to carry your essentials in style. Each measurement is approximate, as this bag is a unique piece of handmade craftsmanship.\n\nAffirm your commitment to eco-responsible fashion with this Moroccan palm leaf bag, discovering the elegance of Slow Fashion, which combines style and respect for the environment.",
+    "gallery": [
+      "https://cdn.faire.com/fastly/3c05984f8ac91acb6081fa6405ad106e8afdc803b6d0b385631e10e1a26c10e6.webp",
+      "https://cdn.faire.com/fastly/6ed87331958e6a544c36e4062cbc5cce1c70012fbeb0ec01a3610f575f111235.webp",
+      "https://cdn.faire.com/fastly/2e443af30259168f93a40fdb74f1856f1b5bc361012e1213b0d92794f74c135a.webp",
+      "https://cdn.faire.com/fastly/cbd3ae64121b4e5ef0bb5ceb4dbf4939b92816417f336718be52568f0a51aef7.webp",
+      "https://cdn.faire.com/fastly/8301f816a21e5a7c4cacf9e39915c64d02f8eac3d2557f465aa9d66573a9a429.webp"
+    ],
+    "createdAt": "2026-12-10T11:52:00.000Z",
+    "variations": {
+      "sizes": [],
+      "colors": [],
+      "hasPersonalization": true,
+      "personalizationPrompt": "Add your preferred color or personalization note"
+    }
+  },
+  {
+    "title": "Artisan Embroidered Straw Bag: Handcrafted Elegance",
+    "price": "$45",
+    "image_url": "/bags/bag_43_artisan_embroidered.png",
+    "product_url": "https://www.faire.com/product/p_zftkef6epq",
+    "brand": "Moroccan Bags",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Absolutely! Here's a description for your straw bag with an embroidered motif:\n\nElevate your accessory game with our Artisan Embroidered Straw Bag, a masterpiece of handmade craftsmanship. Each bag is meticulously woven from natural straw and features an enchanting embroidered motif, showcasing the skill and artistry of our talented artisans. Perfect for those who appreciate unique, one-of-a-kind pieces, this bag effortlessly combines style with sustainability. Whether you're strolling through markets or lounging by the beach, our Artisan Embroidered Straw Bag is sure to add a touch of charm and elegance to any ensemble. Embrace the beauty of handcrafted fashion and support ethical craftsmanship with every carry of this exquisite piece.\n⭐DETAILS:\n100% handmade piece of art.\nMaterials: Straw\nApproximate dimensions:\nLength: 50 cm\nHeight: 30 cm\nHandle Height: 50 cm",
+    "gallery": [
+      "https://cdn.faire.com/fastly/42a593e285a1e3aa3b4f1e5b6bd1ee2537c6e140492877640f9b847baf3f5883.jpeg",
+      "https://cdn.faire.com/fastly/0195fc013b01b94500f77ea299f1d0555e74c57ac28e2ba0a24e7b4e13787b69.jpeg",
+      "https://cdn.faire.com/fastly/3737b89a2bef5f920a064a9e49f704fb4783e3afa7155c4dffaaa46136a4242f.jpeg",
+      "https://cdn.faire.com/fastly/83ed4a4d7720fd5a3972840066c1454f01195ab6926fe97979746546c1c3376a.jpeg",
+      "https://cdn.faire.com/fastly/f71e4cc7e92b3dcb2ce9a5057b20fa083f0a4652b87566ddeef4ea7b01163644.jpeg",
+      "https://cdn.faire.com/fastly/87826b806ada0c05237a42cac6a985557ba209fa50273f9cafe12851c4816ec3.jpeg"
+    ],
+    "createdAt": "2026-12-10T11:51:00.000Z"
+  },
+  {
+    "title": "Artisan Leather Travelers Journal - Custom Brass Hardware",
+    "price": "$45",
+    "image_url": "/bags/bag_49_artisan_leather_trav.png",
+    "product_url": "https://www.faire.com/product/p_cd6dsqrnrp",
+    "brand": "Moroccan Bags",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Step into a world of curated elegance with our Artisan Leather Travelers Journal. This is not just a notebook; it's a testament to the tactile beauty of premium, vegetable-tanned leather and custom-forged metal. Hand-cut from a substantial hide, this refillable cover is designed to acquire a unique patina with every journey. \n\nThe rich, dark espresso leather serves as a canvas for your life's work, secured by a custom-forged, aged brass circular clasp that is as functional as it is beautiful. Every detail, from the artisan charms to the integrated, top-entry brass clip, is considered. While the premium leather is consistent, the hand-stamped or embossed motifs on the interior and cover can be customized, allowing for a personal touch within the same bespoke style. Built for the modern nomad and the conscious writer, this is premium craftsmanship for a life well-lived.\n\nPlease Note: This item includes the premium A5 leather journal cover only; notebook inserts and charms are not included. For those who wish to elevate their piece, the journal can be purchased with charms—each curated set featuring entirely unique, one-of-a-kind artisan charms to ensure your journal is unlike any other.\n\n#artisanjournal #leatherjournal #travelersnotebook #luxuryofficesupplies #sustainablecraftsmanship #handmadeleathergoods #custombrasshardware",
+    "gallery": [
+      "https://cdn.faire.com/fastly/62083d48d44913cabd44113f64f3dd86d2c8821f8fbd587bf975697e23669686.jpeg",
+      "https://cdn.faire.com/fastly/7e02e6c8248e40acd74da0abaab3b6c1c90cd88ca2bf23826b71be9f1ab3a629.jpeg",
+      "https://cdn.faire.com/fastly/09bd7c0280de8ba3a099415e87bd58d6a6c616914e81c45cd5afc332e37abcee.jpeg",
+      "https://cdn.faire.com/fastly/1f16b54ae0f46fa5ec91703ce21d2b241ec6fd81507656fc1aa18432cbd763f1.jpeg",
+      "https://cdn.faire.com/fastly/69f76df2e3a0a90c0dbc06f38f513fc33307138a4fd7678e39d5cab0ae5f3ec6.jpeg"
+    ],
+    "status": "active",
+    "updatedAt": "2026-12-21T23:15:35.781Z",
+    "createdAt": "2026-12-10T11:50:00.000Z",
+    "variations": {
+      "sizes": [],
+      "colors": [],
+      "hasPersonalization": true,
+      "personalizationPrompt": "Add your preferred color or personalization note"
+    }
+  },
+  {
+    "title": "Artisan Woven Raffia & white Leather Tote Bag with Tassel",
+    "price": "$45",
+    "image_url": "/bags/bag_52_artisan_woven_raffia.png",
+    "product_url": "https://www.faire.com/product/p_3ffnppwh54",
+    "brand": "Moroccan Bags",
+    "primary_color": "yellow",
+    "primary_color_hex": "#ffd700",
+    "description": "Handmade Moroccan Straw Tote Bag – a stylish boho accessory designed for boutiques, beach shops, and lifestyle retailers.\nBring natural texture and effortless summer style to your collection with this handwoven straw tote bag, crafted in Morocco with traditional artisan techniques. Featuring elegant Moroccan-inspired handles, soft suede details, a decorative tassel, and a secure metal clasp, this basket tote combines fashion and functionality.\nPerfect for beach days, summer travel, shopping, resort wear, and everyday styling, this lightweight yet durable woven bag offers a premium handmade look customers love.\nProduct Features:\n• Handmade woven straw body\n• Moroccan craftsmanship\n• Suede handles & strap details\n• Decorative tassel accent\n• Secure metal clasp closure\n• Lightweight and durable design\n• Natural boho style\nAvailable Sizes:\n• Small: approx. 10–12\" x H8\"\n• Medium: approx. 14\" x H10–12\"\n• Large: approx. 16\" x H12\"\n• XL: approx. 20\" x H16\"\nIdeal for:\n✓ Boutique collections\n✓ Beach & resort stores\n✓ Summer accessories\n✓ Bohemian fashion retailers\n✓ Gift shops\nMade in Morocco.\nMoroccan straw bag\nwoven straw tote\nhandmade beach bag\nboho tote bag\nsummer tote bag\nstraw basket bag\nnatural fiber bag\nresort accessory\nartisan handbag\nMoroccan basket\nbeach tote wholesale\nbohemian handbag\nvacation bag\neco friendly tote\nhandmade straw purse",
+    "gallery": [
+      "https://cdn.faire.com/fastly/a8175b42d6b815ccccdb4f38e268afb03aea8e0cdfb003e366eb15c707d70168.png",
+      "https://cdn.faire.com/fastly/cbea591e3cbd3cbe6f369c442fb5cc0a3ab50a391d3716384513d28ce6ace635.png",
+      "https://cdn.faire.com/fastly/a77d5fff2839aa40a2237d91eae0a7d2bbd223d32bf9bcc7757f5daed8a12262.png",
+      "https://cdn.faire.com/fastly/d84af442f8fe7bb841ce7616c82a9fb0f1c5c5a573238c4ca309dd78c63e82a8.png",
+      "https://cdn.faire.com/fastly/1cea6ce58ef39efce42a08167567171481d3152e257f95769479d6ed317b2d37.png",
+      "https://cdn.faire.com/fastly/d4b2b8f404ff7422c26c6c10aa5954ec6c1bda38952b041f49e69a6466f80c69.png",
+      "https://cdn.faire.com/fastly/d2cdd3979780487ea67f47020173b310ac297cc92bfdeadc4b5419d5f0f6290c.png",
+      "https://cdn.faire.com/fastly/4c9e1f20a47ffbccc72c675f13378922b053b99a084467138dd520c945e9f915.png",
+      "https://cdn.faire.com/fastly/986fd50cd5671658aa895584ad7a374086ac3c9c9faee81f6ad43f0a69ed3319.png",
+      "https://cdn.faire.com/fastly/8e772491e52fc285917b9821751065f110b11ae400b2f6923ab0f45a323f11da.png",
+      "https://cdn.faire.com/fastly/023bc2525762728e8be6088ad4aa52964ff99348ceec474cd8088c7dd9c90a20.png",
+      "https://cdn.faire.com/fastly/61d56236bc205f4ecfb53b80ce56cf88a8c7753886071575a807131a49bb0aa8.png",
+      "https://cdn.faire.com/fastly/2d212a37a4f2519b5f466776c46e851014daa4fddc825c0b48b4aced853be17d.png",
+      "https://cdn.faire.com/fastly/2f55f57396f6b9ec669b48aaac541129a31349bbd7ae612f96ade1796b594800.png",
+      "https://cdn.faire.com/fastly/039285ea879ba2b44a6f3bc96675d82edd626aa8abc435618639a3927fdaee6a.png"
+    ],
+    "createdAt": "2026-12-10T11:49:00.000Z",
+    "variations": {
+      "sizes": [
+        {
+          "label": "Small",
+          "abbr": "S",
+          "price": "$31"
+        },
+        {
+          "label": "Medium",
+          "abbr": "M",
+          "price": "$38"
+        },
+        {
+          "label": "Large",
+          "abbr": "L",
+          "price": "$45"
+        },
+        {
+          "label": "XL",
+          "abbr": "XL",
+          "price": "$52"
+        }
+      ],
+      "colors": [],
+      "hasPersonalization": false,
+      "personalizationPrompt": ""
+    }
+  },
+  {
+    "title": "Artisan Woven Straw Bag with Red Pom Heart & Leather",
+    "price": "$45",
+    "image_url": "/bags/bag_53_artisan_woven_straw.png",
+    "product_url": "https://www.faire.com/product/p_a59wm7pe69",
+    "brand": "Moroccan Bags",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Indulge in artisanal luxury with our 'Amour' Woven Straw Tote. Meticulously handcrafted by skilled artisans using sustainably sourced natural palm leaf, this bag embodies true craftsmanship. A vibrant, plush red pom-pom heart serves as a tactile focal point, juxtaposed against rich, authentic saddle leather handles and a refined red lining. Perfect for discerning travelers and collectors of unique, sustainable fashion, this tote is an heirloom piece designed to make a statement, combining rustic charm with sophisticated elegance. Embrace conscious luxury that tells a story.\n\nHandwoven straw tote\n\nArtisan crafted handbag\n\nSustainably sourced basket bag\n\nLuxury resort wear accessory\n\nPom-pom heart basket\n\nEthical luxury market bag\n\nSustainable fashion statement piece",
+    "gallery": [
+      "https://cdn.faire.com/fastly/8e7989f73334fc3621abede8913ee7809fb152d2009ee32edbcd01ca2323b920.png",
+      "https://cdn.faire.com/fastly/b99fce6aac8a95f204cbf9d7cfda4f7e4d011862528f348a63a6890c41e34b52.png",
+      "https://cdn.faire.com/fastly/e9df4e1ada0ba8c687c69587294871f91ac2f755c7b7913787a73d69aefac97b.png",
+      "https://cdn.faire.com/fastly/a538587b750231e89394b493d5994270754b1f7d4e98e5e3d6dd1a359146cb05.png",
+      "https://cdn.faire.com/fastly/855c3c9714a7627580a7c87910ffff196ab5e5f5f5cf1365350865394df8e524.png",
+      "https://cdn.faire.com/fastly/c73d284bba4b5cdf2017ddea6a42c3c8207b34bcc53dc06a64cda18ef5e79f4b.png",
+      "https://cdn.faire.com/fastly/c566889a0e52cf1876502fc06f50085a755e0376bfe67b5781cc192424270b76.png",
+      "https://cdn.faire.com/fastly/f07d0e2557ee844cf9be58acc95cf9beabe7554c8b05b7179cacb777e76fac89.png",
+      "https://cdn.faire.com/fastly/8e7989f73334fc3621abede8913ee7809fb152d2009ee32edbcd01ca2323b920.png"
+    ],
+    "createdAt": "2026-12-10T11:48:00.000Z"
+  },
+  {
+    "title": "Artisan Woven Straw Tote | Hand-Embroidered Floral Basket",
+    "price": "$45",
+    "image_url": "/bags/bag_56_artisan_woven_straw.png",
+    "product_url": "https://www.faire.com/product/p_gfkehq8bph",
+    "brand": "Moroccan Bags",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Indulge in conscious luxury with the 'Coral Bloom' Artisan Woven Tote. Meticulously hand-crafted from sustainably sourced Mediterranean palm fiber, this basket is more than an accessory; it's a testament to heritage craftsmanship. Our master weavers in Morocco utilize traditional techniques to create the durable, beautifully textured body, which is then paired with premium, vegetable-tanned natural leather handles for lasting comfort and style. The defining feature is the intricate, hand-embroidered floral motif—vibrant coral blossoms with tactile centers and deep green stems—making each piece a unique work of art. This is a bag for the discerning traveler and conscious collector, perfect for a chic resort look or an elevated market visit. Embrace sustainable elegance that tells a story.\n\n \nArtisan Woven Straw Basket\n\nSustainable Luxury Beach Bag\n\nHand-Embroidered Floral Tote\n\nMediterranean Palm Fiber Bag\n\nEthical Bohemian Chic\n\nUnique Handcrafted Market Tote\n\nPremium Leather Handle Basket",
+    "gallery": [
+      "https://cdn.faire.com/fastly/eba7f52a31dd374044f83f8b8eb1be8415b06d5ab77f3bfb0033247574417676.png",
+      "https://cdn.faire.com/fastly/1e5ec423d1166651f88eb46089fb7a6cdc3f62c2bc27d724d7411ca3a24c630a.png",
+      "https://cdn.faire.com/fastly/aff1664237158824258a60c38194b9634e3e4af9567b1baffd582cc9e50a2d3c.png",
+      "https://cdn.faire.com/fastly/ed1f7bd9bd86075ee1fa396685548e90878d0cc7f2c8fee0c240edce0d574bdf.png",
+      "https://cdn.faire.com/fastly/7b7a842a47b9cc5931fbc719fc5dcf22bb48e7bccb96f654570d75ffca14dd23.png",
+      "https://cdn.faire.com/fastly/7a76a860a5a289070a43006184118c3631288059e9651eae6bf7479129b720d6.png",
+      "https://cdn.faire.com/fastly/cf5d6f9ee17cfe7d3ae6c534e51e53bd285e75c120afd5df5288b560cc9e9929.png"
+    ],
+    "status": "active",
+    "updatedAt": "2026-12-21T23:16:05.578Z",
+    "createdAt": "2026-12-10T11:47:00.000Z"
+  },
+  {
+    "title": "Authentic Moroccan Straw Bag with  Leather handles",
+    "price": "$45",
+    "image_url": "/bags/bag_58_authentic_moroccan_s.png",
+    "product_url": "https://www.faire.com/product/p_34nkxsan4q",
+    "brand": "Moroccan Bags",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Indulge in the allure of Moroccan craftsmanship with our exquisite Straw Bag adorned with a playful Flamingo design. Each piece is meticulously handcrafted by skilled artisans, ensuring unparalleled quality and attention to detail. Made from natural straw and featuring sumptuous leather handles, this bag seamlessly blends rustic charm with modern elegance. Whether you're strolling along sandy beaches or exploring bustling markets, this versatile accessory effortlessly elevates any ensemble. Embrace the spirit of adventure and add a touch of exotic flair to your wardrobe with our Moroccan-inspired masterpiece.\n\nProduct Dimensions:\n\nWidth: 52cm\nHeight: 33cm\nHandle Length: 66cm\nPlease note that all sizes are approximate.",
+    "gallery": [
+      "https://cdn.faire.com/fastly/9f49737f8e2ee512478de1e9cbcfecc3231c18af36d1f20bc2b4a1fe603d037c.jpeg",
+      "https://cdn.faire.com/fastly/1e87941b63a6cf8e30b4636cd39451ca59dccd1d8be4194a1bff1d6061c23205.jpeg"
+    ],
+    "createdAt": "2026-12-10T11:46:00.000Z"
+  },
+  {
+    "title": "Beach Ready Straw Basket Bag",
+    "price": "$45",
+    "image_url": "/bags/bag_61_beach_ready_straw_ba.png",
+    "product_url": "https://www.faire.com/product/p_nfk8wjmct3",
+    "brand": "Moroccan Bags",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Embrace beach days with style and functionality using this chic straw basket bag. Perfect for carrying all your essentials—towels, books, and snacks—this bag features durable leather handles. The combination of natural straw material and minimalist design offers a versatile look that fits any casual occasion. Get ready to relax and enjoy your day with this elegant and practical straw basket bag.\n\nDimensions (approx):\n\nL – 40 cm, W – 16 cm, H – 27 cm\nL – 15,7 in, W – 6,29 in, H – 10,62 in",
+    "gallery": [
+      "https://cdn.faire.com/fastly/db1c6bf869a930dc53022d1474b3fd9fd16d502c7413c95e8945ce0fad5dd117.webp",
+      "https://cdn.faire.com/fastly/3245532dc34fdb6092bff16a8477f914ba8bde091e0502248d043d27e140b66f.webp",
+      "https://cdn.faire.com/fastly/5eba781b7c6acbcb1217d7a10592e763825007e9b1963714306f7097f3f913dd.webp"
+    ],
+    "createdAt": "2026-12-10T11:45:00.000Z"
+  },
+  {
+    "title": "Big Straw Tote Bag - Double leather handles",
+    "price": "$45",
+    "image_url": "/bags/bag_66_big_straw_tote_bag.png",
+    "product_url": "https://www.faire.com/product/p_cfvreb4xpt",
+    "brand": "Moroccan Bags",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "This Large Valentine's Day Straw Tote Bag is the perfect accessory for any outing, whether you're running errands, heading to the beach, or just spending a day out with your loved one. Made from high-quality straw and featuring double leather handles, this bag is both practical and fashionable.\n\nThe large size of this tote bag is perfect for carrying all of your essentials, and the double leather handles provide a comfortable and stylish way to carry your belongings. The natural straw material adds a touch of rustic charm to any outfit, and the brown leather handles add a touch of sophistication.\n\nThis tote bag is environmentally friendly and durable, making it a great choice for those who want to make a positive impact on the planet. The natural straw color is a classic and timeless look that pairs well with a variety of outfits, and the brown leather handles add a touch of sophistication.",
+    "gallery": [
+      "https://cdn.faire.com/fastly/5140eded733d5665aa79b687cf7d61beed196eac1fdde8c75033e164421c1135.webp",
+      "https://cdn.faire.com/fastly/e0bfc165bfac7f58fffd22c061fb24b174353a23f50bfe7a4ad1104206c2b314.webp",
+      "https://cdn.faire.com/fastly/04aa5d5f41ff2c1f243a721792eff28904c15fc7283069d010e5c51352817fb4.webp"
+    ],
+    "createdAt": "2026-12-10T11:44:00.000Z"
+  },
+  {
+    "title": "BLACK Straw and Leather Tote Basket",
+    "price": "$45",
+    "image_url": "/bags/bag_67_black_straw_and_leat.png",
+    "product_url": "https://www.faire.com/product/p_kssgkxa468",
+    "brand": "Moroccan Bags",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "mmerse yourself in authentic Moroccan craftsmanship with this handmade tote basket from Marrakech, designed by passionate artisans. Woven from natural palm straw and adorned with black embroidery inspired by Berber motifs, this bag embodies ancestral Moroccan know-how.\n\nEach basket is entirely handmade, with meticulous attention to detail, ensuring a unique and authentic piece. The hand-sewn genuine leather handles ensure a comfortable grip and great durability.\n\nDimensions\n📏 Length: 50 cm x Height: 30 cm x Width: 28 cm\n📏 Handles: 25 cm\n\nMaterials\n🌿 Palm straw hand-woven in Marrakech\n🐄 Genuine leather, handcrafted",
+    "gallery": [
+      "https://cdn.faire.com/fastly/df167e9ebbd6aa0b68522d995ad7bef9cdfc18e6d1b67eac18d2b16a5850ad40.jpeg",
+      "https://cdn.faire.com/fastly/109d039f22ab8994f7deaf893b4adb4a21d4171e3f478c4c9e1b7aa8799651a0.jpeg",
+      "https://cdn.faire.com/fastly/bfba57c328a0d961a97df0dd884ddf3ef3340a1dd9b1ffb173a33a8a46f41cf2.jpeg"
+    ],
+    "createdAt": "2026-12-10T11:43:00.000Z"
+  },
+  {
+    "title": "Chic Straw Tote: Handcrafted with Premium Leather Handles",
+    "price": "$45",
+    "image_url": "/bags/bag_72_chic_straw_tote__han.png",
+    "product_url": "https://www.faire.com/product/p_wgwzc4385v",
+    "brand": "Moroccan Bags",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Immerse yourself in artisanal luxury with our exquisite straw tote, meticulously handcrafted and adorned with premium leather handles. Each bag is a testament to the skilled craftsmanship of our artisans, ensuring both durability and timeless style. The natural straw exudes rustic charm, while the sleek leather handles add a touch of sophistication. Spacious and versatile, this tote is perfect for daily errands, beach days, or weekend getaways. Elevate your ensemble with the effortless elegance of our straw tote, a must-have accessory for the modern adventurer.\n\nRest assured, our French basket is entirely handcrafted in our workshops, reflecting the highest level of artistry and attention to detail.\n\nApproximate Dimensions:\n\nHeight: 12 inches (30 cm)\nWidth: 20 inches (50 cm)\nDepth: 5 inches (13 cm)",
+    "gallery": [
+      "https://cdn.faire.com/fastly/d2ff69bd4f1e96bb72d329c05de0523019ad55ccd94f9b14660f3d341ad81493.jpeg",
+      "https://cdn.faire.com/fastly/f1b62f4cdd4946e300c49874e5510359b5ca32e995794d4cee2cde0f0502e086.jpeg",
+      "https://cdn.faire.com/fastly/f2b5d1a533269ddce254ff16e3ea9db4c50ccede5b52cd535d9ebd2d52da2a96.jpeg"
+    ],
+    "createdAt": "2026-12-10T11:42:00.000Z"
+  },
+  {
+    "title": "Custom Personalized Straw Tote Bag | Embroidered Beach Baske",
+    "price": "$45",
+    "image_url": "/bags/bag_75_custom_personalized.png",
+    "product_url": "https://www.faire.com/product/p_vvkf9cwyhz",
+    "brand": "Moroccan Bags",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Handmade Personalized Straw Tote Bag – a stylish and eco-friendly accessory designed for boutiques, gift shops, and coastal retailers.\nThis custom woven beach tote is handcrafted from 100% natural palm leaf straw and features a beautiful embroidered personalization option, making every piece unique. Perfect as a beach bag, summer tote, market basket, resort accessory, or personalized gift.\nEach bag is handmade in Morocco with traditional craftsmanship, combining natural materials with a modern boho style that customers love.\nProduct Details:\n• Material: 100% Natural Palm Leaf Straw\n• Style: Handmade woven straw tote / beach basket\n• Size: Approx. 43 x 37 x 24 cm (17 x 14.6 x 9.5 in)\n• Personalization: Custom name or text embroidery\n• Handmade in Morocco\n• Eco-friendly natural fiber design\nGreat for:\n✓ Boutique stores\n✓ Beach & resort shops\n✓ Summer collections\n✓ Gift shops\n✓ Bohemian lifestyle retailers\nCustomization available: Add a customer name, special text, colors, pompom styles, or embroidery requests.\npersonalized straw bag\ncustom straw tote\nembroidered tote bag\nbeach tote bag\nwoven straw bag\nMoroccan straw basket\nhandmade tote bag\nboho beach bag\nsummer accessories\nresort accessories\nnatural fiber bag\nmarket basket\npersonalized gift\neco friendly bag\nwholesale beach bags",
+    "gallery": [
+      "https://cdn.faire.com/fastly/bae07e3dafc6b1dc16bb32508e246e08bb29c53c40c53156e49e2bb23ef3f608.png",
+      "https://cdn.faire.com/fastly/e8b6f0d54eae5598b7fe60ea14a336fabefc027d1a28227c405eb484fb8ef08c.png",
+      "https://cdn.faire.com/fastly/3f972d319612d6e9ffe8535737c07a1c73a25e2ab9c742b25c02f302ee870c54.png",
+      "https://cdn.faire.com/fastly/de592596bb371796a46d9db5b5d57a5798d6a00966225b5965c725b58bb65930.png",
+      "https://cdn.faire.com/fastly/02b0f790658ed4bec9ea0b3915a5df31b5f5f61dc114623206d2de028b9d7361.png",
+      "https://cdn.faire.com/fastly/976747bc303ad3a11cec822a3e55395727cc4c0fab8ae676aa2bdfd904874507.png",
+      "https://cdn.faire.com/fastly/02b0f790658ed4bec9ea0b3915a5df31b5f5f61dc114623206d2de028b9d7361.png",
+      "https://cdn.faire.com/fastly/13069ed4bd71002a552a5dce8ac5e4295af8d120a0af8d457a159166f67e0a03.png",
+      "https://cdn.faire.com/fastly/3f972d319612d6e9ffe8535737c07a1c73a25e2ab9c742b25c02f302ee870c54.png",
+      "https://cdn.faire.com/fastly/d46a64d1da109b819fc9de46731d9ad1f63c8ac41bd267f5e8b8c86cfcaf5dc5.png",
+      "https://cdn.faire.com/fastly/30ada6cee7a955905fc3004ed896dd5d42d40fc36dca7034d6ab49b47c367997.png"
+    ],
+    "createdAt": "2026-12-10T11:41:00.000Z",
+    "variations": {
+      "sizes": [],
+      "colors": [
+        {
+          "name": "Natural",
+          "hex": "#d6bf96"
+        },
+        {
+          "name": "Black",
+          "hex": "#1a1a1a"
+        },
+        {
+          "name": "Pink",
+          "hex": "#e58fb0"
+        },
+        {
+          "name": "Red",
+          "hex": "#c82828"
+        },
+        {
+          "name": "Pastel Blue",
+          "hex": "#8eb8d9"
+        },
+        {
+          "name": "White",
+          "hex": "#f8f8f5"
+        }
+      ],
+      "hasPersonalization": true,
+      "personalizationPrompt": "Add your preferred color or personalization note"
+    }
+  },
+  {
+    "title": "Evil Eye Straw beach bag, bridesmaid beach bag",
+    "price": "$45",
+    "image_url": "/bags/bag_78_evil_eye_straw_beach.png",
+    "product_url": "https://www.faire.com/product/p_293cub66sx",
+    "brand": "Moroccan Bags",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Introducing our charming Mini Straw Basket with an Eye 👁️, a delightful and whimsical creation perfect for your Etsy shop. Handcrafted with care and attention to detail, this unique piece seamlessly blends traditional craftsmanship with a touch of mystique.\n\nMeasuring approximately [dimensions], our Mini Straw Basket features a circular design that exudes warmth and rustic elegance. Carefully woven from natural straw 🌾, the basket embodies the essence of nature, bringing a sense of authenticity to any setting. The intricate weaving technique adds texture and depth to the piece, showcasing the artisanal skill that goes into its creation.",
+    "gallery": [
+      "https://cdn.faire.com/fastly/8a8406423127f5c3dad2c2084ee30c05543e223a7e08444452d1a690a8a8c4f0.jpeg",
+      "https://cdn.faire.com/fastly/dc2d0af1e4f803eaff0a60f1fa643219c24a8a034e0d2ecd002aa24641875efa.jpeg",
+      "https://cdn.faire.com/fastly/2dc95d1acba5885f030529211afb31c27668643c24820f55242f6cfc3dc48133.webp",
+      "https://cdn.faire.com/fastly/be3e24ceb27dd906545833e8393c26050f66c177bb56e2c6630a79538dfd1157.jpeg",
+      "https://cdn.faire.com/fastly/4a8342eac032d6b9a3dfbe3110e007779d91e278d34ff43848233b18d994eadd.webp",
+      "https://cdn.faire.com/fastly/c5dd3da4aef304f8a98291d77be4032526f2bec33eab7662eb3f0b3160bd85f0.jpeg"
+    ],
+    "createdAt": "2026-12-10T11:40:00.000Z"
+  },
+  {
+    "title": "Artisan Handwoven Straw Basket with Floral Embroidery",
+    "price": "$45",
+    "image_url": "/bags/bag_80_artisan_handwoven_st.png",
+    "product_url": "https://www.faire.com/product/p_s7gb2z7r6f",
+    "brand": "Moroccan Home",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Featuring striking red floral embroidery, this artisan-crafted straw basket adds a unique charm to your everyday activities. Ideal for shopping, picnics, or enhancing your home décor, it combines practicality with style. Crafted from sturdy natural straw, it’s lightweight and easy to carry, making it suitable for a variety of purposes. Dimensions: 34 x 21 x 18 cm (13.3 x 8.2 x 7.0 inches).",
+    "gallery": [
+      "https://cdn.faire.com/fastly/1a03ebd7b2b04aabedf1af18f7aa48e714621471204c173706de3f86cc255370.png",
+      "https://cdn.faire.com/fastly/ddbe462b44c35b0470f0b658d4c8cc60e1165317ad6921b44d735d2a3d3e0aee.png",
+      "https://cdn.faire.com/fastly/529fcbc7d26abb95de6481eb0e41c719fbc45a2b2e44bf7b27d5c4214f18f5c3.png",
+      "https://cdn.faire.com/fastly/fce0cbcb4e182e371b9449f0014aaffc73d79c85e9af5623bccf538160e7cf55.png"
+    ],
+    "createdAt": "2026-12-10T11:39:00.000Z"
+  },
+  {
+    "title": "French Market Basket with Leather Handles",
+    "price": "$45",
+    "image_url": "/bags/bag_85_french_market_basket.png",
+    "product_url": "https://www.faire.com/product/p_tmvkaxbqj6",
+    "brand": "Moroccan Home",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Indulge in the quintessential charm of the French market with our exquisite market basket, adorned with sturdy leather handles. Handcrafted with care, each basket exudes timeless elegance and artisanal craftsmanship. Perfect for leisurely strolls through local markets or as a stylish storage solution at home, this piece effortlessly combines functionality with French-inspired sophistication.\nDimensions: 35cm Tall / 55cm",
+    "gallery": [
+      "https://cdn.faire.com/fastly/8f0b75f5a47bfc3d18962b494e0c834ba9a88c1f16190f0a9bb0cf6b927cec0c.jpeg",
+      "https://cdn.faire.com/fastly/176979b461c287e7438571adb38d57eaa21c6363d5fdf78ec07be71485bc973d.jpeg",
+      "https://cdn.faire.com/fastly/4779abb666df61e501c541b31570baeda7884023ab6d9038c74d75415840068c.jpeg",
+      "https://cdn.faire.com/fastly/cdf39af988140b2e4c85fde2c1bb3a6ee7edeba591ef299998f4a105d4fa237f.jpeg",
+      "https://cdn.faire.com/fastly/4141427673d39f9925cc3434ed633ffb521f85f935d29c473e62b6d29ec0ace8.jpeg"
+    ],
+    "createdAt": "2026-12-10T11:38:00.000Z"
+  },
+  {
+    "title": "Ghost Trick or Treat Basket: Woven Halloween Candy Tote",
+    "price": "$45",
+    "image_url": "/bags/bag_89_ghost_trick_or_treat.png",
+    "product_url": "https://www.faire.com/product/p_butyem4hbb",
+    "brand": "Moroccan Home",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Add a spooky yet charming touch to Halloween with this handmade woven basket featuring a playful ghost design! Perfect for kids to collect candy, for gifting as a “boo basket,” or as a unique Halloween home décor piece.\n\nFeatures & Details\n\n- Design: Natural woven straw/basket base with a playful monster face (black applique/paint/stitch detail) – bold eyes, cheek accents, “stitched” mouth.\n\n- Use Cases:\n• Trick or treat candy basket\n• Halloween party décor or table centerpiece\n• Gift basket filler or “boo” basket\n• Everyday storage piece after Halloween (toys, accessories, etc.)\n\n- Materials & Craftsmanship: High quality woven straw or similar natural fibers, hand-crafted or embroidered / stitched details. Strong handles, lightweight but sturdy.",
+    "gallery": [
+      "https://cdn.faire.com/fastly/0de30d4ca7978080de73fdb26a507eb537ba44a4c6081c74bb181d8bca34ae55.jpeg",
+      "https://cdn.faire.com/fastly/8b084712cecd041dd2b2fdc47a5403eb428b27508212149fd393ec16cfb07b0e.jpeg",
+      "https://cdn.faire.com/fastly/de3485d8fbdaabdfd657da61a9803d19c5ba7fca6aa553cea077b89a4a575197.jpeg"
+    ],
+    "createdAt": "2026-12-10T11:37:00.000Z"
+  },
+  {
+    "title": "Hand-woven palm leaf storage with leather trim",
+    "price": "$45",
+    "image_url": "/bags/bag_91_hand_woven_palm_leaf.png",
+    "product_url": "https://www.faire.com/product/p_g2rna7jvxr",
+    "brand": "Moroccan Home",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Natural Craftsmanship with a Touch of Elegance\nThe Basket with Leather combines authentic Moroccan palm weaving with refined genuine leather details for a timeless, versatile design that elevates any space.\nDimensions: Ø 14cm x 14cm H (Small)\nMaterials: 100% natural palm leaf with genuine leather trim and handle\nColor: Natural palm with leather accents\nOrigin: Handmade in Morocco\nFeatures:\n\nHandwoven palm leaf with leather detailing\nDurable yet lightweight construction\nLeather handle for easy carrying\nTraditional Moroccan craftsmanship\nElegant rustic charm\n\nPerfect for: Small plant pot cover, succulent planter, bathroom organizer, jewelry holder, keys catch-all, desk accessories, cosmetics storage, gift basket, decorative accent, countertop organizer\nThis beautiful basket blends function with artistry—the soft leather trim elevates its rustic, bohemian charm while maintaining practical versatility. Ideal for modern, minimalist, Scandinavian, coastal, or boho interiors.\nPlease note: Each piece is individually handmade with natural variations in texture and color, making every basket unique. Store in a dry place to preserve natural quality. ✨",
+    "gallery": [
+      "https://cdn.faire.com/fastly/bf3d01742f58e7960c249a5d88a820d1e9c328edc9f70f1f8cfb584ad5135e98.webp",
+      "https://cdn.faire.com/fastly/14bbf4d822e5c0d20490d7f12b57aad5c7a3544c2db76699741b87a0a338ae94.webp"
+    ],
+    "createdAt": "2026-12-10T11:36:00.000Z"
+  },
+  {
+    "title": "Handcrafted Moroccan Palm Leaf Tote with Leather Handles",
+    "price": "$45",
+    "image_url": "/bags/bag_93_handcrafted_moroccan.png",
+    "product_url": "https://www.faire.com/product/p_kv3nkqnyb5",
+    "brand": "Moroccan Home",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Discover our stunning handcrafted Moroccan palm leaf tote, made from natural materials. This elegant basket combines practicality and style, featuring sturdy leather handles for easy carrying. Perfect for your shopping trips, beach outings, or as a decorative element in your home.\n\nProduct Features:\n\nSize: Medium\nLength: 30 cm (11.5 inches)\nHeight: 18 cm (7 inches)\nMaterials: Moroccan palm leaf and leather\nUsage: Ideal for storage, shopping, or as a handbag\n\nAdd a touch of artisanal charm to your everyday life with this practical and stylish tote, designed to last.",
+    "gallery": [
+      "https://cdn.faire.com/fastly/fcaa02de7318b778fa1d33afafc2e09fbfe5a7a16e6bc9ee3cfd9619a5ce92de.png",
+      "https://cdn.faire.com/fastly/d74f99014a4a8743176e4426818e76593e5fa3e66e432a3e27b3eca8cf348534.png",
+      "https://cdn.faire.com/fastly/10683fac915da067d5d52835dcae48a8fd509a44dbbc9e47ab91532e29eac086.png",
+      "https://cdn.faire.com/fastly/df36cbfb258609c19147c93ad379283c479ca6d5da1a0d8e9544627445bd56b5.png",
+      "https://cdn.faire.com/fastly/8c292eb8b527b0b6432d961e6562f24500f03adab7adc4886ab094deefa0c7c0.jpeg"
+    ],
+    "createdAt": "2026-12-10T11:35:00.000Z"
+  },
+  {
+    "title": "Handcrafted Straw Basket with Embroidered Floral Design",
+    "price": "$45",
+    "image_url": "/bags/bag_95_handcrafted_straw_ba.png",
+    "product_url": "https://www.faire.com/product/p_67szr97frk",
+    "brand": "Moroccan Home",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Experience the beauty of this handcrafted straw basket, featuring eye-catching red floral embroidery. Perfect for carrying groceries, enjoying a picnic, or using as decorative storage, it combines traditional craftsmanship with a colorful touch. Made from durable natural straw, it’s both lightweight and easy to handle. A practical and stylish accessory for everyday activities. Dimensions: 34 x 21 x 18 cm (13.3 x 8.2 x 7.0 inches).",
+    "gallery": [
+      "https://cdn.faire.com/fastly/ec24209c141ab632293e3c1b2e80f36601d54c2b701f2b8615a15c71e66b2f2d.png",
+      "https://cdn.faire.com/fastly/b44bb231ca5c65df279261d6a337bc60a84db01a9d6776e3361a155d479398ff.png",
+      "https://cdn.faire.com/fastly/d9259244162f1176fbccfd58814b9b1af0deec89f6141832f737ac41d12dba77.png",
+      "https://cdn.faire.com/fastly/9e22c8887c683811ee8c914ac75d4081b3f2f8457063849269920f00a42e63aa.png"
+    ],
+    "createdAt": "2026-12-10T11:34:00.000Z"
+  },
+  {
+    "title": "Handcrafted Straw Basket with Hearts Design",
+    "price": "$45",
+    "image_url": "/bags/bag_96_handcrafted_straw_ba.png",
+    "product_url": "https://www.faire.com/product/p_7cr3rsctjx",
+    "brand": "Moroccan Home",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "ntroducing our Personalized Straw Baskets – the perfect blend of style, functionality, and eco-friendliness. These baskets are handcrafted using natural palm leaves, making them not only durable but also a sustainable choice for your home.\n\nThese versatile baskets can be used for a variety of purposes, from storing personal items to serving as a unique decoration for special occasions such as baby showers, weddings, birthdays, and bachelorette parties. They are also great for kids to use as a purse or Easter basket. \nMaterial: 100% Straw Basket by palm leaf.\n\n Approx size : 34 x 21 x 18 cm (13.3 x 8.2 x 7.0 inches).",
+    "gallery": [
+      "https://cdn.faire.com/fastly/6bba83319898384a9d306f25e58bb516ae95678f7eec43f5b58c6871f8dfe95a.jpeg",
+      "https://cdn.faire.com/fastly/bfecf4ddaf117275e4e9a2d22d60d143b05c06155cba95ec29410981d27499c8.jpeg",
+      "https://cdn.faire.com/fastly/33bab1d3d7a3c0effbb85f1992ff8894b66c45cae11679540a9c914f19e7e5f5.jpeg",
+      "https://cdn.faire.com/fastly/ca49859041c73d15390cb3e89ae5a3f27a8859107adea55d0ac3d57dc9b3f489.jpeg"
+    ],
+    "createdAt": "2026-12-10T11:33:00.000Z",
+    "variations": {
+      "sizes": [],
+      "colors": [],
+      "hasPersonalization": true,
+      "personalizationPrompt": "Add your preferred color or personalization note"
+    }
+  },
+  {
+    "title": "Handcrafted Straw Tote Featuring Leather Handles and Sequins",
+    "price": "$45",
+    "image_url": "/bags/bag_97_handcrafted_straw_to.png",
+    "product_url": "https://www.faire.com/product/p_t4hw8hvw5b",
+    "brand": "Moroccan Home",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "This stunning handmade straw tote features a lively gold and pink sequin design, complemented by sturdy leather handles that offer both elegance and comfort. It's perfect for beach days, shopping trips, or as a standout piece in your boho-chic collection. The roomy interior combines functionality with a glamorous touch.\n\nDimensions: Approximately 43 x 37 x 24 cm (17 x 9.5 x 14.6 inches)\n\nMade from natural straw, leather handles, and hand-applied gold and pink sequins\nThoughtfully crafted by skilled artisans\nIdeal for bachelorette parties, summer gatherings, or everyday use\nA fashionable and eco-friendly accessory for any occasion",
+    "gallery": [
+      "https://cdn.faire.com/fastly/88e109a693029eb07d3f5630f3301106ad1f9560752e572ba4d8e880080f688c.png",
+      "https://cdn.faire.com/fastly/40d353f10b6994fe4e07bbd41f41ba1c36963840a55be5ef470d5328cbee411a.png"
+    ],
+    "createdAt": "2026-12-10T11:32:00.000Z"
+  },
+  {
+    "title": "Handmade Embroidered Straw Basket",
+    "price": "$45",
+    "image_url": "/bags/bag_98_handmade_embroidered.png",
+    "product_url": "https://www.faire.com/product/p_d6uwjs6f4u",
+    "brand": "Moroccan Home",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Immerse your space in the rustic elegance of our Moroccan Berber Straw Storage Basket. Handcrafted with care by skilled artisans, this basket combines traditional Berber craftsmanship with contemporary style. Adorned with intricate embroidery, each piece tells a story of cultural heritage and artisanal skill. Perfect for storing blankets, magazines, or daily essentials, this versatile basket adds a touch of handmade charm to any room. Elevate your home decor with the timeless beauty of our Moroccan Berber Straw Storage Basket\nDimensions:\n.Medium: Height 28 / Diameter 26\n-Large: Height 40 / Diameter 38",
+    "gallery": [
+      "https://cdn.faire.com/fastly/7f76863bcfb08a4887b9e8dd7208f4584936276780e98dbea9805a56f7c45fd4.jpeg",
+      "https://cdn.faire.com/fastly/f7c185c8dca841503195ad1421645cfecf2ee09c3e5de41568e86a9a3ee3f5d8.jpeg",
+      "https://cdn.faire.com/fastly/61dcd574d46f214a1c293a4cb97bb454ca53a68653d5eb396fde580dc8c4ee09.jpeg",
+      "https://cdn.faire.com/fastly/6570fa28492aa8e0308b1871f30cc44ae7102037cf0e0e474e6a881031c82ba1.jpeg"
+    ],
+    "status": "draft",
+    "updatedAt": "2026-12-22T02:29:47.167Z",
+    "createdAt": "2026-12-10T11:31:00.000Z",
+    "variations": {
+      "sizes": [
+        {
+          "label": "Medium",
+          "abbr": "M",
+          "price": "$38"
+        },
+        {
+          "label": "Large",
+          "abbr": "L",
+          "price": "$45"
+        }
+      ],
+      "colors": [],
+      "hasPersonalization": false,
+      "personalizationPrompt": ""
+    }
+  },
+  {
+    "title": "Handmade Embroidered Straw Basket with Leather Handles",
+    "price": "$45",
+    "image_url": "/bags/bag_99_handmade_embroidered.png",
+    "product_url": "https://www.faire.com/product/p_zpzhyyhhww",
+    "brand": "Moroccan Home",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "This handmade straw basket showcases lovely red floral embroidery, adding a vibrant touch to any outfit. Featuring robust leather handles, it’s perfect for shopping, beach outings, or as a chic everyday bag. The durable natural straw ensures longevity, while the floral design brings an artisanal flair. A versatile accessory for any event, it beautifully merges traditional craftsmanship with contemporary style. Dimensions: 43 x 37 x 24 cm (17 x 14.6 x 9.5 inches).",
+    "gallery": [
+      "https://cdn.faire.com/fastly/4b1b8e2198b3e83bcf8492b07c4f0227e2340c2aedda3bead4d2f461cd4149d7.png",
+      "https://cdn.faire.com/fastly/1b46f4bc5186a20be6ed6d25e7971fc1137040df17b97d11233092f2a11db74d.png",
+      "https://cdn.faire.com/fastly/8594df207f878b8e634d1e1de7c10bf86b0f36bfddd0ed3695d5e0a5d26775e5.png",
+      "https://cdn.faire.com/fastly/72830069936fe9c41567ce7ae0b1a85e01c929f73c4d794861907ab640aa221e.png"
+    ],
+    "createdAt": "2026-12-10T11:30:00.000Z"
+  },
+  {
+    "title": "Handmade Embroidered Straw Basket – Floral Design",
+    "price": "$45",
+    "image_url": "/bags/bag_100_handmade_embroidered.png",
+    "product_url": "https://www.faire.com/product/p_azbfnd3v2k",
+    "brand": "Moroccan Home",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Discover the charm of this handmade straw basket, adorned with beautiful red floral embroidery. Ideal for shopping, picnics, or as a decorative storage basket, it brings a touch of artisanal craftsmanship to any setting. The natural straw material ensures durability, while the floral pattern adds a vibrant accent. A versatile accessory for everyday use, it’s lightweight and easy to carry. Dimensions: 34 x 21 x 18 cm (13.3 x 8.2 x 7.0 inches).",
+    "gallery": [
+      "https://cdn.faire.com/fastly/e66f33037864bd653195c9184cd07e2bfbd17966619be90ca4d480f6d1812ebf.png",
+      "https://cdn.faire.com/fastly/c5eec4c7fe82650a8abdce6ba959036b240ecb478c398d0c9a09e0a0ccc47bcd.png",
+      "https://cdn.faire.com/fastly/f1e5b01d474ec6223774de0c1883eda0ae0a7780b9ca2f1368bf3d34281a5b1b.png",
+      "https://cdn.faire.com/fastly/606520d124023f36cc676bb14229723dff042f641ade9cb2eedcf88d8a1ec007.png"
+    ],
+    "createdAt": "2026-12-10T11:29:00.000Z"
+  },
+  {
+    "title": "Handmade Mini Reed Basket with Cherry Pom-Poms",
+    "price": "$45",
+    "image_url": "/bags/bag_101_handmade_mini_reed_b.png",
+    "product_url": "https://www.faire.com/product/p_rwqk5nb2u8",
+    "brand": "Moroccan Home",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Add a touch of charm to your space with this handcrafted mini reed basket, featuring a playful cherry pom-pom design. Made from natural materials, this basket measures 23 cm in diameter at the top, 12 cm at the bottom, and stands 17 cm tall. The sturdy handle is wrapped with green and white yarn for a comfortable grip, making it ideal for small storage needs or as a decorative accent. Perfect for organizing toiletries, craft supplies, or even as a cute gift basket. Embrace artisanal craftsmanship with a unique, eco-friendly touch.",
+    "gallery": [
+      "https://cdn.faire.com/fastly/0e27ed9ff4c4ddd8c91f9a806af0f177bb94a533f740f932c73c5bf9aa84e38d.png",
+      "https://cdn.faire.com/fastly/e801c774fee2036198a05537e1deb33290f96a005c37cdd155c5e79e4f1e01f2.png",
+      "https://cdn.faire.com/fastly/93bce51eb10c9be96c51e09a9c14e11c9354c003c58444c5dca25fdadc54854e.png"
+    ],
+    "createdAt": "2026-12-10T11:28:00.000Z"
+  },
+  {
+    "title": "Handmade Mini Reed Basket with Lemon Design",
+    "price": "$45",
+    "image_url": "/bags/bag_102_handmade_mini_reed_b.png",
+    "product_url": "https://www.faire.com/product/p_xf8bc2qngc",
+    "brand": "Moroccan Home",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Brighten up any space with this handcrafted mini reed basket featuring a cheerful lemon design. Made from natural materials, this basket measures 23 cm in diameter at the top, 12 cm at the bottom, and stands 17 cm tall. The handle is wrapped in yellow and white yarn, adding a sunny touch to its sturdy construction. Perfect for small storage, organizing items, or as a decorative piece, it brings an artisanal and eco-friendly flair to your home. Ideal for gifts or keeping essentials within reach while showcasing handcrafted quality.",
+    "gallery": [
+      "https://cdn.faire.com/fastly/d721bd364798b819710044e4d18a396b49064b08848b911daed1c0cf21381fdc.png",
+      "https://cdn.faire.com/fastly/895f0ff21eaa9020b92320612cc3bb448d56d0ffbc410141c6f12a30cd52ca3c.png",
+      "https://cdn.faire.com/fastly/a82dbd533a737545788dc5d30d06337b210cedabb81b4c2784736d7ed63b39fb.png",
+      "https://cdn.faire.com/fastly/7621d7d793f0c49e5848c6880021e7bcd192203cec9a9b7bbb49294e73fa8131.png"
+    ],
+    "createdAt": "2026-12-10T11:27:00.000Z"
+  },
+  {
+    "title": "Handmade Mini Reed Basket with Strawberry Design",
+    "price": "$45",
+    "image_url": "/bags/bag_103_handmade_mini_reed_b.png",
+    "product_url": "https://www.faire.com/product/p_gtess5uwbj",
+    "brand": "Moroccan Home",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Add a sweet touch to your décor with this handcrafted mini reed basket featuring a charming strawberry design. Measuring 23 cm in diameter at the top, 12 cm at the bottom, and standing 17 cm tall, this basket is made from natural materials. The handle is wrapped in red and white yarn for a playful accent, perfect for small storage needs or as a decorative piece. Ideal for organizing toys, crafts, or as a delightful gift basket, it brings artisanal quality and eco-friendly style to any space.",
+    "gallery": [
+      "https://cdn.faire.com/fastly/f2619cd4c042eb0613bdfe162d66889d971f48291d6918a146a9007bcbe2bf08.png",
+      "https://cdn.faire.com/fastly/ccda149f8488b62e5de3d25e4fdb1258b8f85ff5047de66ceaff9ba9ab8b2aa6.png",
+      "https://cdn.faire.com/fastly/31dd512d235ecfe3619677a0d487aac267ed07064e6c7742275ff0167859d5ec.png"
+    ],
+    "createdAt": "2026-12-10T11:26:00.000Z"
+  },
+  {
+    "title": "Handmade Moroccan Mini Sequin Straw Basket",
+    "price": "$45",
+    "image_url": "/bags/bag_108_handmade_moroccan_mi.png",
+    "product_url": "https://www.faire.com/product/p_thxzkhzvxs",
+    "brand": "Moroccan Home",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Add a sparkle of Moroccan charm to your home with this Medium Sequin Basket, handwoven from natural straw and decorated with shimmering sequins. 🌟\n\nEach basket is crafted by skilled artisans in Marrakech, making it a unique blend of tradition and style. The medium size makes it versatile and practical for everyday use:\n\n✔️ Perfect as stylish storage for scarves, cosmetics, or toys\n✔️ Chic boho accent for living room, bedroom, or bathroom\n✔️ Great as a handmade eco-friendly gift for special occasions\n\n✨ Product Details:\n\nMaterial: Natural straw / palm leaf\n\nSize (approx.): 11.4 inches x 7 inches x 4.3 inches\n\nStyle: Handmade, boho, eco-friendly\n\nOrigin: Authentic Moroccan craft\n\nBring both functionality and sparkle to your space with this artisan-made basket – a piece of décor you’ll love for years.",
+    "gallery": [
+      "https://cdn.faire.com/fastly/09f7e6fe1352b1d75885cdcf11222a14ed4ed37a3f7bf17a6a117516d6550d07.webp",
+      "https://cdn.faire.com/fastly/82e8f70683666f758cb718ce5975fd6c0747c40101a8dcca68d9b1e605a54d06.webp",
+      "https://cdn.faire.com/fastly/77a8efbd358656d0cc5c9ba33060dd6f85914a54b2c795eae6eedf21c3f76d80.webp",
+      "https://cdn.faire.com/fastly/8de90cb121a8f2a19c0f49f118a903befe62f0e81bb61b69011ef795f873ce88.webp",
+      "https://cdn.faire.com/fastly/049a1cf0c020dbfe5015cfbc45de5d2f726dc33f7abb7f0fd28ed8bf1d8dbf86.webp",
+      "https://cdn.faire.com/fastly/0d0b54766beeb06e1ed9f1e134a4695641e047dcba3695e4cd53a661ab7b5a09.webp"
+    ],
+    "status": "active",
+    "updatedAt": "2026-12-21T23:15:11.493Z",
+    "createdAt": "2026-12-10T11:25:00.000Z"
+  },
+  {
+    "title": "Handwoven Moroccan Straw Basket with Strawberry Embroidery",
+    "price": "$45",
+    "image_url": "/bags/bag_119_handwoven_moroccan_s.png",
+    "product_url": "https://www.faire.com/product/p_xsa96uz5gx",
+    "brand": "Moroccan Home",
+    "primary_color": "beige",
+    "primary_color_hex": "#e8d8c8",
+    "description": "Made from natural palm straw, it is lightweight, durable, and eco-friendly. The sturdy red handles make it comfortable to carry, whether you’re heading to the beach, market, picnic, or using it as a decorative storage basket at home.\n\nEach piece is 100% handmade, making every basket unique. Small variations in weaving and embroidery highlight its authentic artisanal character.\n\n✨ Features:\nHandwoven Moroccan palm straw\n\nHandmade strawberry embroidery\n\nEco-friendly & sustainable materials\n\nLightweight yet durable\n\nPerfect for beach, shopping, picnic, or home decor\n\nHandmade – each piece is unique",
+    "gallery": [
+      "https://cdn.faire.com/fastly/5946c64cd2c1d123da0ce2196549943940d47de373ddb153eee69849615c0892.jpeg",
+      "https://cdn.faire.com/fastly/b9025f7563b58c5ab7660fd57eba2063034441ece8eecbd0e428bbf9c6502bd7.jpeg",
+      "https://cdn.faire.com/fastly/c8654e2bac5605876cd7e0f088d3d13992004a78559382d6107bb49f62a50ab9.webp",
+      "https://cdn.faire.com/fastly/b5567298e500eeb1a87e8d5262a5d6f70665257b748ebd058378210308096173.webp"
+    ],
+    "status": "active",
+    "updatedAt": "2026-12-21T23:14:49.978Z",
+    "createdAt": "2026-12-10T11:24:00.000Z"
   }
 ]

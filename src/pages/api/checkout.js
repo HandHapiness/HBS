@@ -35,15 +35,15 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { title, price, image } = req.body;
+    const { title, price, image, selectedSize = "", selectedColor = "", note = "" } = req.body;
 
     if (!title || !price) {
       return res.status(400).json({ error: "Title and price are required." });
     }
 
-    // Convert price string (e.g. "$86" or "86") to cents
-    let numericPrice = parseFloat(price.replace(/[^0-9.]/g, ""));
-    if (isNaN(numericPrice)) {
+    // Convert price string (e.g. "$86", "£37.44" or "86") to cents
+    const numericPrice = parseFloat(String(price).replace(/[^0-9.,-]/g, "").replace(",", "."));
+    if (isNaN(numericPrice) || numericPrice <= 0) {
       return res.status(400).json({ error: "Invalid price format." });
     }
     const amountInCents = Math.round(numericPrice * 100);
@@ -66,6 +66,12 @@ export default async function handler(req, res) {
       }
     }
 
+    const descParts = [];
+    if (selectedSize) descParts.push(`Size: ${String(selectedSize).trim()}`);
+    if (selectedColor) descParts.push(`Color: ${String(selectedColor).trim()}`);
+    if (note) descParts.push(`Note: ${String(note).trim()}`);
+    const description = descParts.join(" · ").slice(0, 480);
+
     const session = await stripeInstance.checkout.sessions.create({
       payment_method_types: ["card"],
       line_items: [
@@ -74,6 +80,7 @@ export default async function handler(req, res) {
             currency: stripeConfig.currency || "usd",
             product_data: {
               name: title,
+              ...(description ? { description } : {}),
               images: lineItemImages,
             },
             unit_amount: amountInCents,
@@ -81,6 +88,11 @@ export default async function handler(req, res) {
           quantity: 1,
         },
       ],
+      metadata: {
+        selectedSize: String(selectedSize || "").trim().slice(0, 60),
+        selectedColor: String(selectedColor || "").trim().slice(0, 60),
+        note: String(note || "").trim().slice(0, 400),
+      },
       mode: "payment",
       success_url: `${origin}/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/cancel`,

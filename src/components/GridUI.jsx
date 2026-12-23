@@ -3,6 +3,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { CONFIG } from "./grid/gridConfig";
 import { useCustomer } from "@/context/CustomerContext";
 import { formatMoney, getWholesalePrice } from "@/lib/wholesale";
+import {
+  getProductVariations,
+  parseRetailPrice,
+  formatCurrencyPrice,
+} from "@/lib/productVariations";
 // 1. THE PHYSICS
 // High stiffness, moderate damping = "Snappy but smooth" (Apple feel)
 const islandTransition = {
@@ -74,14 +79,76 @@ export function UnifiedControlBar({
   const descTimeoutRef = useRef(null);
   const galleryTimeoutRef = useRef(null);
 
-  // Close popovers when selection changes
+  // Variation & Personalization Note state for active product
+  const [selectedSize, setSelectedSize] = useState("");
+  const [selectedColor, setSelectedColor] = useState("");
+  const [itemNote, setItemNote] = useState("");
+  const [showNoteField, setShowNoteField] = useState(false);
+
+  const activeVariations = React.useMemo(
+    () => getProductVariations(activeProductData),
+    [activeProductData]
+  );
+
+  const activeProductId = activeProductData
+    ? `${activeProductData.id || ""}|${activeProductData.sku || ""}|${activeProductData.title || ""}`
+    : "";
+
+  // Reset variation selections when active product changes
   useEffect(() => {
-    if (!hasActiveSelection) {
+    if (!hasActiveSelection || !activeProductData) {
       setShowDescription(false);
       setShowGallery(false);
       setHoveredGalleryIdx(0);
+      setSelectedSize("");
+      setSelectedColor("");
+      setItemNote("");
+      setShowNoteField(false);
+      return;
     }
-  }, [hasActiveSelection]);
+    const v = getProductVariations(activeProductData);
+    if (v.sizes.length > 0) {
+      const largeSize = v.sizes.find(
+        (s) => String(s.abbr || "").toUpperCase() === "L" || String(s.label || "").toLowerCase() === "large"
+      );
+      const chosen = largeSize || v.sizes[0];
+      setSelectedSize(chosen.label || chosen.abbr || "");
+    } else {
+      setSelectedSize("");
+    }
+    setSelectedColor(v.colors.length > 0 ? v.colors[0].name : "");
+    setItemNote("");
+    setShowNoteField(Boolean(v.hasPersonalization));
+  }, [hasActiveSelection, activeProductId]);
+
+  const activeSizeObj = React.useMemo(() => {
+    if (!selectedSize || activeVariations.sizes.length === 0) return null;
+    return (
+      activeVariations.sizes.find(
+        (s) => s.label === selectedSize || s.abbr === selectedSize
+      ) || null
+    );
+  }, [selectedSize, activeVariations.sizes]);
+
+  const effectiveRetailRaw = activeSizeObj?.price || activeProductData?.price || "";
+  const { currency: activeCurrency, value: activeRetailNum } = parseRetailPrice(effectiveRetailRaw);
+  const effectiveRetailFormatted =
+    activeRetailNum > 0 ? formatCurrencyPrice(activeRetailNum, activeCurrency) : effectiveRetailRaw;
+  const effectiveWholesaleFormatted =
+    activeRetailNum > 0
+      ? formatCurrencyPrice(getWholesalePrice(activeRetailNum), activeCurrency)
+      : formatMoney(getWholesalePrice(effectiveRetailRaw));
+
+  const buildSelectedProductPayload = () => {
+    if (!activeProductData) return null;
+    return {
+      ...activeProductData,
+      price: effectiveRetailFormatted || activeProductData.price,
+      selectedSize: selectedSize || "",
+      selectedColor: selectedColor || "",
+      note: itemNote.trim(),
+    };
+  };
 
   const handleBuyNowClick = async () => {
     if (!activeProductData) return;
@@ -89,15 +156,19 @@ export function UnifiedControlBar({
     if (cmsConfig.stripe.enabled) {
       setCheckoutLoading(true);
       try {
+        const payload = buildSelectedProductPayload();
         const res = await fetch("/api/checkout", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            title: activeProductData.title,
-            price: activeProductData.price,
-            image: activeProductData.image_url
+            title: payload.title,
+            price: payload.price,
+            image: payload.image_url,
+            selectedSize: payload.selectedSize,
+            selectedColor: payload.selectedColor,
+            note: payload.note,
           })
         });
 
@@ -390,6 +461,157 @@ export function UnifiedControlBar({
         )}
       </AnimatePresence>
 
+      {/* --- VARIATION & PERSONALIZATION NOTE BAR (when product is selected) --- */}
+      <AnimatePresence>
+        {hasActiveSelection &&
+          activeProductData &&
+          (activeVariations.sizes.length > 0 ||
+            activeVariations.colors.length > 0 ||
+            activeVariations.hasPersonalization ||
+            showNoteField) && (
+            <motion.div
+              key={`var-bar-${activeProductId}`}
+              initial={{ opacity: 0, y: 10, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.97 }}
+              transition={{ type: "spring", stiffness: 450, damping: 30 }}
+              style={{
+                maxWidth: "min(680px, calc(100vw - 24px))",
+                marginBottom: "10px",
+                padding: "10px 14px",
+                background:
+                  "linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(250, 246, 242, 0.9) 100%)",
+                backdropFilter: "blur(32px) saturate(180%)",
+                WebkitBackdropFilter: "blur(32px) saturate(180%)",
+                borderRadius: "18px",
+                border: "1px solid rgba(255, 255, 255, 0.55)",
+                boxShadow: "0 8px 28px rgba(0, 0, 0, 0.1)",
+                pointerEvents: "auto",
+                display: "flex",
+                flexDirection: "column",
+                gap: "8px",
+                fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
+              }}
+            >
+              {(activeVariations.sizes.length > 0 || activeVariations.colors.length > 0) && (
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexWrap: "wrap",
+                    gap: "12px",
+                  }}
+                >
+                  {/* Sizes Picker */}
+                  {activeVariations.sizes.length > 0 && (
+                    <div style={{ display: "flex", alignItems: "center", gap: "5px", flexWrap: "wrap", justifyContent: "center" }}>
+                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#555", marginRight: "2px" }}>
+                        Size:
+                      </span>
+                      {activeVariations.sizes.map((s) => {
+                        const label = s.label || s.abbr;
+                        const active = selectedSize === label || selectedSize === s.abbr;
+                        return (
+                          <button
+                            key={label}
+                            type="button"
+                            onClick={() => setSelectedSize(label)}
+                            title={s.price ? `${label} — ${s.price}` : label}
+                            style={{
+                              border: active ? "1.5px solid #111" : "1px solid rgba(0,0,0,0.14)",
+                              background: active ? "#111" : "rgba(255,255,255,0.8)",
+                              color: active ? "#fff" : "#222",
+                              borderRadius: "8px",
+                              padding: "4px 9px",
+                              fontSize: "11.5px",
+                              fontWeight: "600",
+                              cursor: "pointer",
+                              lineHeight: 1.2,
+                            }}
+                          >
+                            {s.abbr || label}
+                            {s.price && activeVariations.sizes.some((x) => x.price !== activeVariations.sizes[0].price) && (
+                              <span style={{ opacity: 0.78, marginLeft: "4px", fontSize: "10.5px" }}>
+                                {s.price}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Colors Swatch Picker */}
+                  {activeVariations.colors.length > 0 && (
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", justifyContent: "center" }}>
+                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#555" }}>
+                        Color{selectedColor ? `: ${selectedColor}` : ":"}
+                      </span>
+                      {activeVariations.colors.map((c) => {
+                        const active = selectedColor === c.name;
+                        return (
+                          <button
+                            key={c.name}
+                            type="button"
+                            onClick={() => setSelectedColor(c.name)}
+                            title={c.name}
+                            aria-label={`Color ${c.name}`}
+                            style={{
+                              width: "22px",
+                              height: "22px",
+                              borderRadius: "50%",
+                              background: c.hex || "#888",
+                              border: active
+                                ? "2px solid #111"
+                                : "1px solid rgba(0,0,0,0.28)",
+                              boxShadow: active
+                                ? "0 0 0 2px #fff inset, 0 2px 6px rgba(0,0,0,0.22)"
+                                : "none",
+                              cursor: "pointer",
+                              padding: 0,
+                              flexShrink: 0,
+                            }}
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Personalization / Color Note Input */}
+              {(activeVariations.hasPersonalization || showNoteField) && (
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <input
+                    type="text"
+                    value={itemNote}
+                    onChange={(e) => setItemNote(e.target.value)}
+                    placeholder={
+                      activeVariations.personalizationPrompt ||
+                      "Add color or personalization note (optional)..."
+                    }
+                    maxLength={220}
+                    style={{
+                      flex: 1,
+                      minWidth: "220px",
+                      padding: "7px 12px",
+                      borderRadius: "10px",
+                      border: activeVariations.hasPersonalization
+                        ? "1px solid rgba(59,35,20,0.35)"
+                        : "1px solid rgba(0,0,0,0.14)",
+                      background: "rgba(255,255,255,0.92)",
+                      fontSize: "12px",
+                      color: "#111",
+                      outline: "none",
+                    }}
+                  />
+                </div>
+              )}
+            </motion.div>
+          )}
+      </AnimatePresence>
+
       {/* 
         THE ISLAND CONTAINER
         - layout: Animates width/height changes
@@ -523,7 +745,7 @@ export function UnifiedControlBar({
 
               {/* NEW Unlock Wholesale (50% Off direct wholesale account) */}
               <motion.button
-                onClick={() => openUnlockWholesale(activeProductData)}
+                onClick={() => openUnlockWholesale(buildSelectedProductPayload())}
                 title={
                   offerStatus.isPromoActive
                     ? `Unlock 50% off wholesale ($${offerStatus.minOrder} min during 7-day welcome offer)`
@@ -551,9 +773,40 @@ export function UnifiedControlBar({
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                   <path d="M7 11V7a5 5 0 0 1 9.9-1" />
                 </svg>
-                {activeProductData?.price
-                  ? `Unlock ${formatMoney(getWholesalePrice(activeProductData.price))}`
+                {effectiveRetailRaw
+                  ? `Unlock ${effectiveWholesaleFormatted}`
                   : "Unlock 50%"}
+              </motion.button>
+
+              {/* Toggle Color / Personalization Note Button */}
+              <motion.button
+                type="button"
+                onClick={() => setShowNoteField((v) => !v)}
+                title="Add color or personalization note"
+                style={{
+                  background: showNoteField || itemNote.trim() ? "rgba(59,35,20,0.12)" : "transparent",
+                  color: showNoteField || itemNote.trim() ? "#3b2314" : "#333",
+                  border: "1px solid rgba(0,0,0,0.08)",
+                  borderRadius: "24px",
+                  padding: "0 12px",
+                  height: "40px",
+                  fontSize: "12px",
+                  fontWeight: "600",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "5px",
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
+                }}
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.94 }}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                </svg>
+                Note
               </motion.button>
 
               {/* Save Product Button */}

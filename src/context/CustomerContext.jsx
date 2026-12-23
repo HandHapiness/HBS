@@ -294,6 +294,33 @@ export function CustomerProvider({ children }) {
     return nextCart;
   }, []);
 
+  const updateCartItemNote = useCallback(async (productOrKey, note) => {
+    const t = getStoredToken();
+    if (!t) return null;
+    const product =
+      typeof productOrKey === "string" ? { key: productOrKey } : productOrKey;
+    const key = product?.key || getProductKey(product);
+    const res = await fetch("/api/customer/cart", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${t}`,
+      },
+      body: JSON.stringify({ action: "update_note", key, product, note }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to save note");
+    const nextCart = Array.isArray(data.cart)
+      ? data.cart
+      : Array.isArray(data.customer?.cart)
+      ? data.customer.cart
+      : null;
+    if (nextCart) {
+      setCustomer((prev) => (prev ? { ...prev, cart: nextCart } : prev));
+    }
+    return nextCart;
+  }, []);
+
   // Redirect to Stripe Checkout for Wholesale Orders
   const placeOrder = useCallback(async ({ shippingAddress = "", notes = "" } = {}) => {
     const t = getStoredToken();
@@ -404,6 +431,7 @@ export function CustomerProvider({ children }) {
         toggleSaved,
         addToCart,
         updateCartQty,
+        updateCartItemNote,
         removeFromCart,
         placeOrder,
         confirmStripeOrder,

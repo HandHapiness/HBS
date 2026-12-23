@@ -3,6 +3,14 @@ import Head from "next/head";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import AdminLayout from "@/components/admin/AdminLayout";
+import {
+  buildSizesWithStepPrices,
+  extractVariationsFromProduct,
+  getProductVariations,
+  getSizeAbbr,
+  normalizeColorHex,
+  formatSizesLine,
+} from "@/lib/productVariations";
 
 export default function AdminProducts() {
   const router = useRouter();
@@ -35,6 +43,10 @@ export default function AdminProducts() {
   const [gallery, setGallery] = useState([]);
   const [galleryUrlInput, setGalleryUrlInput] = useState("");
   const [detailsEntries, setDetailsEntries] = useState([]);
+  const [sizesEntries, setSizesEntries] = useState([]);
+  const [colorsEntries, setColorsEntries] = useState([]);
+  const [hasPersonalization, setHasPersonalization] = useState(false);
+  const [personalizationPrompt, setPersonalizationPrompt] = useState("");
   const [categories, setCategories] = useState([
     { name: "Footwear", brand: "Moroccan Footwear" },
     { name: "Bags & Backpacks", brand: "Moroccan Bags" },
@@ -117,6 +129,10 @@ export default function AdminProducts() {
     setGallery([]);
     setGalleryUrlInput("");
     setDetailsEntries([]);
+    setSizesEntries([]);
+    setColorsEntries([]);
+    setHasPersonalization(false);
+    setPersonalizationPrompt("");
     setFormError("");
     setFormSuccess("");
     setIsModalOpen(true);
@@ -141,6 +157,11 @@ export default function AdminProducts() {
         ? Object.entries(product.details).map(([key, value]) => ({ key, value: String(value ?? "") }))
         : []
     );
+    const v = getProductVariations(product);
+    setSizesEntries(v.sizes.map((s) => ({ label: s.label || s.abbr || "", abbr: s.abbr || "", price: s.price || "" })));
+    setColorsEntries(v.colors.map((c) => ({ name: c.name || "", hex: c.hex || normalizeColorHex(c.name) })));
+    setHasPersonalization(Boolean(v.hasPersonalization));
+    setPersonalizationPrompt(v.personalizationPrompt || "");
     setFormError("");
     setFormSuccess("");
     setIsModalOpen(true);
@@ -229,18 +250,24 @@ export default function AdminProducts() {
       "product_url",
       "primary_color",
       "primary_color_hex",
+      "size",
+      "option 1 name",
+      "option 1 value",
     ];
     const sampleRow = [
       "Handmade Leather Sandal - Tan",
       "HBS-001",
       "$79",
-      "100% handmade Moroccan leather sandal crafted by skilled artisans.",
+      "100% handmade Moroccan leather sandal. Available sizes: Small, Medium, Large.",
       "https://example.com/images/main.jpg",
       "https://example.com/images/g1.jpg|https://example.com/images/g2.jpg",
       "Moroccan Footwear",
       "https://example.com/product/hbs-001",
       "brown",
       "#8b5a2b",
+      "Large",
+      "Color",
+      "Brown, Black, Tan",
     ];
     const csvCell = (val) => `"${String(val).replace(/"/g, '""')}"`;
     const csv = [headers.join(","), sampleRow.map(csvCell).join(",")].join("\n");
@@ -339,6 +366,29 @@ export default function AdminProducts() {
       const k = entry.key.trim();
       if (k) detailsObj[k] = entry.value.trim();
     }
+    const cleanSizes = sizesEntries
+      .map((s) => ({
+        label: String(s.label || "").trim(),
+        abbr: String(s.abbr || "").trim() || getSizeAbbr(s.label),
+        price: String(s.price || "").trim(),
+      }))
+      .filter((s) => s.label);
+    const cleanColors = colorsEntries
+      .map((c) => {
+        const name = String(c.name || "").trim();
+        return {
+          name,
+          hex: c.hex && /^#[0-9a-f]{3,6}$/i.test(c.hex) ? c.hex : normalizeColorHex(name),
+        };
+      })
+      .filter((c) => c.name);
+    const variationsPayload = {
+      sizes: cleanSizes,
+      colors: cleanColors,
+      hasPersonalization: Boolean(hasPersonalization),
+      personalizationPrompt: String(personalizationPrompt || "").trim(),
+    };
+
     const body = {
       product: {
         title,
@@ -352,6 +402,7 @@ export default function AdminProducts() {
         primary_color_hex: primaryColorHex,
         description,
         gallery,
+        variations: variationsPayload,
         ...(detailsEntries.length > 0 ? { details: detailsObj } : {}),
       },
     };
@@ -801,6 +852,33 @@ export default function AdminProducts() {
                             {p.updatedAt && <span>Modified: {formatShortDate(p.updatedAt)}</span>}
                           </div>
                         )}
+                        {(() => {
+                          const v = getProductVariations(p);
+                          const sizeSummary = formatSizesLine(v.sizes);
+                          if (!sizeSummary && v.colors.length === 0 && !v.hasPersonalization) return null;
+                          return (
+                            <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px", marginTop: "6px" }}>
+                              {v.colors.length > 0 && (
+                                <div style={{ display: "flex", alignItems: "center", gap: "3px" }} title={v.colors.map((c) => c.name).join(", ")}>
+                                  {v.colors.slice(0, 6).map((c, ci) => (
+                                    <span key={ci} style={{ width: "11px", height: "11px", borderRadius: "50%", background: c.hex || "#888", border: "1px solid rgba(255,255,255,0.45)", display: "inline-block" }} />
+                                  ))}
+                                  {v.colors.length > 6 && <span style={{ fontSize: "10px", color: "#aaa" }}>+{v.colors.length - 6}</span>}
+                                </div>
+                              )}
+                              {sizeSummary && (
+                                <span style={{ fontSize: "10.5px", color: "#d8b4fe", background: "rgba(168,85,247,0.14)", border: "1px solid rgba(168,85,247,0.3)", padding: "2px 7px", borderRadius: "5px" }}>
+                                  {sizeSummary}
+                                </span>
+                              )}
+                              {v.hasPersonalization && (
+                                <span style={{ fontSize: "10.5px", color: "#fcd34d", background: "rgba(251,191,36,0.12)", border: "1px solid rgba(251,191,36,0.3)", padding: "2px 7px", borderRadius: "5px" }}>
+                                  Custom Note
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td style={{ padding: "12px 16px" }}>
                         <span
@@ -1540,6 +1618,212 @@ export default function AdminProducts() {
                     }}>&times;</button>
                   </div>
                 ))}
+              </div>
+
+              {/* Variations: Sizes, Colors & Personalization Note */}
+              <div style={{
+                background: "rgba(168,85,247,0.04)",
+                border: "1px solid rgba(168,85,247,0.22)",
+                borderRadius: "12px",
+                padding: "16px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "14px",
+              }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+                  <span style={{ fontSize: "12.5px", fontWeight: "700", color: "#e9d5ff" }}>
+                    Variations (Sizes, Colors &amp; Personalization)
+                  </span>
+                  <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const detected = extractVariationsFromProduct({ title, description, price });
+                        if (detected.sizes.length > 0) setSizesEntries(detected.sizes);
+                        if (detected.colors.length > 0) setColorsEntries(detected.colors);
+                        if (detected.hasPersonalization) {
+                          setHasPersonalization(true);
+                          if (!personalizationPrompt) setPersonalizationPrompt(detected.personalizationPrompt);
+                        }
+                      }}
+                      style={{
+                        background: "rgba(168,85,247,0.18)",
+                        border: "1px solid rgba(168,85,247,0.4)",
+                        color: "#e9d5ff",
+                        padding: "4px 10px",
+                        borderRadius: "6px",
+                        fontSize: "11px",
+                        cursor: "pointer",
+                      }}
+                    >
+                      Auto-detect from description
+                    </button>
+                  </div>
+                </div>
+
+                {/* Sizes Editor */}
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "6px" }}>
+                    <span style={{ fontSize: "11.5px", fontWeight: "600", color: "#ddd" }}>
+                      Sizes ({sizesEntries.length})
+                    </span>
+                    <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const baseList = sizesEntries.length > 0 ? sizesEntries : ["Small", "Medium", "Large"];
+                          setSizesEntries(buildSizesWithStepPrices(baseList.map((s) => (typeof s === "string" ? s : s.label)), price || "$45", 7));
+                        }}
+                        style={{
+                          background: "rgba(34,197,94,0.14)",
+                          border: "1px solid rgba(34,197,94,0.3)",
+                          color: "#86efac",
+                          padding: "4px 9px",
+                          borderRadius: "6px",
+                          fontSize: "11px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        Auto $7 Step (L = Price)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSizesEntries((prev) => [...prev, { label: "", abbr: "", price: price || "" }])}
+                        style={{
+                          background: "rgba(255,255,255,0.06)",
+                          border: "1px solid rgba(255,255,255,0.12)",
+                          color: "#ddd",
+                          padding: "4px 10px",
+                          borderRadius: "6px",
+                          fontSize: "11px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        + Add Size
+                      </button>
+                    </div>
+                  </div>
+                  {sizesEntries.map((sz, idx) => (
+                    <div key={idx} style={{ display: "grid", gridTemplateColumns: "1fr 78px 100px 32px", gap: "8px", alignItems: "center" }}>
+                      <input
+                        type="text"
+                        value={sz.label}
+                        onChange={(e) => {
+                          const label = e.target.value;
+                          setSizesEntries((prev) =>
+                            prev.map((it, i) => (i === idx ? { ...it, label, abbr: it.abbr || getSizeAbbr(label) } : it))
+                          );
+                        }}
+                        placeholder="Label (Small, Medium, Large, EU 40)"
+                        style={{ ...inputStyle, padding: "7px 10px", fontSize: "12.5px" }}
+                      />
+                      <input
+                        type="text"
+                        value={sz.abbr}
+                        onChange={(e) => setSizesEntries((prev) => prev.map((it, i) => (i === idx ? { ...it, abbr: e.target.value } : it)))}
+                        placeholder="S/M/L"
+                        style={{ ...inputStyle, padding: "7px 10px", fontSize: "12.5px" }}
+                      />
+                      <input
+                        type="text"
+                        value={sz.price}
+                        onChange={(e) => setSizesEntries((prev) => prev.map((it, i) => (i === idx ? { ...it, price: e.target.value } : it)))}
+                        placeholder="$45"
+                        style={{ ...inputStyle, padding: "7px 10px", fontSize: "12.5px" }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setSizesEntries((prev) => prev.filter((_, i) => i !== idx))}
+                        style={{ background: "rgba(239,68,68,0.15)", border: "none", color: "#f87171", borderRadius: "6px", height: "32px", cursor: "pointer" }}
+                      >
+                        &times;
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Colors Editor */}
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span style={{ fontSize: "11.5px", fontWeight: "600", color: "#ddd" }}>
+                      Color Swatches ({colorsEntries.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setColorsEntries((prev) => [...prev, { name: "", hex: "#888888" }])}
+                      style={{
+                        background: "rgba(255,255,255,0.06)",
+                        border: "1px solid rgba(255,255,255,0.12)",
+                        color: "#ddd",
+                        padding: "4px 10px",
+                        borderRadius: "6px",
+                        fontSize: "11px",
+                        cursor: "pointer",
+                      }}
+                    >
+                      + Add Color
+                    </button>
+                  </div>
+                  {colorsEntries.map((col, idx) => (
+                    <div key={idx} style={{ display: "grid", gridTemplateColumns: "1fr 44px 100px 32px", gap: "8px", alignItems: "center" }}>
+                      <input
+                        type="text"
+                        value={col.name}
+                        onChange={(e) => {
+                          const name = e.target.value;
+                          const autoHex = normalizeColorHex(name, "");
+                          setColorsEntries((prev) =>
+                            prev.map((it, i) => (i === idx ? { ...it, name, hex: autoHex || it.hex } : it))
+                          );
+                        }}
+                        placeholder="Color name (Black, Natural, Red...)"
+                        style={{ ...inputStyle, padding: "7px 10px", fontSize: "12.5px" }}
+                      />
+                      <input
+                        type="color"
+                        value={/^#[0-9a-f]{6}$/i.test(col.hex) ? col.hex : "#888888"}
+                        onChange={(e) => setColorsEntries((prev) => prev.map((it, i) => (i === idx ? { ...it, hex: e.target.value } : it)))}
+                        style={{ width: "40px", height: "32px", border: "none", background: "transparent", cursor: "pointer" }}
+                      />
+                      <input
+                        type="text"
+                        value={col.hex}
+                        onChange={(e) => setColorsEntries((prev) => prev.map((it, i) => (i === idx ? { ...it, hex: e.target.value } : it)))}
+                        placeholder="#1a1a1a"
+                        style={{ ...inputStyle, padding: "7px 10px", fontSize: "12.5px" }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setColorsEntries((prev) => prev.filter((_, i) => i !== idx))}
+                        style={{ background: "rgba(239,68,68,0.15)", border: "none", color: "#f87171", borderRadius: "6px", height: "32px", cursor: "pointer" }}
+                      >
+                        &times;
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Personalization Toggle */}
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px", paddingTop: "4px", borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+                  <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", color: "#eee", cursor: "pointer" }}>
+                    <input
+                      type="checkbox"
+                      checked={hasPersonalization}
+                      onChange={(e) => setHasPersonalization(e.target.checked)}
+                      style={{ accentColor: "#a855f7", width: "15px", height: "15px" }}
+                    />
+                    Show personalization / custom color note input automatically on product selection
+                  </label>
+                  {hasPersonalization && (
+                    <input
+                      type="text"
+                      value={personalizationPrompt}
+                      onChange={(e) => setPersonalizationPrompt(e.target.value)}
+                      placeholder="Prompt text (e.g. Add your preferred color or custom name)"
+                      style={{ ...inputStyle, padding: "7px 10px", fontSize: "12.5px" }}
+                    />
+                  )}
+                </div>
               </div>
 
               {/* Submit Buttons */}

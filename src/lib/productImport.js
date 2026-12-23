@@ -1,4 +1,10 @@
 import * as XLSX from "xlsx";
+import {
+  buildSizesWithStepPrices,
+  extractVariationsFromProduct,
+  getSizeAbbr,
+  normalizeColorHex,
+} from "./productVariations";
 
 const COLUMN_ALIASES = {
   title: [
@@ -103,6 +109,13 @@ const COLUMN_ALIASES = {
   ],
   primary_color: ["primary_color", "primary color", "color", "colour"],
   primary_color_hex: ["primary_color_hex", "color hex", "colour hex", "hex"],
+  size: ["size", "sizes", "available sizes", "variant size"],
+  option1_name: ["option 1 name", "option1 name", "option_1_name"],
+  option1_value: ["option 1 value", "option1 value", "option_1_value"],
+  option2_name: ["option 2 name", "option2 name", "option_2_name"],
+  option2_value: ["option 2 value", "option2 value", "option_2_value"],
+  option3_name: ["option 3 name", "option3 name", "option_3_name"],
+  option3_value: ["option 3 value", "option3 value", "option_3_value"],
 };
 
 function normHeader(value) {
@@ -376,6 +389,51 @@ export function parseProductsBuffer(buffer, filename = "upload.csv") {
       extraDetails.original_category = rawBrand;
     }
 
+    // Extract row-level size / color options (supports Faire, Shopify, custom CSV/XLSX)
+    const sizeValRaw = String(firstNonEmpty(row, map.size).value || "").trim();
+    const rowSizes = [];
+    const rowColors = [];
+    if (sizeValRaw) {
+      sizeValRaw.split(/[,/|]+/).forEach((s) => {
+        const clean = s.trim();
+        if (clean) rowSizes.push({ label: clean, price: formattedPrice || null, sku });
+      });
+    }
+    const rawColorCol = String(firstNonEmpty(row, map.primary_color).value || "").trim();
+    const rawHexCol = String(firstNonEmpty(row, map.primary_color_hex).value || "").trim();
+    if (rawColorCol && rawColorCol.toLowerCase() !== "other" && !/^\d+$/.test(rawColorCol)) {
+      rawColorCol.split(/[,/|]+/).forEach((c) => {
+        const clean = c.trim();
+        if (clean && clean.length >= 2 && !/^\d+$/.test(clean)) {
+          rowColors.push({
+            name: clean.charAt(0).toUpperCase() + clean.slice(1),
+            hex: normalizeColorHex(rawHexCol || clean),
+          });
+        }
+      });
+    }
+    for (let o = 1; o <= 3; o++) {
+      const oName = String(firstNonEmpty(row, map[`option${o}_name`]).value || "").trim().toLowerCase();
+      const oVal = String(firstNonEmpty(row, map[`option${o}_value`]).value || "").trim();
+      if (!oVal) continue;
+      if (oName.includes("size")) {
+        oVal.split(/[,/|]+/).forEach((s) => {
+          const clean = s.trim();
+          if (clean) rowSizes.push({ label: clean, price: formattedPrice || null, sku });
+        });
+      } else if (oName.includes("color") || oName.includes("colour")) {
+        oVal.split(/[,/|]+/).forEach((c) => {
+          const clean = c.trim();
+          if (clean && clean.length >= 2 && !/^\d+$/.test(clean)) {
+            rowColors.push({
+              name: clean.charAt(0).toUpperCase() + clean.slice(1),
+              hex: normalizeColorHex(clean),
+            });
+          }
+        });
+      }
+    }
+
     // Group by product title so multi-variant rows (like Faire/Shopify exports) merge cleanly
     const groupKey = title.toLowerCase();
     if (!grouped.has(groupKey)) {
@@ -390,6 +448,8 @@ export function parseProductsBuffer(buffer, filename = "upload.csv") {
         primary_color_hex: String(hexRes.value ?? "").trim() || "#888888",
         description: stripHtml(descRes.value),
         gallery,
+        _variantSizes: [...rowSizes],
+        _variantColors: [...rowColors],
         ...(Object.keys(extraDetails).length > 0 ? { details: extraDetails } : {}),
       });
     } else {
@@ -399,6 +459,8 @@ export function parseProductsBuffer(buffer, filename = "upload.csv") {
       if (!existing.image_url && primaryImage) existing.image_url = primaryImage;
       if (!existing.product_url && productUrl) existing.product_url = productUrl;
       if (!existing.description && descRes.value) existing.description = stripHtml(descRes.value);
+      existing._variantSizes.push(...rowSizes);
+      existing._variantColors.push(...rowColors);
       const existingSet = new Set([existing.image_url, ...(existing.gallery || [])].filter(Boolean));
       for (const u of allImages) {
         if (!existingSet.has(u)) {
@@ -415,8 +477,54 @@ export function parseProductsBuffer(buffer, filename = "upload.csv") {
     }
   }
 
+  // Finalize variations for every grouped product (merge explicit row options + description analysis)
+  const finalizedProducts = Array.from(grouped.values()).map((prod) => {
+    const rawSizes = prod._variantSizes || [];
+    const rawColors = prod._variantColors || [];
+    delete prod._variantSizes;
+    delete prod._variantColors;
+
+    const auto = extractVariationsFromProduct(prod);
+
+    // Deduplicate explicit sizes while preserving individual variant prices when present
+    const seenSize = new Set();
+    const mergedSizes = [];
+    for (const s of rawSizes) {
+      const abbr = getSizeAbbr(s.label);
+      const key = abbr.toLowerCase();
+      if (!key || seenSize.has(key)) continue;
+      seenSize.add(key);
+      mergedSizes.push({ label: s.label, abbr, price: s.price || null, ...(s.sku ? { sku: s.sku } : {}) });
+    }
+    const finalSizes =
+      mergedSizes.length > 0
+        ? buildSizesWithStepPrices(mergedSizes, prod.price)
+        : auto.sizes;
+
+    // Deduplicate colors
+    const seenColor = new Set();
+    const mergedColors = [];
+    for (const c of [...rawColors, ...auto.colors]) {
+      const key = String(c.name || "").trim().toLowerCase();
+      if (!key || /^\d+$/.test(key) || seenColor.has(key)) continue;
+      seenColor.add(key);
+      mergedColors.push({ name: c.name, hex: c.hex || normalizeColorHex(c.name) });
+    }
+
+    if (finalSizes.length > 0 || mergedColors.length > 0 || auto.hasPersonalization) {
+      prod.variations = {
+        sizes: finalSizes,
+        colors: mergedColors,
+        hasPersonalization: auto.hasPersonalization,
+        personalizationPrompt: auto.personalizationPrompt,
+      };
+    }
+
+    return prod;
+  });
+
   return {
-    products: Array.from(grouped.values()),
+    products: finalizedProducts,
     columns: rawHeaders.filter(Boolean),
     skipped: skipped,
     unnamedRows: unnamedCount,

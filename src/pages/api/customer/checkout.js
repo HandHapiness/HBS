@@ -77,12 +77,19 @@ export default async function handler(req, res) {
           }
         }
 
+        const descParts = [];
+        if (item.sku) descParts.push(`SKU: ${item.sku}`);
+        if (item.selectedSize) descParts.push(`Size: ${item.selectedSize}`);
+        if (item.selectedColor) descParts.push(`Color: ${item.selectedColor}`);
+        if (item.note) descParts.push(`Note: ${item.note}`);
+        descParts.push("Wholesale 50% Off");
+
         return {
           price_data: {
             currency,
             product_data: {
               name: item.title || "Wholesale Product",
-              ...(item.sku ? { description: `SKU: ${item.sku} · Wholesale 50% Off` } : {}),
+              description: descParts.join(" · ").slice(0, 480),
               ...(imageList.length > 0 ? { images: imageList } : {}),
             },
             unit_amount: unitAmount,

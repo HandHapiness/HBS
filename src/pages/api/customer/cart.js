@@ -13,7 +13,12 @@ function resolveKey(input) {
   if (input.key && String(input.key).trim()) {
     return String(input.key).trim().toLowerCase();
   }
-  return getProductKey(input);
+  const baseKey = getProductKey(input);
+  if (!baseKey) return "";
+  const size = String(input.selectedSize || "").trim().toLowerCase();
+  const color = String(input.selectedColor || "").trim().toLowerCase();
+  if (!size && !color) return baseKey;
+  return `${baseKey}__s:${size}__c:${color}`;
 }
 
 function pickProductSnapshot(product, qty = 1) {
@@ -25,6 +30,9 @@ function pickProductSnapshot(product, qty = 1) {
     image_url: product.image_url || "",
     product_url: product.product_url || "",
     brand: product.brand || "",
+    selectedSize: String(product.selectedSize || "").trim().slice(0, 60),
+    selectedColor: String(product.selectedColor || "").trim().slice(0, 60),
+    note: String(product.note || "").trim().slice(0, 300),
     qty: Math.max(1, parseInt(qty, 10) || 1),
   };
 }
@@ -56,7 +64,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === "POST") {
-    const { action = "add", product, qty = 1, key: rawKey } = req.body || {};
+    const { action = "add", product, qty = 1, key: rawKey, note } = req.body || {};
     const targetKey = resolveKey(rawKey || product);
 
     if (action === "clear") {
@@ -76,19 +84,36 @@ export default async function handler(req, res) {
       return sendCartResponse(res, customer);
     }
 
+    if (action === "update_note") {
+      if (!targetKey) {
+        return res.status(400).json({ error: "Item key is required." });
+      }
+      const cleanNote = String(note ?? product?.note ?? "").trim().slice(0, 300);
+      customer.cart = customer.cart.map((item) =>
+        resolveKey(item) === targetKey ? { ...item, note: cleanNote } : item
+      );
+      await saveCustomers(customers);
+      return sendCartResponse(res, customer);
+    }
+
     if (action === "update") {
       if (!targetKey) {
         return res.status(400).json({ error: "Item key is required." });
       }
+      const hasQty = req.body?.qty !== undefined;
       const targetQty = parseInt(qty, 10);
-      if (isNaN(targetQty) || targetQty <= 0) {
+      if (hasQty && (isNaN(targetQty) || targetQty <= 0)) {
         customer.cart = customer.cart.filter(
           (item) => resolveKey(item) !== targetKey
         );
       } else {
-        customer.cart = customer.cart.map((item) =>
-          resolveKey(item) === targetKey ? { ...item, qty: targetQty } : item
-        );
+        customer.cart = customer.cart.map((item) => {
+          if (resolveKey(item) !== targetKey) return item;
+          const next = { ...item };
+          if (hasQty && !isNaN(targetQty) && targetQty > 0) next.qty = targetQty;
+          if (note !== undefined) next.note = String(note).trim().slice(0, 300);
+          return next;
+        });
       }
       await saveCustomers(customers);
       return sendCartResponse(res, customer);
@@ -107,6 +132,12 @@ export default async function handler(req, res) {
     if (existing) {
       existing.key = key;
       existing.qty = Math.max(1, (parseInt(existing.qty, 10) || 1) + addQty);
+      if (product.note && String(product.note).trim()) {
+        existing.note = String(product.note).trim().slice(0, 300);
+      }
+      if (product.price) {
+        existing.price = product.price;
+      }
     } else {
       customer.cart.push(pickProductSnapshot(product, addQty));
     }

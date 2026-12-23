@@ -12,6 +12,7 @@ import * as THREE from "three";
 import { Leva } from "leva";
 // --- REAL DATA IMPORT ---
 import initialShoes from "../../../backend/bags.json";
+import { sortProductsNewestFirst } from "@/lib/productVariations";
 import MiniMap from "../MiniMap";
 import { DEFAULT_CONFIG, CONFIG } from "./gridConfig";
 import { rigState, calculateGridDimensions, EMPTY_COLORS, matchesFilter } from "./gridState";
@@ -44,16 +45,16 @@ const toOptimizedWebp = (url) => {
     return `https://ik.imagekit.io/76nq6a6sq${formattedPath}?tr=w-800,f-webp,q-80`;
 };
 
-// Filter out draft products and optimize initial WebP items
-const optimizedInitialShoes = initialShoes
-    .filter((shoe) => shoe.status !== "draft")
-    .map((shoe) => ({
-        ...shoe,
-        image_url: toOptimizedWebp(shoe.image_url),
-        gallery: Array.isArray(shoe.gallery)
-            ? shoe.gallery.map(toOptimizedWebp)
-            : [toOptimizedWebp(shoe.image_url)],
-    }));
+// Filter out draft products, sort newest-first, and optimize initial WebP items
+const optimizedInitialShoes = sortProductsNewestFirst(
+    initialShoes.filter((shoe) => shoe.status !== "draft")
+).map((shoe) => ({
+    ...shoe,
+    image_url: toOptimizedWebp(shoe.image_url),
+    gallery: Array.isArray(shoe.gallery)
+        ? shoe.gallery.map(toOptimizedWebp)
+        : [toOptimizedWebp(shoe.image_url)],
+}));
 
 // --- PRELOAD ALL TEXTURES (WEBP ONLY) ---
 optimizedInitialShoes.forEach((shoe) => {
@@ -176,7 +177,9 @@ export default function ShoeGrid() {
             .then((liveProducts) => {
                 if (cancelled || !Array.isArray(liveProducts)) return;
 
-                const activeLive = liveProducts.filter((p) => p.status !== "draft");
+                const activeLive = sortProductsNewestFirst(
+                    liveProducts.filter((p) => p.status !== "draft")
+                );
                 const optimizedLive = activeLive.map((p) => ({
                     ...p,
                     image_url: toOptimizedWebp(p.image_url),
@@ -194,6 +197,10 @@ export default function ShoeGrid() {
                         p.brand,
                         p.description,
                         p.gallery?.length || 0,
+                        p.createdAt || "",
+                        p.variations?.sizes?.length || 0,
+                        p.variations?.colors?.length || 0,
+                        Boolean(p.variations?.hasPersonalization),
                     ])
                 );
                 const nextSig = JSON.stringify(
@@ -205,6 +212,10 @@ export default function ShoeGrid() {
                         p.brand,
                         p.description,
                         p.gallery?.length || 0,
+                        p.createdAt || "",
+                        p.variations?.sizes?.length || 0,
+                        p.variations?.colors?.length || 0,
+                        Boolean(p.variations?.hasPersonalization),
                     ])
                 );
                 if (prevSig === nextSig) return;

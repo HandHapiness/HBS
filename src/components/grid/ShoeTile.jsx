@@ -12,6 +12,12 @@ import { easing } from "maath";
 import { CONFIG } from "./gridConfig";
 import { rigState } from "./gridState";
 import { CloseButton } from "../CloseButton";
+import {
+    getProductVariations,
+    formatSizesLine,
+    parseRetailPrice,
+    formatCurrencyPrice,
+} from "@/lib/productVariations";
 
 const toOptimizedWebp = (url) => {
     if (!url) return "";
@@ -29,6 +35,8 @@ const toOptimizedWebp = (url) => {
     const formattedPath = cleanPath.startsWith("/") ? cleanPath : "/" + cleanPath;
     return `https://ik.imagekit.io/76nq6a6sq${formattedPath}?tr=w-800,f-webp,q-80`;
 };
+
+const MAX_VISIBLE_SWATCHES = 7;
 
 // --- OPTIMIZED COMPONENT: SHOE TILE ---
 export function ShoeTile({
@@ -53,6 +61,10 @@ export function ShoeTile({
     const badgeWholesaleRef = useRef();
     const lockBodyMatRef = useRef();
     const lockShackleMatRef = useRef();
+    const sizesTextRef = useRef();
+    const swatchFillMatRefs = useRef([]);
+    const swatchBorderMatRefs = useRef([]);
+    const swatchMoreRef = useRef();
 
     const [hovered, setHovered] = useState(false);
     const texture = useTexture(toOptimizedWebp(data.image_url));
@@ -61,6 +73,29 @@ export function ShoeTile({
     const sizeScale = effectiveItemSize / 2.5;
     const titleScale = Number(titleFontSize ?? CONFIG.titleFontSize ?? 1.35) || 1.35;
     const priceScale = Number(priceFontSize ?? CONFIG.priceFontSize ?? 1.35) || 1.35;
+
+    // Variations & currency-aware retail / locked 50% wholesale prices
+    const variations = useMemo(() => getProductVariations(data), [data]);
+    const sizesLine = useMemo(() => formatSizesLine(variations.sizes), [variations.sizes]);
+    const hasSizes = Boolean(sizesLine);
+    const hasColors = variations.colors.length > 0;
+    const visibleColors = useMemo(
+        () => variations.colors.slice(0, MAX_VISIBLE_SWATCHES),
+        [variations.colors]
+    );
+    const extraColorCount = Math.max(0, variations.colors.length - MAX_VISIBLE_SWATCHES);
+
+    const { currency: priceCurrency, value: priceNumeric } = useMemo(
+        () => parseRetailPrice(data.price),
+        [data.price]
+    );
+    const hasPrice = priceNumeric > 0 || Boolean(data.price);
+    const formattedRetailPrice = priceNumeric > 0
+        ? formatCurrencyPrice(priceNumeric, priceCurrency)
+        : String(data.price || "");
+    const formattedWholesalePrice = priceNumeric > 0
+        ? formatCurrencyPrice(priceNumeric * 0.5, priceCurrency)
+        : "";
 
     // Animation Refs
     const focusZ = useRef(0);
@@ -108,20 +143,35 @@ export function ShoeTile({
             : { width: maxSize * imgAspect, height: maxSize };
     }, [texture, effectiveItemSize]);
 
-    // Derived typography dimensions so Price, Wholesale, Title, and SKU never overlap
-    const labelGapFromImage = 0.1 * sizeScale;
-    const priceFont = 0.135 * sizeScale * priceScale;
-    const wholesaleFont = 0.11 * sizeScale * priceScale;
-    const lockScale = sizeScale * (0.65 + 0.35 * priceScale);
-    const titleFont = 0.115 * sizeScale * titleScale;
-    const skuFont = 0.068 * sizeScale * Math.max(1, titleScale * 0.85);
+    // Derived typography dimensions so Price, Locked Wholesale, Variations, Title, and SKU never overlap
+    const labelGapFromImage = 0.095 * sizeScale;
+    const priceFont = 0.132 * sizeScale * priceScale;
+    const wholesaleFont = 0.112 * sizeScale * priceScale;
+    const lockScale = sizeScale * (0.62 + 0.34 * priceScale);
+    const titleFont = 0.11 * sizeScale * titleScale;
+    const skuFont = 0.066 * sizeScale * Math.max(1, titleScale * 0.85);
+    const sizesFont = 0.072 * sizeScale * Math.max(0.95, priceScale * 0.82);
+    const swatchRadius = 0.044 * sizeScale * Math.max(0.92, Math.min(1.18, priceScale * 0.85));
+    const swatchStep = swatchRadius * 2.65;
     const titleMaxWidth = effectiveItemSize * 1.15;
-    const titleOffsetY = -(priceFont * 1.38 + 0.06 * sizeScale);
+
+    let cursorY = -(priceFont * 1.32 + 0.045 * sizeScale);
+    const swatchRowY = hasColors ? cursorY - swatchRadius : 0;
+    if (hasColors) {
+        cursorY -= swatchRadius * 2 + 0.052 * sizeScale;
+    }
+    const sizesRowY = hasSizes ? cursorY : 0;
+    if (hasSizes) {
+        cursorY -= sizesFont * 1.32 + 0.04 * sizeScale;
+    }
+    const titleOffsetY = cursorY - 0.025 * sizeScale;
+    const badgeBlockHeight = Math.abs(cursorY);
+
     const estimatedTitleLines = data.title
         ? Math.min(3, Math.max(1, Math.ceil((String(data.title).length * titleFont * 0.56) / Math.max(0.5, titleMaxWidth))))
         : 0;
     const titleBlockHeight = estimatedTitleLines * titleFont * 1.25;
-    const skuOffsetY = titleOffsetY - titleBlockHeight - 0.06 * sizeScale;
+    const skuOffsetY = titleOffsetY - titleBlockHeight - 0.055 * sizeScale;
     const belowContentHeight =
         labelGapFromImage +
         Math.abs(skuOffsetY) +
@@ -320,7 +370,7 @@ export function ShoeTile({
             currentCardOpacity = imageRef.current.material.uOpacity;
         }
 
-        // Update always-visible Price + Wholesale Locked badge AND focus-only Title + SKU
+        // Update always-visible Price + Locked Wholesale + Swatches + Sizes AND focus-only Title + SKU
         if (gridVisible) {
             const badgeTarget = targetTransitionOpacity < 0.5 ? 0 : currentCardOpacity;
 
@@ -328,14 +378,26 @@ export function ShoeTile({
                 easing.damp(badgePriceRef.current, "fillOpacity", badgeTarget, 0.1, delta);
             }
             if (badgeWholesaleRef.current) {
-                easing.damp(badgeWholesaleRef.current, "fillOpacity", badgeTarget, 0.1, delta);
+                easing.damp(badgeWholesaleRef.current, "fillOpacity", badgeTarget * 0.72, 0.1, delta);
             }
             if (lockBodyMatRef.current) {
-                lockBodyMatRef.current.opacity = badgeTarget;
+                lockBodyMatRef.current.opacity = badgeTarget * 0.75;
             }
             if (lockShackleMatRef.current) {
-                lockShackleMatRef.current.opacity = badgeTarget;
+                lockShackleMatRef.current.opacity = badgeTarget * 0.75;
             }
+            if (sizesTextRef.current) {
+                easing.damp(sizesTextRef.current, "fillOpacity", badgeTarget * 0.85, 0.1, delta);
+            }
+            if (swatchMoreRef.current) {
+                easing.damp(swatchMoreRef.current, "fillOpacity", badgeTarget * 0.75, 0.1, delta);
+            }
+            swatchFillMatRefs.current.forEach((mat) => {
+                if (mat) mat.opacity = badgeTarget;
+            });
+            swatchBorderMatRefs.current.forEach((mat) => {
+                if (mat) mat.opacity = badgeTarget * 0.45;
+            });
 
             const textTarget = targetTransitionOpacity < 0.8 ? 0 : targetTextOpacity;
             if (titleRef.current)
@@ -380,16 +442,22 @@ export function ShoeTile({
 
     const labelY = -(imageDims.height / 2) - labelGapFromImage;
     const isActive = rigState.activeId === index;
-    const hasPrice = Boolean(data.price);
-    const priceGapX = 0.08 * sizeScale * Math.max(1, priceScale * 0.9);
-    const lockOffsetX = hasPrice ? 0.06 * sizeScale * Math.max(1, priceScale * 0.85) : -0.26 * sizeScale;
+    const priceGapX = 0.075 * sizeScale * Math.max(1, priceScale * 0.88);
+    const lockOffsetX = hasPrice ? 0.06 * sizeScale * Math.max(1, priceScale * 0.82) : -0.22 * sizeScale;
     const lockCenterY = -priceFont * 0.52;
+
+    const totalSwatchCount = visibleColors.length;
+    const swatchStripWidth =
+        totalSwatchCount > 0
+            ? (totalSwatchCount - 1) * swatchStep + (extraColorCount > 0 ? swatchStep * 0.85 : 0)
+            : 0;
+    const swatchStartX = -swatchStripWidth / 2;
 
     return (
         <group ref={ref}>
-            {/* Invisible Click Hitbox (covers image + price/wholesale row below) */}
+            {/* Invisible Click Hitbox (covers image + price/wholesale/variations below) */}
             <mesh
-                position={[0, -(priceFont * 0.75 + labelGapFromImage * 0.5), 0]}
+                position={[0, -(badgeBlockHeight * 0.5 + labelGapFromImage * 0.5), 0]}
                 onPointerOver={() => setHovered(true)}
                 onPointerOut={() => setHovered(false)}
                 onClick={handleClick}
@@ -397,7 +465,7 @@ export function ShoeTile({
                 <planeGeometry
                     args={[
                         imageDims.width * 1.1,
-                        imageDims.height * 1.1 + priceFont * 1.6 + labelGapFromImage,
+                        imageDims.height * 1.1 + badgeBlockHeight + labelGapFromImage,
                     ]}
                 />
                 <meshBasicMaterial visible={false} />
@@ -409,7 +477,7 @@ export function ShoeTile({
                 <holoCardMaterial transparent={true} uTexture={texture} />
             </mesh>
 
-            {/* ALWAYS VISIBLE UNDER IMAGE (Before Click): Price + Locked Wholesale */}
+            {/* ALWAYS VISIBLE UNDER IMAGE (Before Click): Retail Price + Locked 50% Wholesale + Variations */}
             {gridVisible && (
                 <group position={[0, labelY, 0.015]}>
                     {hasPrice && (
@@ -423,46 +491,118 @@ export function ShoeTile({
                             anchorX="right"
                             fillOpacity={1}
                         >
-                            {data.price}
+                            {formattedRetailPrice}
                         </Text>
                     )}
 
-                    {/* 3D Padlock Icon */}
-                    <group position={[lockOffsetX, lockCenterY, 0]}>
-                        <mesh position={[0, -0.015 * lockScale, 0]}>
-                            <planeGeometry args={[0.08 * lockScale, 0.065 * lockScale]} />
-                            <meshBasicMaterial
-                                ref={lockBodyMatRef}
-                                color="#3b2314"
-                                transparent
-                                opacity={1}
-                            />
-                        </mesh>
-                        <mesh position={[0, 0.02 * lockScale, 0]}>
-                            <ringGeometry
-                                args={[0.02 * lockScale, 0.034 * lockScale, 16, 1, 0, Math.PI]}
-                            />
-                            <meshBasicMaterial
-                                ref={lockShackleMatRef}
-                                color="#3b2314"
-                                transparent
-                                opacity={1}
-                            />
-                        </mesh>
-                    </group>
+                    {/* 3D Padlock Icon + Locked 50% Wholesale Price */}
+                    {formattedWholesalePrice && (
+                        <>
+                            <group position={[lockOffsetX, lockCenterY, 0]}>
+                                <mesh position={[0, -0.015 * lockScale, 0]}>
+                                    <planeGeometry args={[0.076 * lockScale, 0.062 * lockScale]} />
+                                    <meshBasicMaterial
+                                        ref={lockBodyMatRef}
+                                        color="#6b5546"
+                                        transparent
+                                        opacity={0.75}
+                                    />
+                                </mesh>
+                                <mesh position={[0, 0.019 * lockScale, 0]}>
+                                    <ringGeometry
+                                        args={[0.019 * lockScale, 0.032 * lockScale, 16, 1, 0, Math.PI]}
+                                    />
+                                    <meshBasicMaterial
+                                        ref={lockShackleMatRef}
+                                        color="#6b5546"
+                                        transparent
+                                        opacity={0.75}
+                                    />
+                                </mesh>
+                            </group>
 
-                    <Text
-                        ref={badgeWholesaleRef}
-                        position={[lockOffsetX + 0.075 * lockScale, -priceFont * 0.08, 0]}
-                        fontSize={wholesaleFont}
-                        fontWeight={600}
-                        color="#3b2314"
-                        anchorY="top"
-                        anchorX="left"
-                        fillOpacity={1}
-                    >
-                        Wholesale
-                    </Text>
+                            <Text
+                                ref={badgeWholesaleRef}
+                                position={[lockOffsetX + 0.07 * lockScale, -priceFont * 0.07, 0]}
+                                fontSize={wholesaleFont}
+                                fontWeight={600}
+                                color="#6b5546"
+                                anchorY="top"
+                                anchorX="left"
+                                fillOpacity={0.72}
+                            >
+                                {formattedWholesalePrice}
+                            </Text>
+                        </>
+                    )}
+
+                    {/* Circular Color Swatches Row */}
+                    {hasColors && (
+                        <group position={[0, swatchRowY, 0]}>
+                            {visibleColors.map((col, cIdx) => {
+                                const cx = swatchStartX + cIdx * swatchStep;
+                                return (
+                                    <group key={`${col.name}-${cIdx}`} position={[cx, 0, 0]}>
+                                        <mesh position={[0, 0, 0.001]}>
+                                            <circleGeometry args={[swatchRadius, 20]} />
+                                            <meshBasicMaterial
+                                                ref={(el) => {
+                                                    swatchFillMatRefs.current[cIdx] = el;
+                                                }}
+                                                color={col.hex || "#888888"}
+                                                transparent
+                                                opacity={1}
+                                            />
+                                        </mesh>
+                                        <mesh position={[0, 0, 0]}>
+                                            <ringGeometry
+                                                args={[swatchRadius * 0.98, swatchRadius * 1.18, 24]}
+                                            />
+                                            <meshBasicMaterial
+                                                ref={(el) => {
+                                                    swatchBorderMatRefs.current[cIdx] = el;
+                                                }}
+                                                color="#333333"
+                                                transparent
+                                                opacity={0.45}
+                                            />
+                                        </mesh>
+                                    </group>
+                                );
+                            })}
+                            {extraColorCount > 0 && (
+                                <Text
+                                    ref={swatchMoreRef}
+                                    position={[swatchStartX + visibleColors.length * swatchStep - swatchRadius * 0.35, 0, 0]}
+                                    fontSize={sizesFont * 0.9}
+                                    fontWeight={600}
+                                    color="#555555"
+                                    anchorY="middle"
+                                    anchorX="left"
+                                    fillOpacity={0.75}
+                                >
+                                    {`+${extraColorCount}`}
+                                </Text>
+                            )}
+                        </group>
+                    )}
+
+                    {/* Compact Sizes Line (e.g. "Sizes: S · M · L" or "Sizes: EU 37–48") */}
+                    {hasSizes && (
+                        <Text
+                            ref={sizesTextRef}
+                            position={[0, sizesRowY, 0]}
+                            fontSize={sizesFont}
+                            fontWeight={600}
+                            color="#444444"
+                            anchorY="top"
+                            anchorX="center"
+                            maxWidth={titleMaxWidth}
+                            fillOpacity={0.85}
+                        >
+                            {sizesLine}
+                        </Text>
+                    )}
 
                     {/* FOCUS-ONLY (After Click): Title + SKU */}
                     <Text
