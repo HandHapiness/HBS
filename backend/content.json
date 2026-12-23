@@ -34,7 +34,9 @@
   "grid": {
     "itemSize": 3.5,
     "gap": 1.1,
-    "gridCols": 6
+    "gridCols": 6,
+    "titleFontSize": 1.35,
+    "priceFontSize": 1.35
   },
   "footer": {
     "copyright": "© 2018 handmadebestseller. All rights reserved.",

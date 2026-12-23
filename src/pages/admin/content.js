@@ -3,7 +3,7 @@ import Head from "next/head";
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 
-const DEFAULT_GRID = { itemSize: 2.5, gap: 0.55, gridCols: 8 };
+const DEFAULT_GRID = { itemSize: 2.5, gap: 0.55, gridCols: 8, titleFontSize: 1.35, priceFontSize: 1.35 };
 
 export default function AdminContent() {
   const [loading, setLoading] = useState(true);
@@ -217,13 +217,13 @@ export default function AdminContent() {
                 <input
                   type="range"
                   min="1.5"
-                  max="4.5"
+                  max="5.5"
                   step="0.1"
                   value={content.grid?.itemSize ?? 2.5}
                   onChange={(e) => handleGridChange("itemSize", e.target.value)}
                   style={{ accentColor: "#a855f7", cursor: "pointer" }}
                 />
-                <span style={{ fontSize: "11px", color: "#666" }}>Default: 2.5 (1.5 Compact → 4.5 Large)</span>
+                <span style={{ fontSize: "11px", color: "#666" }}>Default: 2.5 (1.5 Compact → 5.5 Extra Large)</span>
               </div>
 
               <div style={inputGroupStyle}>
@@ -233,13 +233,45 @@ export default function AdminContent() {
                 <input
                   type="range"
                   min="0.25"
-                  max="1.5"
+                  max="1.8"
                   step="0.05"
                   value={content.grid?.gap ?? 0.55}
                   onChange={(e) => handleGridChange("gap", e.target.value)}
                   style={{ accentColor: "#a855f7", cursor: "pointer" }}
                 />
                 <span style={{ fontSize: "11px", color: "#666" }}>Default: 0.55 (Space for price & wholesale badge)</span>
+              </div>
+
+              <div style={inputGroupStyle}>
+                <label style={labelStyle}>
+                  Product Title Size: <strong style={{ color: "#fff" }}>{Number(content.grid?.titleFontSize ?? 1.35).toFixed(2)}×</strong>
+                </label>
+                <input
+                  type="range"
+                  min="0.8"
+                  max="2.2"
+                  step="0.05"
+                  value={content.grid?.titleFontSize ?? 1.35}
+                  onChange={(e) => handleGridChange("titleFontSize", e.target.value)}
+                  style={{ accentColor: "#a855f7", cursor: "pointer" }}
+                />
+                <span style={{ fontSize: "11px", color: "#666" }}>Default: 1.35× (0.8× Small → 2.2× Large)</span>
+              </div>
+
+              <div style={inputGroupStyle}>
+                <label style={labelStyle}>
+                  Product Price Size: <strong style={{ color: "#fff" }}>{Number(content.grid?.priceFontSize ?? 1.35).toFixed(2)}×</strong>
+                </label>
+                <input
+                  type="range"
+                  min="0.8"
+                  max="2.2"
+                  step="0.05"
+                  value={content.grid?.priceFontSize ?? 1.35}
+                  onChange={(e) => handleGridChange("priceFontSize", e.target.value)}
+                  style={{ accentColor: "#a855f7", cursor: "pointer" }}
+                />
+                <span style={{ fontSize: "11px", color: "#666" }}>Default: 1.35× (0.8× Small → 2.2× Large)</span>
               </div>
 
               <div style={inputGroupStyle}>

@@ -19,10 +19,12 @@ export function GridCanvas({
     const itemSize = gridSettings?.itemSize || CONFIG.itemSize;
     const gap = gridSettings?.gap ?? CONFIG.gap;
     const gridCols = gridSettings?.gridCols || CONFIG.gridCols;
+    const titleFontSize = gridSettings?.titleFontSize ?? CONFIG.titleFontSize ?? 1.35;
+    const priceFontSize = gridSettings?.priceFontSize ?? CONFIG.priceFontSize ?? 1.35;
 
     // Calculate filtered items and their new positions
     const { mappedItems, filteredGridDims } = useMemo(() => {
-        const spacing = CONFIG.itemSize + CONFIG.gap;
+        const spacing = itemSize + gap;
         const filteredItems = items.filter((item) =>
             matchesFilter(item, filter, colorFilter)
         );
@@ -115,6 +117,8 @@ export function GridCanvas({
                         matchesFilter={item.matchesFilter}
                         gridHeight={filteredGridDims.height}
                         itemSize={itemSize}
+                        titleFontSize={titleFontSize}
+                        priceFontSize={priceFontSize}
                         onOpenGallery={onOpenGallery}
                     />
                 );

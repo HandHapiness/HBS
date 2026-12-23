@@ -34,6 +34,8 @@ const DEFAULT_CONTENT = {
     itemSize: 2.5,
     gap: 0.55,
     gridCols: 8,
+    titleFontSize: 1.35,
+    priceFontSize: 1.35,
   },
   footer: {
     copyright: "© 2026 handmadebestseller. All rights reserved.",

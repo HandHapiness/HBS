@@ -72,6 +72,8 @@ export default function ShoeGrid() {
         itemSize: DEFAULT_CONFIG.itemSize,
         gap: DEFAULT_CONFIG.gap,
         gridCols: DEFAULT_CONFIG.gridCols,
+        titleFontSize: DEFAULT_CONFIG.titleFontSize,
+        priceFontSize: DEFAULT_CONFIG.priceFontSize,
     });
     const controls = useGridConfig();
 
@@ -150,10 +152,14 @@ export default function ShoeGrid() {
                     itemSize: Number(data.grid.itemSize) || DEFAULT_CONFIG.itemSize,
                     gap: Number(data.grid.gap ?? DEFAULT_CONFIG.gap),
                     gridCols: Number(data.grid.gridCols) || DEFAULT_CONFIG.gridCols,
+                    titleFontSize: Number(data.grid.titleFontSize) || DEFAULT_CONFIG.titleFontSize,
+                    priceFontSize: Number(data.grid.priceFontSize) || DEFAULT_CONFIG.priceFontSize,
                 };
                 CONFIG.itemSize = nextGrid.itemSize;
                 CONFIG.gap = nextGrid.gap;
                 CONFIG.gridCols = nextGrid.gridCols;
+                CONFIG.titleFontSize = nextGrid.titleFontSize;
+                CONFIG.priceFontSize = nextGrid.priceFontSize;
                 setGridSettings(nextGrid);
             })
             .catch(() => {});

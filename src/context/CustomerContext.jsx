@@ -1,6 +1,6 @@
 // src/context/CustomerContext.jsx
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { summarizeCart, getWholesaleOfferStatus } from "@/lib/wholesale";
+import { summarizeCart, getWholesaleOfferStatus, getProductKey } from "@/lib/wholesale";
 
 const CustomerContext = createContext(null);
 const TOKEN_KEY = "hbs_customer_token";
@@ -96,8 +96,13 @@ export function CustomerProvider({ children }) {
             body: JSON.stringify({ action: "add", product: pendingProduct, qty: 1 }),
           });
           const data = await res.json();
-          if (res.ok && Array.isArray(data.cart)) {
-            updatedCustomer = { ...(updatedCustomer || {}), cart: data.cart };
+          const nextCart = Array.isArray(data.cart)
+            ? data.cart
+            : Array.isArray(data.customer?.cart)
+            ? data.customer.cart
+            : null;
+          if (res.ok && nextCart) {
+            updatedCustomer = { ...(updatedCustomer || {}), cart: nextCart };
             setCustomer(updatedCustomer);
           } else {
             console.error("Add pendingProduct to cart failed:", data);
@@ -180,16 +185,26 @@ export function CustomerProvider({ children }) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${t}`,
       },
-      body: JSON.stringify({ product, list }),
+      body: JSON.stringify({ product, list, toggle: true }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Failed to update list");
+    const nextSaved = Array.isArray(data.savedProducts)
+      ? data.savedProducts
+      : Array.isArray(data.customer?.savedProducts)
+      ? data.customer.savedProducts
+      : null;
+    const nextWatchlist = Array.isArray(data.watchlist)
+      ? data.watchlist
+      : Array.isArray(data.customer?.watchlist)
+      ? data.customer.watchlist
+      : null;
     setCustomer((prev) =>
       prev
         ? {
           ...prev,
-          savedProducts: data.savedProducts ?? prev.savedProducts,
-          watchlist: data.watchlist ?? prev.watchlist,
+          savedProducts: nextSaved ?? prev.savedProducts,
+          watchlist: nextWatchlist ?? prev.watchlist,
         }
         : prev
     );
@@ -214,8 +229,15 @@ export function CustomerProvider({ children }) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Failed to add to cart");
-    setCustomer((prev) => (prev ? { ...prev, cart: data.cart || [] } : prev));
-    return data.cart;
+    const nextCart = Array.isArray(data.cart)
+      ? data.cart
+      : Array.isArray(data.customer?.cart)
+      ? data.customer.cart
+      : null;
+    if (nextCart) {
+      setCustomer((prev) => (prev ? { ...prev, cart: nextCart } : prev));
+    }
+    return nextCart;
   }, []);
 
   const updateCartQty = useCallback(async (productOrKey, qty) => {
@@ -223,18 +245,26 @@ export function CustomerProvider({ children }) {
     if (!t) return null;
     const product =
       typeof productOrKey === "string" ? { key: productOrKey } : productOrKey;
+    const key = product?.key || getProductKey(product);
     const res = await fetch("/api/customer/cart", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${t}`,
       },
-      body: JSON.stringify({ action: "update", product, qty }),
+      body: JSON.stringify({ action: "update", key, product, qty }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Failed to update cart");
-    setCustomer((prev) => (prev ? { ...prev, cart: data.cart || [] } : prev));
-    return data.cart;
+    const nextCart = Array.isArray(data.cart)
+      ? data.cart
+      : Array.isArray(data.customer?.cart)
+      ? data.customer.cart
+      : null;
+    if (nextCart) {
+      setCustomer((prev) => (prev ? { ...prev, cart: nextCart } : prev));
+    }
+    return nextCart;
   }, []);
 
   const removeFromCart = useCallback(async (productOrKey) => {
@@ -242,18 +272,26 @@ export function CustomerProvider({ children }) {
     if (!t) return null;
     const product =
       typeof productOrKey === "string" ? { key: productOrKey } : productOrKey;
+    const key = product?.key || getProductKey(product);
     const res = await fetch("/api/customer/cart", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${t}`,
       },
-      body: JSON.stringify({ action: "remove", product }),
+      body: JSON.stringify({ action: "remove", key, product }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Failed to remove item");
-    setCustomer((prev) => (prev ? { ...prev, cart: data.cart || [] } : prev));
-    return data.cart;
+    const nextCart = Array.isArray(data.cart)
+      ? data.cart
+      : Array.isArray(data.customer?.cart)
+      ? data.customer.cart
+      : null;
+    if (nextCart) {
+      setCustomer((prev) => (prev ? { ...prev, cart: nextCart } : prev));
+    }
+    return nextCart;
   }, []);
 
   // Redirect to Stripe Checkout for Wholesale Orders
@@ -322,8 +360,10 @@ export function CustomerProvider({ children }) {
       if (!customer || !product) return false;
       const arr = list === "watchlist" ? customer.watchlist : customer.savedProducts;
       if (!Array.isArray(arr)) return false;
-      const key = String(product.sku || product.title || "").trim().toLowerCase();
-      return arr.some((p) => String(p.sku || p.title || "").trim().toLowerCase() === key);
+      const key = String(product.key || getProductKey(product)).trim().toLowerCase();
+      return arr.some(
+        (p) => String(p.key || getProductKey(p)).trim().toLowerCase() === key
+      );
     },
     [customer]
   );

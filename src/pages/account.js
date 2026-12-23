@@ -221,8 +221,23 @@ export default function AccountPage() {
                 ? "No saved products yet. Click the heart icon on any product in the showcase."
                 : "Your watchlist is empty. Click the eye icon on any product to watch it."
             }
-            onRemove={(item) => toggleSaved(item, tab === "saved" ? "saved" : "watchlist")}
-            onAddToCart={(item) => addToCart(item, 1)}
+            onRemove={async (item) => {
+              setCheckoutError("");
+              try {
+                await toggleSaved(item, tab === "saved" ? "saved" : "watchlist");
+              } catch (err) {
+                setCheckoutError(err.message || "Could not remove item.");
+              }
+            }}
+            onAddToCart={async (item) => {
+              setCheckoutError("");
+              try {
+                await addToCart(item, 1);
+                setCartDrawerOpen(true);
+              } catch (err) {
+                setCheckoutError(err.message || "Could not add item to cart.");
+              }
+            }}
           />
         )}
 

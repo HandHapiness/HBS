@@ -5,6 +5,8 @@ export const DEFAULT_CONFIG = {
   gridCols: 8,
   itemSize: 2.5,
   gap: 0.55,
+  titleFontSize: 1.35,
+  priceFontSize: 1.35,
 
   // Physics
   dragSpeed: 2.2,

@@ -41,6 +41,8 @@ export function ShoeTile({
     matchesFilter = true,
     gridHeight,
     itemSize,
+    titleFontSize,
+    priceFontSize,
     onOpenGallery,
 }) {
     const ref = useRef();
@@ -57,9 +59,12 @@ export function ShoeTile({
 
     const effectiveItemSize = itemSize || CONFIG.itemSize;
     const sizeScale = effectiveItemSize / 2.5;
+    const titleScale = Number(titleFontSize ?? CONFIG.titleFontSize ?? 1.35) || 1.35;
+    const priceScale = Number(priceFontSize ?? CONFIG.priceFontSize ?? 1.35) || 1.35;
 
     // Animation Refs
     const focusZ = useRef(0);
+    const focusOffsetY = useRef(0);
     const rotationX = useRef(0);
     const rotationY = useRef(0);
     const curveZ = useRef(0);
@@ -102,6 +107,25 @@ export function ShoeTile({
             ? { width: maxSize, height: maxSize / imgAspect }
             : { width: maxSize * imgAspect, height: maxSize };
     }, [texture, effectiveItemSize]);
+
+    // Derived typography dimensions so Price, Wholesale, Title, and SKU never overlap
+    const labelGapFromImage = 0.1 * sizeScale;
+    const priceFont = 0.135 * sizeScale * priceScale;
+    const wholesaleFont = 0.11 * sizeScale * priceScale;
+    const lockScale = sizeScale * (0.65 + 0.35 * priceScale);
+    const titleFont = 0.115 * sizeScale * titleScale;
+    const skuFont = 0.068 * sizeScale * Math.max(1, titleScale * 0.85);
+    const titleMaxWidth = effectiveItemSize * 1.15;
+    const titleOffsetY = -(priceFont * 1.38 + 0.06 * sizeScale);
+    const estimatedTitleLines = data.title
+        ? Math.min(3, Math.max(1, Math.ceil((String(data.title).length * titleFont * 0.56) / Math.max(0.5, titleMaxWidth))))
+        : 0;
+    const titleBlockHeight = estimatedTitleLines * titleFont * 1.25;
+    const skuOffsetY = titleOffsetY - titleBlockHeight - 0.06 * sizeScale;
+    const belowContentHeight =
+        labelGapFromImage +
+        Math.abs(skuOffsetY) +
+        (data.sku ? skuFont * 1.45 : 0.04 * sizeScale);
 
     useFrame((state, delta) => {
         if (!ref.current || isSleep.current) return;
@@ -207,13 +231,34 @@ export function ShoeTile({
         let interactionOpacity = 1.0;
         let targetTextOpacity = 0;
         let targetFocusZ = 0;
+        let targetFocusOffsetY = 0;
 
         if (isFocusMode) {
             if (isActive) {
-                interactionScale = CONFIG.focusScale;
                 interactionOpacity = 1.0;
                 targetTextOpacity = 1.0;
                 targetFocusZ = 2;
+
+                // Keep the ENTIRE block (image + price + wholesale + title + SKU) centered
+                // inside the safe area between the top header and the bottom menu bar.
+                const camDist = Math.max(2, state.camera.position.z - targetFocusZ);
+                const vFov = (state.camera.fov * Math.PI) / 180;
+                const visibleH = 2 * Math.tan(vFov / 2) * camDist;
+                const visibleW = visibleH * state.camera.aspect;
+                const viewportH = Math.max(420, state.size.height);
+                const topMarginFrac = Math.min(0.16, Math.max(0.1, 82 / viewportH));
+                const bottomMarginFrac = Math.min(0.26, Math.max(0.15, 118 / viewportH));
+                const safeH = visibleH * (1 - topMarginFrac - bottomMarginFrac);
+                const safeW = visibleW * 0.88;
+                const safeCenterY = visibleH * ((bottomMarginFrac - topMarginFrac) / 2);
+
+                const totalUnscaledH = imageDims.height + belowContentHeight;
+                const maxUnscaledW = Math.max(imageDims.width, titleMaxWidth);
+                const maxScaleH = safeH / Math.max(0.5, totalUnscaledH);
+                const maxScaleW = safeW / Math.max(0.5, maxUnscaledW);
+
+                interactionScale = Math.max(0.6, Math.min(CONFIG.focusScale, maxScaleH, maxScaleW));
+                targetFocusOffsetY = safeCenterY + (belowContentHeight / 2) * interactionScale;
             } else {
                 interactionScale = CONFIG.dimScale;
                 interactionOpacity = CONFIG.dimOpacity;
@@ -233,13 +278,14 @@ export function ShoeTile({
         easing.damp(ref.current.scale, "x", combinedScale, 0.15, delta);
         easing.damp(ref.current.scale, "y", combinedScale, 0.15, delta);
         easing.damp(focusZ, "current", targetFocusZ, 0.2, delta);
+        easing.damp(focusOffsetY, "current", targetFocusOffsetY, 0.18, delta);
         easing.damp(curveZ, "current", targetCurveZ, 0.2, delta);
         easing.damp(transitionZ, "current", targetTransitionZ, CONFIG.transitionZDamp, delta);
         easing.damp(transitionY, "current", targetTransitionY, CONFIG.transitionYDamp, delta);
 
         ref.current.position.set(
             x,
-            y + transitionY.current,
+            y + transitionY.current + focusOffsetY.current,
             curveZ.current + focusZ.current + transitionZ.current
         );
         easing.damp(rotationX, "current", rotX, 0.2, delta);
@@ -332,15 +378,18 @@ export function ShoeTile({
         }
     };
 
-    const labelY = -(imageDims.height / 2) - 0.1 * sizeScale;
+    const labelY = -(imageDims.height / 2) - labelGapFromImage;
     const isActive = rigState.activeId === index;
     const hasPrice = Boolean(data.price);
+    const priceGapX = 0.08 * sizeScale * Math.max(1, priceScale * 0.9);
+    const lockOffsetX = hasPrice ? 0.06 * sizeScale * Math.max(1, priceScale * 0.85) : -0.26 * sizeScale;
+    const lockCenterY = -priceFont * 0.52;
 
     return (
         <group ref={ref}>
             {/* Invisible Click Hitbox (covers image + price/wholesale row below) */}
             <mesh
-                position={[0, -0.1 * sizeScale, 0]}
+                position={[0, -(priceFont * 0.75 + labelGapFromImage * 0.5), 0]}
                 onPointerOver={() => setHovered(true)}
                 onPointerOut={() => setHovered(false)}
                 onClick={handleClick}
@@ -348,7 +397,7 @@ export function ShoeTile({
                 <planeGeometry
                     args={[
                         imageDims.width * 1.1,
-                        imageDims.height * 1.1 + 0.3 * sizeScale,
+                        imageDims.height * 1.1 + priceFont * 1.6 + labelGapFromImage,
                     ]}
                 />
                 <meshBasicMaterial visible={false} />
@@ -366,8 +415,8 @@ export function ShoeTile({
                     {hasPrice && (
                         <Text
                             ref={badgePriceRef}
-                            position={[-0.1 * sizeScale, 0, 0]}
-                            fontSize={0.135 * sizeScale}
+                            position={[-priceGapX, 0, 0]}
+                            fontSize={priceFont}
                             fontWeight={700}
                             color="#111111"
                             anchorY="top"
@@ -379,15 +428,9 @@ export function ShoeTile({
                     )}
 
                     {/* 3D Padlock Icon */}
-                    <group
-                        position={[
-                            hasPrice ? 0.05 * sizeScale : -0.26 * sizeScale,
-                            -0.068 * sizeScale,
-                            0,
-                        ]}
-                    >
-                        <mesh position={[0, -0.015 * sizeScale, 0]}>
-                            <planeGeometry args={[0.08 * sizeScale, 0.065 * sizeScale]} />
+                    <group position={[lockOffsetX, lockCenterY, 0]}>
+                        <mesh position={[0, -0.015 * lockScale, 0]}>
+                            <planeGeometry args={[0.08 * lockScale, 0.065 * lockScale]} />
                             <meshBasicMaterial
                                 ref={lockBodyMatRef}
                                 color="#3b2314"
@@ -395,9 +438,9 @@ export function ShoeTile({
                                 opacity={1}
                             />
                         </mesh>
-                        <mesh position={[0, 0.02 * sizeScale, 0]}>
+                        <mesh position={[0, 0.02 * lockScale, 0]}>
                             <ringGeometry
-                                args={[0.02 * sizeScale, 0.034 * sizeScale, 16, 1, 0, Math.PI]}
+                                args={[0.02 * lockScale, 0.034 * lockScale, 16, 1, 0, Math.PI]}
                             />
                             <meshBasicMaterial
                                 ref={lockShackleMatRef}
@@ -410,8 +453,8 @@ export function ShoeTile({
 
                     <Text
                         ref={badgeWholesaleRef}
-                        position={[hasPrice ? 0.12 * sizeScale : -0.19 * sizeScale, -0.008 * sizeScale, 0]}
-                        fontSize={0.115 * sizeScale}
+                        position={[lockOffsetX + 0.075 * lockScale, -priceFont * 0.08, 0]}
+                        fontSize={wholesaleFont}
                         fontWeight={600}
                         color="#3b2314"
                         anchorY="top"
@@ -424,12 +467,15 @@ export function ShoeTile({
                     {/* FOCUS-ONLY (After Click): Title + SKU */}
                     <Text
                         ref={titleRef}
-                        position={[0, -0.24 * sizeScale, 0]}
-                        fontSize={0.1 * sizeScale}
-                        color="#000000"
+                        position={[0, titleOffsetY, 0]}
+                        fontSize={titleFont}
+                        fontWeight={600}
+                        lineHeight={1.22}
+                        textAlign="center"
+                        color="#111111"
                         anchorY="top"
                         anchorX="center"
-                        maxWidth={effectiveItemSize}
+                        maxWidth={titleMaxWidth}
                         fillOpacity={0}
                     >
                         {data.title}
@@ -437,9 +483,10 @@ export function ShoeTile({
                     {data.sku && (
                         <Text
                             ref={skuRef}
-                            position={[0, -0.44 * sizeScale, 0]}
-                            fontSize={0.065 * sizeScale}
-                            color="#777777"
+                            position={[0, skuOffsetY, 0]}
+                            fontSize={skuFont}
+                            textAlign="center"
+                            color="#666666"
                             anchorY="top"
                             anchorX="center"
                             fillOpacity={0}

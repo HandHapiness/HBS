@@ -7,9 +7,18 @@ import {
 } from "@/lib/customerAuth";
 import { getProductKey } from "@/lib/wholesale";
 
+function resolveKey(input) {
+  if (!input) return "";
+  if (typeof input === "string") return input.trim().toLowerCase();
+  if (input.key && String(input.key).trim()) {
+    return String(input.key).trim().toLowerCase();
+  }
+  return getProductKey(input);
+}
+
 function pickProductSnapshot(product) {
   return {
-    key: getProductKey(product),
+    key: resolveKey(product),
     title: product.title || "",
     sku: product.sku || "",
     price: product.price || "$0",
@@ -20,6 +29,17 @@ function pickProductSnapshot(product) {
     gallery: Array.isArray(product.gallery) ? product.gallery : [],
     addedAt: new Date().toISOString(),
   };
+}
+
+function sendSavedResponse(res, customer, saved) {
+  const sanitized = sanitizeCustomer(customer);
+  return res.status(200).json({
+    success: true,
+    ...(typeof saved === "boolean" ? { saved } : {}),
+    savedProducts: sanitized.savedProducts || [],
+    watchlist: sanitized.watchlist || [],
+    customer: sanitized,
+  });
 }
 
 export default async function handler(req, res) {
@@ -40,43 +60,39 @@ export default async function handler(req, res) {
     listType === "watchlist" ? "watchlist" : "savedProducts";
 
   if (req.method === "GET") {
-    return res.status(200).json({
-      success: true,
-      savedProducts: customer.savedProducts,
-      watchlist: customer.watchlist,
-    });
+    return sendSavedResponse(res, customer);
   }
 
   if (req.method === "POST") {
-    const { product, list = "saved", toggle = false } = req.body || {};
-    if (!product || !product.title) {
+    const { product, list = "saved", toggle = true } = req.body || {};
+    if (!product || (!product.title && !product.key && !product.sku)) {
       return res.status(400).json({ error: "Product is required." });
     }
     const field = getListField(list);
-    const key = getProductKey(product);
-    const exists = customer[field].some((item) => item.key === key);
+    const key = resolveKey(product);
+    if (!key) {
+      return res.status(400).json({ error: "Product key is required." });
+    }
+    const exists = customer[field].some((item) => resolveKey(item) === key);
 
     if (exists && toggle) {
-      customer[field] = customer[field].filter((item) => item.key !== key);
+      customer[field] = customer[field].filter((item) => resolveKey(item) !== key);
     } else if (!exists) {
       customer[field].unshift(pickProductSnapshot(product));
     }
 
     await saveCustomers(customers);
-    return res.status(200).json({
-      success: true,
-      saved: !exists || !toggle,
-      customer: sanitizeCustomer(customer),
-    });
+    return sendSavedResponse(res, customer, !exists || !toggle);
   }
 
   if (req.method === "DELETE") {
     const { key, list = "saved" } = req.query;
     const field = getListField(list);
     if (!key) return res.status(400).json({ error: "Product key is required." });
-    customer[field] = customer[field].filter((item) => item.key !== key);
+    const targetKey = resolveKey(key);
+    customer[field] = customer[field].filter((item) => resolveKey(item) !== targetKey);
     await saveCustomers(customers);
-    return res.status(200).json({ success: true, customer: sanitizeCustomer(customer) });
+    return sendSavedResponse(res, customer);
   }
 
   res.setHeader("Allow", ["GET", "POST", "DELETE"]);

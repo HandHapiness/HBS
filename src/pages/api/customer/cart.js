@@ -7,9 +7,18 @@ import {
 } from "@/lib/customerAuth";
 import { getProductKey } from "@/lib/wholesale";
 
+function resolveKey(input) {
+  if (!input) return "";
+  if (typeof input === "string") return input.trim().toLowerCase();
+  if (input.key && String(input.key).trim()) {
+    return String(input.key).trim().toLowerCase();
+  }
+  return getProductKey(input);
+}
+
 function pickProductSnapshot(product, qty = 1) {
   return {
-    key: getProductKey(product),
+    key: resolveKey(product),
     title: product.title || "",
     sku: product.sku || "",
     price: product.price || "$0",
@@ -18,6 +27,15 @@ function pickProductSnapshot(product, qty = 1) {
     brand: product.brand || "",
     qty: Math.max(1, parseInt(qty, 10) || 1),
   };
+}
+
+function sendCartResponse(res, customer) {
+  const sanitized = sanitizeCustomer(customer);
+  return res.status(200).json({
+    success: true,
+    cart: sanitized.cart || [],
+    customer: sanitized,
+  });
 }
 
 export default async function handler(req, res) {
@@ -34,38 +52,84 @@ export default async function handler(req, res) {
   if (!Array.isArray(customer.cart)) customer.cart = [];
 
   if (req.method === "GET") {
-    return res.status(200).json({ success: true, cart: customer.cart });
+    return sendCartResponse(res, customer);
   }
 
   if (req.method === "POST") {
-    const { product, qty = 1 } = req.body || {};
+    const { action = "add", product, qty = 1, key: rawKey } = req.body || {};
+    const targetKey = resolveKey(rawKey || product);
+
+    if (action === "clear") {
+      customer.cart = [];
+      await saveCustomers(customers);
+      return sendCartResponse(res, customer);
+    }
+
+    if (action === "remove") {
+      if (!targetKey) {
+        return res.status(400).json({ error: "Item key is required." });
+      }
+      customer.cart = customer.cart.filter(
+        (item) => resolveKey(item) !== targetKey
+      );
+      await saveCustomers(customers);
+      return sendCartResponse(res, customer);
+    }
+
+    if (action === "update") {
+      if (!targetKey) {
+        return res.status(400).json({ error: "Item key is required." });
+      }
+      const targetQty = parseInt(qty, 10);
+      if (isNaN(targetQty) || targetQty <= 0) {
+        customer.cart = customer.cart.filter(
+          (item) => resolveKey(item) !== targetKey
+        );
+      } else {
+        customer.cart = customer.cart.map((item) =>
+          resolveKey(item) === targetKey ? { ...item, qty: targetQty } : item
+        );
+      }
+      await saveCustomers(customers);
+      return sendCartResponse(res, customer);
+    }
+
+    // Default action: "add"
     if (!product || !product.title) {
       return res.status(400).json({ error: "Product is required." });
     }
-    const key = getProductKey(product);
-    const existing = customer.cart.find((item) => item.key === key);
+    const key = resolveKey(product);
+    if (!key) {
+      return res.status(400).json({ error: "Product key is required." });
+    }
+    const addQty = Math.max(1, parseInt(qty, 10) || 1);
+    const existing = customer.cart.find((item) => resolveKey(item) === key);
     if (existing) {
-      existing.qty = Math.max(1, (existing.qty || 1) + (parseInt(qty, 10) || 1));
+      existing.key = key;
+      existing.qty = Math.max(1, (parseInt(existing.qty, 10) || 1) + addQty);
     } else {
-      customer.cart.push(pickProductSnapshot(product, qty));
+      customer.cart.push(pickProductSnapshot(product, addQty));
     }
     await saveCustomers(customers);
-    return res.status(200).json({ success: true, customer: sanitizeCustomer(customer) });
+    return sendCartResponse(res, customer);
   }
 
   if (req.method === "PUT") {
-    const { key, qty } = req.body || {};
+    const { key, product, qty } = req.body || {};
+    const targetKey = resolveKey(key || product);
     const targetQty = parseInt(qty, 10);
-    if (!key) return res.status(400).json({ error: "Item key is required." });
+    if (!targetKey) return res.status(400).json({ error: "Item key is required." });
     if (isNaN(targetQty) || targetQty <= 0) {
-      customer.cart = customer.cart.filter((item) => item.key !== key);
+      customer.cart = customer.cart.filter(
+        (item) => resolveKey(item) !== targetKey
+      );
     } else {
       customer.cart = customer.cart.map((item) =>
-        item.key === key ? { ...item, qty: targetQty } : item
+        resolveKey(item) === targetKey ? { ...item, qty: targetQty } : item
       );
     }
     await saveCustomers(customers);
-    return res.status(200).json({ success: true, customer: sanitizeCustomer(customer) });
+    return sendCartResponse(res, customer);
   }
 
   if (req.method === "DELETE") {
@@ -73,10 +137,13 @@ export default async function handler(req, res) {
     if (clear === "1") {
       customer.cart = [];
     } else if (key) {
-      customer.cart = customer.cart.filter((item) => item.key !== key);
+      const targetKey = resolveKey(key);
+      customer.cart = customer.cart.filter(
+        (item) => resolveKey(item) !== targetKey
+      );
     }
     await saveCustomers(customers);
-    return res.status(200).json({ success: true, customer: sanitizeCustomer(customer) });
+    return sendCartResponse(res, customer);
   }
 
   res.setHeader("Allow", ["GET", "POST", "PUT", "DELETE"]);
