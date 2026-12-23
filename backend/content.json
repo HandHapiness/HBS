@@ -69,11 +69,33 @@
     "transitionYDamp": 0.08,
     "filterOpacityDamp": 0.06,
     "filterScaleTarget": 0.5,
+    "bgPattern": "topography",
     "bgColor": "#e0e0e0",
     "bgOpacity": 0.4,
     "bgSpeed": 0.05,
     "bgScale": 3,
-    "bgLineThickness": 0.03
+    "bgLineThickness": 0.03,
+    "bgImageUrl": "",
+    "bgImageLayout": "tile",
+    "bgImageTint": false
+  },
+  "layout": {
+    "logo": "top-left",
+    "brand": "top-center",
+    "policies": "bottom-left",
+    "customerActions": "top-right",
+    "categoryBar": "bottom-center",
+    "storeNav": "bottom-right"
+  },
+  "buttonColors": {
+    "btnBg": "#ffffff",
+    "btnText": "#222222",
+    "btnBorder": "#dcdcdc",
+    "btnHoverBg": "#2c1a0e",
+    "btnHoverText": "#ffffff",
+    "accentBg": "#3b2314",
+    "accentText": "#f8f3ed",
+    "navText": "#111111"
   },
   "footer": {
     "copyright": "© 2018 handmadebestseller. All rights reserved.",
