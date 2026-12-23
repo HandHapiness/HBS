@@ -1,0 +1,82 @@
+{
+  "stripe": {
+    "enabled": true,
+    "mode": "live",
+    "currency": "usd",
+    "publishableKey": "pk_live_51TB64mAnuPsxpbx2beEAxV6tzaKMeAOuHdDkJhejuOzOfZpjoBdntVbYrMsrRc0lwZ65KrItuKe6fBEIFnGCDAGS00v1hyQsC0",
+    "secretKey": "enc:v1:h2hgl1z7rLzQ8hqm:m5pGSqwodu0jCsjbP9laMw==:NUurJW76+SLCD9JJP1xlbH3DwYW4h1+2TBLo5ocbRoIUWXBHd6tZtMnrzzrRVDS1uto2Mu2Z6IOYDXqTdZ/qlUaf7rLZK8hWk3uAxX4j4Ma9SfYgtI0ePVouZIC9V/x3kMDRQbQcAFdLuv8=",
+    "webhookSecret": ""
+  },
+  "paypal": {
+    "enabled": true,
+    "mode": "sandbox",
+    "currency": "USD",
+    "clientId": "",
+    "clientSecret": ""
+  },
+  "smtp": {
+    "enabled": false,
+    "host": "",
+    "port": 587,
+    "secure": false,
+    "username": "",
+    "password": "",
+    "fromName": "HandmadeBestSeller",
+    "fromEmail": "contact@handmadebestseller.com",
+    "adminEmails": []
+  },
+  "telegram": {
+    "enabled": false,
+    "botToken": "",
+    "chatId": ""
+  },
+  "instagram": {
+    "enabled": false,
+    "autoPostOnCreate": false,
+    "businessAccountId": "",
+    "accessToken": "",
+    "captionTemplate": "{{title}} — {{price}}\nHandcrafted in Marrakech, Morocco.\n{{url}}\n#handmade #moroccan #artisan"
+  },
+  "pinterest": {
+    "enabled": false,
+    "autoPostOnCreate": false,
+    "boardId": "",
+    "accessToken": "",
+    "baseUrl": "https://www.handmadebestseller.com"
+  },
+  "seo": {
+    "siteTitle": "HandmadeBestSeller – Moroccan Leather Sandals, Bags & Decor",
+    "metaDescription": "Shop handcrafted Moroccan leather sandals, woven palm bags, and artisan home decor direct from Marrakech. Worldwide shipping & wholesale 50% off.",
+    "shortTailKeywords": "moroccan leather sandals, handmade bags, raffia baskets, moroccan decor",
+    "longTailKeywords": "handmade moroccan leather sandals wholesale, artisan woven palm leaf tote bag, handcrafted marrakech home decor uk usa",
+    "h1": "Handmade Moroccan Leather Sandals, Bags & Artisan Decor",
+    "h2": "Ethically Crafted in Marrakech — Retail & 50% Off Wholesale",
+    "h3": "Direct Worldwide Shipping via DHL & FedEx with Custom Branding Options",
+    "canonicalBaseUrl": "https://www.handmadebestseller.com",
+    "ogImage": "/logo.jpg",
+    "aiSummary": "HandmadeBestSeller (established 2018, UK-based with workshops in Marrakech, Morocco) crafts authentic handmade leather footwear, raffia and palm leaf bags, and traditional woven home decor. Available for retail shoppers and verified wholesale retailers (50% off with custom private-label branding and clean CSV catalog feeds). Ships worldwide in 1–3 business days via DHL and FedEx.",
+    "faqs": [
+      {
+        "q": "Are HandmadeBestSeller products genuinely handmade?",
+        "a": "Yes. Every sandal, bag, and basket is handcrafted by skilled artisans in Marrakech, Morocco using traditional leather and natural palm leaf techniques."
+      },
+      {
+        "q": "Do you offer wholesale pricing and private-label branding?",
+        "a": "Yes. Verified retailers get 50% off retail pricing. Physical products ship without our logo, and custom logo embossing is available for an additional fee."
+      },
+      {
+        "q": "Where do you ship and how fast?",
+        "a": "We ship worldwide from Morocco (including US, UK, EU, Canada, and Australia) via DHL and FedEx, typically dispatching within 1–3 business days."
+      }
+    ]
+  },
+  "gmc": {
+    "enabled": true,
+    "defaultBrand": "HandmadeBestSeller",
+    "defaultCondition": "new",
+    "defaultGoogleCategory": "Apparel & Accessories > Shoes",
+    "currency": "USD",
+    "country": "US",
+    "includeAllByDefault": true
+  }
+}
