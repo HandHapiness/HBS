@@ -82,8 +82,8 @@
   "layout": {
     "logo": "top-left",
     "brand": "top-center",
-    "policies": "bottom-left",
-    "customerActions": "top-right",
+    "policies": "top-right",
+    "customerActions": "bottom-left",
     "categoryBar": "bottom-center",
     "storeNav": "bottom-right"
   },
