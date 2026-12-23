@@ -456,19 +456,28 @@
       "original_category": "Bag Strap - Women's"
     },
     "createdAt": "2026-12-18T19:48:52.928Z",
-    "updatedAt": "2026-12-21T23:15:00.864Z",
+    "updatedAt": "2026-12-23T00:38:37.660Z",
     "status": "active",
     "variations": {
       "sizes": [],
       "colors": [
         {
-          "name": "Black",
-          "hex": "#1a1a1a"
+          "name": "Brown",
+          "hex": "#6e472b"
+        },
+        {
+          "name": "Naturel",
+          "hex": "#d59f9f"
+        },
+        {
+          "name": "Chocolate",
+          "hex": "#2f1e1e"
         }
       ],
-      "hasPersonalization": false,
-      "personalizationPrompt": ""
-    }
+      "hasPersonalization": true,
+      "personalizationPrompt": "Add preferred Colors"
+    },
+    "id": "hbs-1797986317660-8"
   },
   {
     "title": "Handmade Moroccan Woven Palm Leaf Basket Bag | Leather Handl",
