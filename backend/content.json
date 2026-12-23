@@ -75,9 +75,21 @@
     "bgSpeed": 0.05,
     "bgScale": 3,
     "bgLineThickness": 0.03,
-    "bgImageUrl": "/api/media/backgrounds/custom_1798059483790-139456917_18406.eps",
+    "bgImageUrl": "/api/media/backgrounds/custom_1798065031894-571641137_18406.eps",
     "bgImageLayout": "tile",
-    "bgImageTint": true
+    "bgImageTint": true,
+    "bgImageBlendMode": "auto",
+    "bgImageLibrary": [
+      {
+        "id": "bg_1798065033569_786769",
+        "url": "/api/media/backgrounds/custom_1798065031894-571641137_18406.eps",
+        "sourceUrl": "/api/media/backgrounds/custom_1798065031894-571641137_18406.eps",
+        "name": "18406.eps",
+        "ext": "eps",
+        "isMotion": true,
+        "converted": false
+      }
+    ]
   },
   "layout": {
     "logo": "top-left",
