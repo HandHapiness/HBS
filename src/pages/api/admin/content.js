@@ -52,6 +52,7 @@ const DEFAULT_CONTENT = {
     enabled: false,
     currency: "usd",
   },
+  customHeadHtml: "",
 };
 
 function mergeDefaults(parsed) {
@@ -66,15 +67,38 @@ function mergeDefaults(parsed) {
     footer: { ...DEFAULT_CONTENT.footer, ...(parsed?.footer || {}) },
     stripe: { ...DEFAULT_CONTENT.stripe, ...(parsed?.stripe || {}) },
     collections: Array.isArray(parsed?.collections) ? parsed.collections : DEFAULT_CONTENT.collections,
+    customHeadHtml:
+      typeof parsed?.customHeadHtml === "string"
+        ? parsed.customHeadHtml
+        : DEFAULT_CONTENT.customHeadHtml,
   };
 }
 
-const useGitHubStorage = () => Boolean(process.env.VERCEL && process.env.GITHUB_TOKEN);
+const isGitHubStorageEnabled = () => Boolean(process.env.VERCEL && process.env.GITHUB_TOKEN);
 
-async function getContentLive() {
-  if (!useGitHubStorage()) {
-    if (!fs.existsSync(CONTENT_FILE)) return { content: DEFAULT_CONTENT, sha: null };
-    return { content: mergeDefaults(JSON.parse(fs.readFileSync(CONTENT_FILE, "utf8"))), sha: null };
+let contentCache = null;
+
+function readLocalContentSync() {
+  if (!fs.existsSync(CONTENT_FILE)) {
+    return { content: DEFAULT_CONTENT, sha: null, mtimeMs: 0 };
+  }
+  const stat = fs.statSync(CONTENT_FILE);
+  if (contentCache && !isGitHubStorageEnabled() && contentCache.mtimeMs === stat.mtimeMs) {
+    return contentCache;
+  }
+  const parsed = JSON.parse(fs.readFileSync(CONTENT_FILE, "utf8"));
+  const result = { content: mergeDefaults(parsed), sha: null, mtimeMs: stat.mtimeMs };
+  contentCache = result;
+  return result;
+}
+
+export async function getContentLive() {
+  if (!isGitHubStorageEnabled()) {
+    return readLocalContentSync();
+  }
+
+  if (contentCache && Date.now() - contentCache.fetchedAt < 5000) {
+    return contentCache;
   }
 
   const token = process.env.GITHUB_TOKEN;
@@ -91,21 +115,29 @@ async function getContentLive() {
 
   if (!res.ok) {
     if (fs.existsSync(CONTENT_FILE)) {
-      return { content: mergeDefaults(JSON.parse(fs.readFileSync(CONTENT_FILE, "utf8"))), sha: null };
+      return readLocalContentSync();
     }
     return { content: DEFAULT_CONTENT, sha: null };
   }
 
   const data = await res.json();
   const decoded = Buffer.from(data.content, "base64").toString("utf8");
-  return { content: mergeDefaults(JSON.parse(decoded)), sha: data.sha || null };
+  const result = {
+    content: mergeDefaults(JSON.parse(decoded)),
+    sha: data.sha || null,
+    fetchedAt: Date.now(),
+  };
+  contentCache = result;
+  return result;
 }
 
 async function saveContentLive(newContent, knownSha = null) {
   const jsonString = JSON.stringify(newContent, null, 2);
 
-  if (!useGitHubStorage()) {
+  if (!isGitHubStorageEnabled()) {
     fs.writeFileSync(CONTENT_FILE, jsonString, "utf8");
+    const stat = fs.existsSync(CONTENT_FILE) ? fs.statSync(CONTENT_FILE) : { mtimeMs: Date.now() };
+    contentCache = { content: newContent, sha: null, mtimeMs: stat.mtimeMs };
     return;
   }
 
@@ -149,6 +181,13 @@ async function saveContentLive(newContent, knownSha = null) {
     const err = await putRes.json().catch(() => ({}));
     throw new Error(err.message || "Failed to commit content.json to GitHub");
   }
+
+  const putData = await putRes.json().catch(() => ({}));
+  contentCache = {
+    content: newContent,
+    sha: putData?.content?.sha || sha || null,
+    fetchedAt: Date.now(),
+  };
 }
 
 export default async function handler(req, res) {
@@ -159,7 +198,7 @@ export default async function handler(req, res) {
       const { content } = await getContentLive();
       res.setHeader("Cache-Control", "no-store, max-age=0");
       return res.status(200).json(content);
-    } catch (err) {
+    } catch {
       return res.status(200).json(DEFAULT_CONTENT);
     }
   }
@@ -176,6 +215,7 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: "Invalid content body" });
       }
 
+      contentCache = null;
       const { sha } = await getContentLive();
       const merged = mergeDefaults(newContent);
       await saveContentLive(merged, sha);

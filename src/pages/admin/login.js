@@ -10,10 +10,24 @@ export default function AdminLoginPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    // If already logged in, redirect straight to admin panel
+    // Only redirect straight to admin panel if token exists and is not expired
     const token = localStorage.getItem("admin_token");
-    if (token) {
-      router.push("/admin");
+    if (!token) return;
+    try {
+      const parts = token.split(".");
+      if (parts.length === 3) {
+        const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+        const payload = JSON.parse(atob(padded));
+        if (!payload?.exp || payload.exp * 1000 > Date.now()) {
+          router.replace("/admin");
+          return;
+        }
+      }
+      localStorage.removeItem("admin_token");
+      sessionStorage.removeItem("hbs_admin_session_v1");
+    } catch {
+      localStorage.removeItem("admin_token");
     }
   }, [router]);
 

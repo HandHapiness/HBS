@@ -1,6 +1,6 @@
 // src/pages/admin/products.jsx
 import Head from "next/head";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import AdminLayout from "@/components/admin/AdminLayout";
 import {
@@ -19,6 +19,8 @@ export default function AdminProducts() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all"); // 'all' | 'active' | 'draft'
   const [sortBy, setSortBy] = useState("newest_listed");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
 
   // Selection states for Shopify-style Bulk Edits
   const [selectedIndices, setSelectedIndices] = useState([]);
@@ -110,7 +112,7 @@ export default function AdminProducts() {
 
   useEffect(() => {
     if (router.isReady && router.query.bulk === "1") {
-      setIsBulkModalOpen(true);
+      Promise.resolve().then(() => setIsBulkModalOpen(true));
     }
   }, [router.isReady, router.query.bulk]);
 
@@ -558,55 +560,72 @@ export default function AdminProducts() {
     });
   };
 
-  const activeCount = products.filter((p) => p.status !== "draft").length;
-  const draftCount = products.filter((p) => p.status === "draft").length;
+  const { activeCount, draftCount } = useMemo(() => {
+    let active = 0;
+    let draft = 0;
+    for (const p of products) {
+      if (p.status === "draft") draft++;
+      else active++;
+    }
+    return { activeCount: active, draftCount: draft };
+  }, [products]);
 
-  const filteredProducts = products
-    .map((product, originalIndex) => ({ product, originalIndex }))
-    .filter(({ product: p }) => {
-      if (statusFilter === "active" && p.status === "draft") return false;
-      if (statusFilter === "draft" && p.status !== "draft") return false;
+  const filteredProducts = useMemo(() => {
+    const q = search.toLowerCase();
+    return products
+      .map((product, originalIndex) => ({ product, originalIndex }))
+      .filter(({ product: p }) => {
+        if (statusFilter === "active" && p.status === "draft") return false;
+        if (statusFilter === "draft" && p.status !== "draft") return false;
+        if (!q) return true;
+        return (
+          (p.title || "").toLowerCase().includes(q) ||
+          (p.brand || "").toLowerCase().includes(q) ||
+          (p.sku || "").toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        if (sortBy === "default") return a.originalIndex - b.originalIndex;
+        if (sortBy === "title_asc") return (a.product.title || "").localeCompare(b.product.title || "");
+        if (sortBy === "title_desc") return (b.product.title || "").localeCompare(a.product.title || "");
+        if (sortBy === "price_asc") return parsePriceValue(a.product.price) - parsePriceValue(b.product.price);
+        if (sortBy === "price_desc") return parsePriceValue(b.product.price) - parsePriceValue(a.product.price);
 
-      const q = search.toLowerCase();
-      return (
-        (p.title || "").toLowerCase().includes(q) ||
-        (p.brand || "").toLowerCase().includes(q) ||
-        (p.sku || "").toLowerCase().includes(q)
-      );
-    })
-    .sort((a, b) => {
-      if (sortBy === "default") return a.originalIndex - b.originalIndex;
-      if (sortBy === "title_asc") return (a.product.title || "").localeCompare(b.product.title || "");
-      if (sortBy === "title_desc") return (b.product.title || "").localeCompare(a.product.title || "");
-      if (sortBy === "price_asc") return parsePriceValue(a.product.price) - parsePriceValue(b.product.price);
-      if (sortBy === "price_desc") return parsePriceValue(b.product.price) - parsePriceValue(a.product.price);
+        if (sortBy === "newest_listed" || sortBy === "oldest_listed") {
+          const aTime = toTimestamp(a.product.createdAt);
+          const bTime = toTimestamp(b.product.createdAt);
+          let cmp = 0;
+          if (aTime !== null && bTime !== null && aTime !== bTime) cmp = aTime - bTime;
+          else if (aTime !== null && bTime === null) cmp = 1;
+          else if (aTime === null && bTime !== null) cmp = -1;
+          else cmp = a.originalIndex - b.originalIndex;
+          return sortBy === "newest_listed" ? -cmp : cmp;
+        }
 
-      if (sortBy === "newest_listed" || sortBy === "oldest_listed") {
-        const aTime = toTimestamp(a.product.createdAt);
-        const bTime = toTimestamp(b.product.createdAt);
-        let cmp = 0;
-        if (aTime !== null && bTime !== null && aTime !== bTime) cmp = aTime - bTime;
-        else if (aTime !== null && bTime === null) cmp = 1;
-        else if (aTime === null && bTime !== null) cmp = -1;
-        else cmp = a.originalIndex - b.originalIndex;
-        return sortBy === "newest_listed" ? -cmp : cmp;
-      }
+        if (sortBy === "newest_modified" || sortBy === "oldest_modified") {
+          const aTime = toTimestamp(a.product.updatedAt || a.product.createdAt);
+          const bTime = toTimestamp(b.product.updatedAt || b.product.createdAt);
+          let cmp = 0;
+          if (aTime !== null && bTime !== null && aTime !== bTime) cmp = aTime - bTime;
+          else if (aTime !== null && bTime === null) cmp = 1;
+          else if (aTime === null && bTime !== null) cmp = -1;
+          else cmp = a.originalIndex - b.originalIndex;
+          return sortBy === "newest_modified" ? -cmp : cmp;
+        }
 
-      if (sortBy === "newest_modified" || sortBy === "oldest_modified") {
-        const aTime = toTimestamp(a.product.updatedAt || a.product.createdAt);
-        const bTime = toTimestamp(b.product.updatedAt || b.product.createdAt);
-        let cmp = 0;
-        if (aTime !== null && bTime !== null && aTime !== bTime) cmp = aTime - bTime;
-        else if (aTime !== null && bTime === null) cmp = 1;
-        else if (aTime === null && bTime !== null) cmp = -1;
-        else cmp = a.originalIndex - b.originalIndex;
-        return sortBy === "newest_modified" ? -cmp : cmp;
-      }
+        return a.originalIndex - b.originalIndex;
+      });
+  }, [products, statusFilter, search, sortBy]);
 
-      return a.originalIndex - b.originalIndex;
-    });
+  const totalPages = pageSize === 0 ? 1 : Math.max(1, Math.ceil(filteredProducts.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedProducts = useMemo(() => {
+    if (pageSize === 0) return filteredProducts;
+    const start = (safePage - 1) * pageSize;
+    return filteredProducts.slice(start, start + pageSize);
+  }, [filteredProducts, pageSize, safePage]);
 
-  const visibleIndices = filteredProducts.map((item) => item.originalIndex);
+  const visibleIndices = useMemo(() => paginatedProducts.map((item) => item.originalIndex), [paginatedProducts]);
   const allVisibleSelected =
     visibleIndices.length > 0 && visibleIndices.every((idx) => selectedIndices.includes(idx));
   const someVisibleSelected =
@@ -688,7 +707,7 @@ export default function AdminProducts() {
               <button
                 key={tab.key}
                 type="button"
-                onClick={() => setStatusFilter(tab.key)}
+                onClick={() => { setStatusFilter(tab.key); setPage(1); }}
                 style={{
                   background: isTabActive ? "rgba(168,85,247,0.18)" : "rgba(255,255,255,0.03)",
                   border: isTabActive ? "1px solid rgba(168,85,247,0.5)" : "1px solid rgba(255,255,255,0.08)",
@@ -712,7 +731,7 @@ export default function AdminProducts() {
             type="text"
             placeholder="Search products by title, SKU, or brand..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             style={{
               width: "100%",
               maxWidth: "400px",
@@ -772,6 +791,7 @@ export default function AdminProducts() {
         {loading ? (
           <div style={{ color: "#aaa", fontSize: "14px" }}>Loading products catalog...</div>
         ) : (
+          <>
           <div style={{
             background: "rgba(255,255,255,0.01)",
             border: "1px solid rgba(255,255,255,0.05)",
@@ -805,7 +825,7 @@ export default function AdminProducts() {
                 </tr>
               </thead>
               <tbody>
-                {filteredProducts.map(({ product: p, originalIndex }) => {
+                {paginatedProducts.map(({ product: p, originalIndex }) => {
                   const isSelected = selectedIndices.includes(originalIndex);
                   const isDraft = p.status === "draft";
                   return (
@@ -836,7 +856,7 @@ export default function AdminProducts() {
                           alignItems: "center",
                           justifyContent: "center",
                         }}>
-                          <img src={p.image_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                          <img src={p.image_url} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                         </div>
                       </td>
                       <td style={{ padding: "12px 16px", fontWeight: "500", color: "#fff" }}>
@@ -990,6 +1010,77 @@ export default function AdminProducts() {
               </tbody>
             </table>
           </div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", paddingTop: "4px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12.5px", color: "#888" }}>
+              <span>Rows per page:</span>
+              <select
+                value={pageSize}
+                onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+                style={{
+                  background: "#161616",
+                  border: "1px solid rgba(255,255,255,0.12)",
+                  borderRadius: "8px",
+                  padding: "6px 10px",
+                  color: "#fff",
+                  fontSize: "12.5px",
+                  cursor: "pointer",
+                }}
+              >
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+                <option value={0}>All</option>
+              </select>
+              <span>
+                {filteredProducts.length === 0
+                  ? "0 items"
+                  : pageSize === 0
+                  ? `Showing all ${filteredProducts.length}`
+                  : `Showing ${(safePage - 1) * pageSize + 1}–${Math.min(safePage * pageSize, filteredProducts.length)} of ${filteredProducts.length}`}
+              </span>
+            </div>
+
+            {totalPages > 1 && (
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  style={{
+                    background: "rgba(255,255,255,0.06)",
+                    border: "1px solid rgba(255,255,255,0.1)",
+                    color: safePage <= 1 ? "#555" : "#fff",
+                    padding: "6px 12px",
+                    borderRadius: "8px",
+                    fontSize: "12.5px",
+                    cursor: safePage <= 1 ? "not-allowed" : "pointer",
+                  }}
+                >
+                  ← Prev
+                </button>
+                <span style={{ fontSize: "12.5px", color: "#ccc" }}>
+                  Page {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  style={{
+                    background: "rgba(255,255,255,0.06)",
+                    border: "1px solid rgba(255,255,255,0.1)",
+                    color: safePage >= totalPages ? "#555" : "#fff",
+                    padding: "6px 12px",
+                    borderRadius: "8px",
+                    fontSize: "12.5px",
+                    cursor: safePage >= totalPages ? "not-allowed" : "pointer",
+                  }}
+                >
+                  Next →
+                </button>
+              </div>
+            )}
+          </div>
+          </>
         )}
       </div>
 

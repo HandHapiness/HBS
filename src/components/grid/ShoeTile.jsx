@@ -182,13 +182,29 @@ export function ShoeTile({
         if (!ref.current || isSleep.current) return;
 
         // --- 0. Filter Animation ---
-        easing.damp(animatedPos.current, "x", basePos.x, 0.2, delta);
-        easing.damp(animatedPos.current, "y", basePos.y, 0.2, delta);
+        if (Math.abs(animatedPos.current.x - basePos.x) > 0.001) {
+            easing.damp(animatedPos.current, "x", basePos.x, 0.2, delta);
+        } else {
+            animatedPos.current.x = basePos.x;
+        }
+        if (Math.abs(animatedPos.current.y - basePos.y) > 0.001) {
+            easing.damp(animatedPos.current, "y", basePos.y, 0.2, delta);
+        } else {
+            animatedPos.current.y = basePos.y;
+        }
 
         const targetFilterOpacity = matchesFilter ? 1 : 0;
         const targetFilterScale = matchesFilter ? 1 : CONFIG.filterScaleTarget;
-        easing.damp(filterOpacity, "current", targetFilterOpacity, CONFIG.filterOpacityDamp, delta);
-        easing.damp(filterScale, "current", targetFilterScale, CONFIG.filterOpacityDamp, delta);
+        if (Math.abs(filterOpacity.current - targetFilterOpacity) > 0.001) {
+            easing.damp(filterOpacity, "current", targetFilterOpacity, CONFIG.filterOpacityDamp, delta);
+        } else {
+            filterOpacity.current = targetFilterOpacity;
+        }
+        if (Math.abs(filterScale.current - targetFilterScale) > 0.001) {
+            easing.damp(filterScale, "current", targetFilterScale, CONFIG.filterOpacityDamp, delta);
+        } else {
+            filterScale.current = targetFilterScale;
+        }
 
         const actualOpacity = imageRef.current?.material?.uOpacity ?? 1;
         if (actualOpacity < 0.01 && !matchesFilter) {
@@ -479,7 +495,7 @@ export function ShoeTile({
 
             {/* Product Photo */}
             <mesh ref={imageRef}>
-                <planeGeometry args={[imageDims.width, imageDims.height, 16, 16]} />
+                <planeGeometry args={[imageDims.width, imageDims.height, 1, 1]} />
                 <holoCardMaterial transparent={true} uTexture={texture} />
             </mesh>
 

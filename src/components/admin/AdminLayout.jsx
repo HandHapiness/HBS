@@ -1,6 +1,40 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/router";
+import Router, { useRouter } from "next/router";
+
+const ADMIN_SESSION_CACHE_KEY = "hbs_admin_session_v1";
+const SESSION_VERIFY_TTL_MS = 2 * 60 * 1000;
+
+function parseJwtPayload(token) {
+  try {
+    const parts = String(token || "").split(".");
+    if (parts.length !== 3) return null;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const json = atob(padded);
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
+function getCachedAdminSession(token) {
+  try {
+    if (typeof window === "undefined" || !token) return null;
+    const raw = sessionStorage.getItem(ADMIN_SESSION_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.token !== token || !parsed.user) return null;
+    const payload = parseJwtPayload(token);
+    if (payload?.exp && payload.exp * 1000 <= Date.now()) {
+      sessionStorage.removeItem(ADMIN_SESSION_CACHE_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
 
 export default function AdminLayout({ children }) {
   const router = useRouter();
@@ -11,32 +45,96 @@ export default function AdminLayout({ children }) {
   useEffect(() => {
     const token = localStorage.getItem("admin_token");
     if (!token) {
-      router.push("/admin/login");
+      sessionStorage.removeItem(ADMIN_SESSION_CACHE_KEY);
+      Router.replace("/admin/login");
       return;
     }
 
-    // Verify session
+    const payload = parseJwtPayload(token);
+    if (!payload || (payload.exp && payload.exp * 1000 <= Date.now())) {
+      localStorage.removeItem("admin_token");
+      sessionStorage.removeItem(ADMIN_SESSION_CACHE_KEY);
+      Router.replace("/admin/login");
+      return;
+    }
+
+    let cancelled = false;
+    const cached = getCachedAdminSession(token);
+    if (cached) {
+      Promise.resolve().then(() => {
+        if (cancelled) return;
+        setUser(cached.user);
+        setLoading(false);
+      });
+      if (Date.now() - (cached.verifiedAt || 0) < SESSION_VERIFY_TTL_MS) {
+        return () => {
+          cancelled = true;
+        };
+      }
+    } else if (payload.username) {
+      Promise.resolve().then(() => {
+        if (cancelled) return;
+        setUser({ username: payload.username, role: payload.role || "admin" });
+        setLoading(false);
+      });
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 6000);
+
     fetch("/api/admin/auth/me", {
       headers: {
         Authorization: `Bearer ${token}`,
       },
+      signal: controller.signal,
     })
       .then((res) => {
-        if (!res.ok) throw new Error("Unauthorized");
+        if (res.status === 401 || res.status === 403) {
+          throw new Error("Unauthorized");
+        }
+        if (!res.ok) {
+          throw new Error("TemporaryError");
+        }
         return res.json();
       })
       .then((data) => {
+        if (cancelled) return;
         setUser(data.user);
         setLoading(false);
+        try {
+          sessionStorage.setItem(
+            ADMIN_SESSION_CACHE_KEY,
+            JSON.stringify({ token, user: data.user, verifiedAt: Date.now() })
+          );
+        } catch {}
       })
-      .catch(() => {
-        localStorage.removeItem("admin_token");
-        router.push("/admin/login");
+      .catch((err) => {
+        if (cancelled) return;
+        if (err.message === "Unauthorized") {
+          localStorage.removeItem("admin_token");
+          sessionStorage.removeItem(ADMIN_SESSION_CACHE_KEY);
+          Router.replace("/admin/login");
+          return;
+        }
+        if (!cached && payload?.username) {
+          setUser({ username: payload.username, role: payload.role || "admin" });
+          setLoading(false);
+        }
+      })
+      .finally(() => {
+        clearTimeout(timeoutId);
       });
-  }, [router]);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem("admin_token");
+    sessionStorage.removeItem(ADMIN_SESSION_CACHE_KEY);
     router.push("/admin/login");
   };
 

@@ -29,6 +29,7 @@ export default function AdminContent() {
     buttonColors: { ...DEFAULT_BUTTON_COLORS },
     footer: { copyright: "", links: [] },
     stripe: { enabled: false, currency: "usd" },
+    customHeadHtml: "",
   });
   const [autoSwap, setAutoSwap] = useState(true);
   const [newCatName, setNewCatName] = useState("");
@@ -54,6 +55,7 @@ export default function AdminContent() {
           buttonColors: sanitizeButtonColors(data.buttonColors),
           footer: data.footer || { copyright: "", links: [] },
           stripe: data.stripe || { enabled: false, currency: "usd" },
+          customHeadHtml: typeof data.customHeadHtml === "string" ? data.customHeadHtml : "",
         });
         setLoading(false);
       })
@@ -1321,6 +1323,64 @@ export default function AdminContent() {
               >
                 + Add Category
               </button>
+            </div>
+          </div>
+
+          {/* Custom Header Code (<head> Tags & Tracking Scripts) */}
+          <div style={sectionStyle}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "16px", flexWrap: "wrap", marginBottom: "14px" }}>
+              <div>
+                <h3 style={{ ...sectionTitleStyle, margin: "0 0 6px" }}>
+                  Custom Header Tags &amp; Tracking Scripts (&lt;head&gt;)
+                </h3>
+                <p style={{ fontSize: "13px", color: "#aaa", margin: 0, maxWidth: "740px", lineHeight: 1.5 }}>
+                  Paste any HTML tags you want injected inside the storefront <code style={{ color: "#e9d5ff" }}>&lt;head&gt;</code> — such as Google Shopping / Merchant Center verification <code style={{ color: "#e9d5ff" }}>&lt;meta&gt;</code> tags, Microsoft Clarity script, Google Analytics / Tag Manager, Meta Pixel, or custom <code style={{ color: "#e9d5ff" }}>&lt;link&gt;</code> tags.
+                </p>
+              </div>
+              {content.customHeadHtml && (
+                <button
+                  type="button"
+                  onClick={() => setContent((prev) => ({ ...prev, customHeadHtml: "" }))}
+                  style={{
+                    background: "rgba(239,68,68,0.12)",
+                    border: "1px solid rgba(239,68,68,0.28)",
+                    color: "#fca5a5",
+                    borderRadius: "9px",
+                    padding: "7px 12px",
+                    fontSize: "12px",
+                    fontWeight: "600",
+                    cursor: "pointer",
+                  }}
+                >
+                  Clear Header Code
+                </button>
+              )}
+            </div>
+
+            <div style={inputGroupStyle}>
+              <label style={labelStyle}>
+                HTML &lt;head&gt; Snippet (rendered in SSR HTML &amp; executed on storefront pages)
+              </label>
+              <textarea
+                rows={7}
+                spellCheck={false}
+                value={content.customHeadHtml || ""}
+                onChange={(e) =>
+                  setContent((prev) => ({ ...prev, customHeadHtml: e.target.value }))
+                }
+                placeholder={`<!-- Example: Google Shopping / Search Console Verification -->\n<meta name="google-site-verification" content="YOUR_VERIFICATION_CODE" />\n\n<!-- Example: Microsoft Clarity -->\n<script type="text/javascript">\n  (function(c,l,a,r,i,t,y){...})(window, document, "clarity", "script", "YOUR_ID");\n</script>`}
+                style={{
+                  ...inputStyle,
+                  fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+                  fontSize: "12.5px",
+                  lineHeight: 1.55,
+                  minHeight: "170px",
+                  resize: "vertical",
+                }}
+              />
+              <span style={{ fontSize: "11.5px", color: "#888" }}>
+                Supports &lt;meta&gt;, &lt;link&gt;, &lt;script&gt; (inline or src), &lt;style&gt;, and &lt;noscript&gt;. Click &ldquo;Save Website Changes&rdquo; above to publish live.
+              </span>
             </div>
           </div>
 

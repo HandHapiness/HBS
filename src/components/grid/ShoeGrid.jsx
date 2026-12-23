@@ -68,8 +68,28 @@ const optimizedInitialShoes = sortProductsNewestFirst(
         : [toOptimizedWebp(shoe.image_url)],
 }));
 
-// --- PRELOAD ALL TEXTURES (WEBP ONLY) ---
-optimizedInitialShoes.forEach((shoe) => {
+const computeProductsSig = (list) =>
+    JSON.stringify(
+        list.map((p) => [
+            p.id || "",
+            p.title,
+            p.sku,
+            p.price,
+            p.image_url,
+            p.brand,
+            p.gallery?.length || 0,
+            p.updatedAt || "",
+            p.createdAt || "",
+            p.variations?.sizes?.length || 0,
+            p.variations?.colors?.length || 0,
+            Boolean(p.variations?.hasPersonalization),
+        ])
+    );
+
+const INITIAL_PRODUCTS_SIG = computeProductsSig(optimizedInitialShoes);
+
+// --- PRELOAD INITIAL ABOVE-THE-FOLD TEXTURES ONLY (STAGGER REST AFTER MOUNT) ---
+optimizedInitialShoes.slice(0, 12).forEach((shoe) => {
     if (shoe.image_url) useTexture.preload(shoe.image_url);
 });
 
@@ -77,19 +97,26 @@ optimizedInitialShoes.forEach((shoe) => {
 export default function ShoeGrid({
     adminStudioMode = false,
     initialConfig = null,
+    initialContent = null,
     onSaveConfig = null,
     savingConfig = false,
     saveStatus = null,
 }) {
     const startingConfig = useMemo(
-        () => applyGridConfig(initialConfig ? sanitizeGridConfig(initialConfig, DEFAULT_CONFIG) : DEFAULT_CONFIG),
+        () =>
+            applyGridConfig(
+                initialConfig
+                    ? sanitizeGridConfig(initialConfig, DEFAULT_CONFIG)
+                    : initialContent?.grid
+                    ? sanitizeGridConfig(initialContent.grid, DEFAULT_CONFIG)
+                    : DEFAULT_CONFIG
+            ),
         // Only apply once on mount; live updates flow through gridSettings & handleStudioUpdate
         // eslint-disable-next-line react-hooks/exhaustive-deps
         []
     );
 
     const [isContactOpen, setIsContactOpen] = useState(false);
-    const [zoomTarget, setZoomTarget] = useState(null);
     const [products, setProducts] = useState(optimizedInitialShoes);
     const [galleryState, setGalleryState] = useState(null);
     const [initialZoom] = useState(startingConfig.zoomOut);
@@ -100,6 +127,8 @@ export default function ShoeGrid({
     const controlsApiRef = useRef(null);
     const savedBaselineRef = useRef(startingConfig);
     const uploadNoticeTimerRef = useRef(null);
+    const prevZoomRef = useRef(startingConfig.zoomOut);
+    const prevActiveIdRef = useRef(null);
 
     const handleUploadStatus = useCallback((type, message) => {
         setStudioUploadNotice({ type, message });
@@ -107,6 +136,34 @@ export default function ShoeGrid({
         uploadNoticeTimerRef.current = setTimeout(() => {
             setStudioUploadNotice(null);
         }, 4000);
+    }, []);
+
+    // Stagger-preload remaining product textures smoothly after initial paint
+    useEffect(() => {
+        const remaining = optimizedInitialShoes.slice(12);
+        if (remaining.length === 0) return;
+
+        let cancelled = false;
+        let idx = 0;
+        let timerId = null;
+
+        const loadBatch = () => {
+            if (cancelled || idx >= remaining.length) return;
+            const end = Math.min(idx + 8, remaining.length);
+            for (let i = idx; i < end; i++) {
+                if (remaining[i]?.image_url) useTexture.preload(remaining[i].image_url);
+            }
+            idx = end;
+            if (idx < remaining.length) {
+                timerId = setTimeout(loadBatch, 180);
+            }
+        };
+
+        timerId = setTimeout(loadBatch, 250);
+        return () => {
+            cancelled = true;
+            if (timerId) clearTimeout(timerId);
+        };
     }, []);
 
     // Ensure camera zoom starts cleanly at the loaded zoomOut on mount
@@ -122,14 +179,6 @@ export default function ShoeGrid({
         if (window.innerWidth >= 768 && rigState.activeId === null && rigState.zoom > nextConfig.zoomIn + 1) {
             rigState.zoom = nextConfig.zoomOut;
         }
-    }, []);
-
-    // Track zoom state for UI components
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setCurrentZoom(rigState.zoom);
-        }, 50);
-        return () => clearInterval(interval);
     }, []);
 
     // Track active selection state and active product data
@@ -188,17 +237,26 @@ export default function ShoeGrid({
         activeCollectionIdxRef.current = activeCollectionIdx;
     }, [activeCollectionIdx]);
 
-    const [layoutConfig, setLayoutConfig] = useState(DEFAULT_LAYOUT);
-    const [buttonColors, setButtonColors] = useState(DEFAULT_BUTTON_COLORS);
-    const [headerLogoUrl, setHeaderLogoUrl] = useState("/logo.jpg");
+    const [layoutConfig, setLayoutConfig] = useState(() =>
+        initialContent?.layout ? sanitizeLayout(initialContent.layout) : DEFAULT_LAYOUT
+    );
+    const [buttonColors, setButtonColors] = useState(() =>
+        initialContent?.buttonColors ? sanitizeButtonColors(initialContent.buttonColors) : DEFAULT_BUTTON_COLORS
+    );
+    const [headerLogoUrl, setHeaderLogoUrl] = useState(
+        () => initialContent?.header?.logoUrl || "/logo.jpg"
+    );
+    const [cmsConfig, setCmsConfig] = useState(() => initialContent || null);
 
-    // Load saved CMS grid, layout slots, button colors, header logo & physics settings
+    // Load saved CMS grid, layout slots, button colors, header logo & physics settings if not provided via SSR
     useEffect(() => {
+        if (initialContent) return;
         let cancelled = false;
         fetch("/api/admin/content", { cache: "no-store" })
             .then((res) => (res.ok ? res.json() : null))
             .then((data) => {
                 if (cancelled || !data) return;
+                setCmsConfig(data);
                 if (data.layout) {
                     setLayoutConfig(sanitizeLayout(data.layout));
                 }
@@ -213,6 +271,7 @@ export default function ShoeGrid({
                     setGridSettings(nextGrid);
                     if (window.innerWidth >= 768 && rigState.activeId === null) {
                         rigState.zoom = nextGrid.zoomOut;
+                        prevZoomRef.current = nextGrid.zoomOut;
                         setCurrentZoom(nextGrid.zoomOut);
                     }
                 }
@@ -221,7 +280,7 @@ export default function ShoeGrid({
         return () => {
             cancelled = true;
         };
-    }, [adminStudioMode]);
+    }, [adminStudioMode, initialContent]);
 
     // Refresh products from live API so admin edits, deletes, drafts & uploads appear without rebuilding
     useEffect(() => {
@@ -242,39 +301,10 @@ export default function ShoeGrid({
                         : [toOptimizedWebp(p.image_url)],
                 }));
 
-                const prevSig = JSON.stringify(
-                    optimizedInitialShoes.map((p) => [
-                        p.title,
-                        p.sku,
-                        p.price,
-                        p.image_url,
-                        p.brand,
-                        p.description,
-                        p.gallery?.length || 0,
-                        p.createdAt || "",
-                        p.variations?.sizes?.length || 0,
-                        p.variations?.colors?.length || 0,
-                        Boolean(p.variations?.hasPersonalization),
-                    ])
-                );
-                const nextSig = JSON.stringify(
-                    optimizedLive.map((p) => [
-                        p.title,
-                        p.sku,
-                        p.price,
-                        p.image_url,
-                        p.brand,
-                        p.description,
-                        p.gallery?.length || 0,
-                        p.createdAt || "",
-                        p.variations?.sizes?.length || 0,
-                        p.variations?.colors?.length || 0,
-                        Boolean(p.variations?.hasPersonalization),
-                    ])
-                );
-                if (prevSig === nextSig) return;
+                const nextSig = computeProductsSig(optimizedLive);
+                if (INITIAL_PRODUCTS_SIG === nextSig) return;
 
-                optimizedLive.forEach((p) => {
+                optimizedLive.slice(0, 12).forEach((p) => {
                     if (p.image_url) useTexture.preload(p.image_url);
                 });
 
@@ -298,22 +328,32 @@ export default function ShoeGrid({
         };
     }, []);
 
-    // Track active product data
+    // Track active selection & zoom transitions ONLY when values actually change (zero idle re-renders)
+    const activeLayerItems = gridLayers[gridLayers.length - 1]?.items;
     useEffect(() => {
         const interval = setInterval(() => {
-            const isActive = rigState.activeId !== null;
-            setHasActiveSelection(isActive);
-            if (isActive) {
-                const currentItems = gridLayers[gridLayers.length - 1]?.items;
-                if (currentItems && rigState.activeId < currentItems.length) {
-                    setActiveProductData(currentItems[rigState.activeId]);
-                }
-            } else {
-                setActiveProductData(null);
+            const zoomNow = rigState.zoom;
+            const wasZoomedIn = prevZoomRef.current <= CONFIG.zoomIn + 0.5;
+            const nowZoomedIn = zoomNow <= CONFIG.zoomIn + 0.5;
+            if (wasZoomedIn !== nowZoomedIn || Math.abs(zoomNow - prevZoomRef.current) > 0.25) {
+                prevZoomRef.current = zoomNow;
+                setCurrentZoom(zoomNow);
             }
-        }, 16);
+
+            const activeIdNow = rigState.activeId;
+            if (activeIdNow !== prevActiveIdRef.current) {
+                prevActiveIdRef.current = activeIdNow;
+                const isActive = activeIdNow !== null;
+                setHasActiveSelection(isActive);
+                if (isActive && activeLayerItems && activeIdNow < activeLayerItems.length) {
+                    setActiveProductData(activeLayerItems[activeIdNow]);
+                } else {
+                    setActiveProductData(null);
+                }
+            }
+        }, 50);
         return () => clearInterval(interval);
-    }, [gridLayers]);
+    }, [activeLayerItems]);
 
     const handleCollectionSwitch = (index) => {
         if (index === activeCollectionIdx) return;
@@ -423,17 +463,18 @@ export default function ShoeGrid({
         rigState.activeId = null;
     };
 
-    useEffect(() => {
-        if (zoomTarget === "OUT") {
+    const handleZoomTrigger = useCallback((target) => {
+        if (target === "OUT") {
             rigState.zoom = CONFIG.zoomOut;
+            prevZoomRef.current = CONFIG.zoomOut;
             setCurrentZoom(CONFIG.zoomOut);
             rigState.target.set(0, 0, 0);
-        } else if (typeof zoomTarget === "number") {
-            rigState.zoom = zoomTarget;
-            setCurrentZoom(zoomTarget);
+        } else if (typeof target === "number") {
+            rigState.zoom = target;
+            prevZoomRef.current = target;
+            setCurrentZoom(target);
         }
-        setZoomTarget(null);
-    }, [zoomTarget]);
+    }, []);
 
     const activeLayer = gridLayers[gridLayers.length - 1];
     const filteredItemCount = useMemo(() => {
@@ -660,9 +701,10 @@ export default function ShoeGrid({
             >
                 <Canvas
                     camera={{ position: [0, 0, initialZoom], fov: 45 }}
-                    dpr={[1, 2]}
+                    dpr={[1, 1.5]}
                     gl={{
                         antialias: true,
+                        powerPreference: "high-performance",
                         toneMapping: THREE.NoToneMapping,
                     }}
                 >
@@ -717,13 +759,14 @@ export default function ShoeGrid({
             <UnifiedControlBar
                 currentCollection={activeCollectionIdx}
                 onSwitch={handleCollectionSwitch}
-                setZoomTrigger={setZoomTarget}
+                setZoomTrigger={handleZoomTrigger}
                 isZoomedIn={isZoomedIn}
                 hasActiveSelection={hasActiveSelection}
                 activeProductData={activeProductData}
                 nikeFilter={nikeFilter}
                 onFilterChange={handleFilterChange}
                 slot={adminStudioMode ? "bottom-center" : layoutConfig.categoryBar}
+                initialCmsConfig={cmsConfig}
             />
             <GalleryLightbox
                 product={galleryState?.product || null}

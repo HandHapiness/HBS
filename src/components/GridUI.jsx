@@ -28,12 +28,13 @@ export function UnifiedControlBar({
   nikeFilter,
   onFilterChange,
   slot = "bottom-center",
+  initialCmsConfig = null,
 }) {
   const slotInfo = parseSlot(slot, "bottom-center");
   const isTopSlot = slotInfo.edge === "top";
   const isLeftSlot = slotInfo.align === "left";
   const isRightSlot = slotInfo.align === "right";
-  const [cmsConfig, setCmsConfig] = useState({
+  const defaultCmsConfig = {
     buttons: {
       buyNow: "Buy Now",
       wholesale: "Wholesale",
@@ -51,26 +52,34 @@ export function UnifiedControlBar({
       enabled: false,
       currency: "usd"
     }
-  });
+  };
+  const [fetchedCmsConfig, setFetchedCmsConfig] = useState(defaultCmsConfig);
+  const cmsConfig =
+    initialCmsConfig && initialCmsConfig.buttons ? initialCmsConfig : fetchedCmsConfig;
 
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const { openUnlockWholesale, toggleSaved, isInList, offerStatus } = useCustomer();
   const isSaved = isInList(activeProductData, "saved");
   const isWatched = isInList(activeProductData, "watchlist");
 
-  // Fetch CMS Configs
+  // Fetch CMS Configs only when not supplied by parent SSR/ShoeGrid
   useEffect(() => {
+    if (initialCmsConfig && initialCmsConfig.buttons) return;
+    let cancelled = false;
     fetch("/api/admin/content")
-      .then(res => res.json())
-      .then(data => {
-        if (data && data.buttons) {
-          setCmsConfig(data);
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled && data && data.buttons) {
+          setFetchedCmsConfig(data);
         }
       })
-      .catch(err => console.error("CMS load error:", err));
-  }, []);
+      .catch((err) => console.error("CMS load error:", err));
+    return () => {
+      cancelled = true;
+    };
+  }, [initialCmsConfig]);
 
-  const collections = cmsConfig.collections.map(c => c.name);
+  const collections = cmsConfig.collections.map((c) => c.name);
 
   const nikeFilters = [
     { id: "all", label: "All" },
@@ -106,32 +115,39 @@ export function UnifiedControlBar({
 
   // Reset active selection fields when switching products (keep staged list per product in memory)
   useEffect(() => {
-    if (!hasActiveSelection || !activeProductData) {
-      setShowDescription(false);
-      setShowGallery(false);
-      setHoveredGalleryIdx(0);
-      setSelectedSize("");
-      setSelectedColor("");
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      if (!hasActiveSelection || !activeProductData) {
+        setShowDescription(false);
+        setShowGallery(false);
+        setHoveredGalleryIdx(0);
+        setSelectedSize("");
+        setSelectedColor("");
+        setSelectedQty(1);
+        setItemNote("");
+        setShowNoteField(false);
+        return;
+      }
+      const v = getProductVariations(activeProductData);
+      if (v.sizes.length > 0) {
+        const largeSize = v.sizes.find(
+          (s) => String(s.abbr || "").toUpperCase() === "L" || String(s.label || "").toLowerCase() === "large"
+        );
+        const chosen = largeSize || v.sizes[0];
+        setSelectedSize(chosen.label || chosen.abbr || "");
+      } else {
+        setSelectedSize("");
+      }
+      setSelectedColor(v.colors.length > 0 ? v.colors[0].name : "");
       setSelectedQty(1);
       setItemNote("");
-      setShowNoteField(false);
-      return;
-    }
-    const v = getProductVariations(activeProductData);
-    if (v.sizes.length > 0) {
-      const largeSize = v.sizes.find(
-        (s) => String(s.abbr || "").toUpperCase() === "L" || String(s.label || "").toLowerCase() === "large"
-      );
-      const chosen = largeSize || v.sizes[0];
-      setSelectedSize(chosen.label || chosen.abbr || "");
-    } else {
-      setSelectedSize("");
-    }
-    setSelectedColor(v.colors.length > 0 ? v.colors[0].name : "");
-    setSelectedQty(1);
-    setItemNote("");
-    setShowNoteField(Boolean(v.hasPersonalization));
-  }, [hasActiveSelection, activeProductId]);
+      setShowNoteField(Boolean(v.hasPersonalization));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasActiveSelection, activeProductId, activeProductData]);
 
   const activeSizeObj = React.useMemo(() => {
     if (!selectedSize || activeVariations.sizes.length === 0) return null;

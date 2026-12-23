@@ -1,7 +1,7 @@
 // src/pages/admin/studio.js
 import Head from "next/head";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/router";
+import Router, { useRouter } from "next/router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DEFAULT_CONFIG, sanitizeGridConfig } from "@/components/grid/gridConfig";
 
@@ -22,19 +22,24 @@ export default function AdminGridStudio() {
   useEffect(() => {
     const token = typeof window !== "undefined" ? localStorage.getItem("admin_token") : null;
     if (!token) {
-      router.replace("/admin/login");
+      Router.replace("/admin/login");
       return;
     }
 
     let cancelled = false;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 7000);
+
     Promise.all([
       fetch("/api/admin/auth/me", {
         headers: { Authorization: `Bearer ${token}` },
+        signal: controller.signal,
       }).then((res) => {
-        if (!res.ok) throw new Error("Unauthorized");
+        if (res.status === 401 || res.status === 403) throw new Error("Unauthorized");
+        if (!res.ok) throw new Error("AuthCheckFailed");
         return res.json();
       }),
-      fetch("/api/admin/content", { cache: "no-store" }).then((res) =>
+      fetch("/api/admin/content", { cache: "no-store", signal: controller.signal }).then((res) =>
         res.ok ? res.json() : {}
       ),
     ])
@@ -45,17 +50,30 @@ export default function AdminGridStudio() {
         setAuthorized(true);
         setLoading(false);
       })
-      .catch(() => {
+      .catch((err) => {
         if (cancelled) return;
-        localStorage.removeItem("admin_token");
-        router.replace("/admin/login");
+        if (err.message === "Unauthorized") {
+          localStorage.removeItem("admin_token");
+          sessionStorage.removeItem("hbs_admin_session_v1");
+          Router.replace("/admin/login");
+          return;
+        }
+        // Allow studio fallback to defaults on transient timeout if token exists
+        setInitialConfig(DEFAULT_CONFIG);
+        setAuthorized(true);
+        setLoading(false);
+      })
+      .finally(() => {
+        clearTimeout(timeoutId);
       });
 
     return () => {
       cancelled = true;
+      clearTimeout(timeoutId);
+      controller.abort();
       if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
     };
-  }, [router]);
+  }, []);
 
   const showToast = useCallback((type, message) => {
     setSaveStatus({ type, message });
