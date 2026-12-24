@@ -130,6 +130,21 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
   const [actionError, setActionError] = useState("");
   const [addingToCart, setAddingToCart] = useState(false);
   const [addedToCart, setAddedToCart] = useState(false);
+  const [descExpanded, setDescExpanded] = useState(false);
+
+  const productDescription = useMemo(() => {
+    if (!product) return "";
+    const raw =
+      product.description ||
+      product.details?.description ||
+      product.details?.["product description"] ||
+      product.details?.["Product Description"] ||
+      "";
+    return String(raw).trim();
+  }, [product]);
+
+  const isLongDescription =
+    productDescription.length > 75 || productDescription.includes("\n");
 
   const touchStartX = useRef(null);
   const touchStartY = useRef(null);
@@ -198,6 +213,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
         addedTimerRef.current = null;
       }
       setAddedToCart(false);
+      setDescExpanded(false);
     });
     return () => {
       cancelled = true;
@@ -652,7 +668,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
               )}
             </div>
 
-            {/* RIGHT COLUMN: Product Details & Direct Ordering (NO description) */}
+            {/* RIGHT COLUMN: Product Details & Direct Ordering */}
             <div className="gl-info-col">
               {/* Desktop Header Bar (Close button cleanly outside image stage) */}
               <div className="gl-info-topbar">
@@ -737,7 +753,50 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                   )}
                 </div>
 
-                {/* Specifics (NO description) */}
+                {/* Etsy-style Collapsible Description Preview */}
+                {productDescription && (
+                  <div className={`gl-desc-block ${descExpanded ? "is-expanded" : ""}`}>
+                    <div
+                      id="gl-product-description"
+                      className={`gl-desc-text ${!descExpanded && isLongDescription ? "is-collapsed" : ""}`}
+                    >
+                      {productDescription}
+                    </div>
+                    {isLongDescription && (
+                      <div className="gl-desc-toggle-wrap">
+                        <button
+                          type="button"
+                          className="gl-desc-toggle-btn"
+                          onClick={() => setDescExpanded((prev) => !prev)}
+                          aria-expanded={descExpanded}
+                          aria-controls="gl-product-description"
+                        >
+                          <span>
+                            {descExpanded ? t("prod.showLess") : t("prod.readDescription")}
+                          </span>
+                          <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            style={{
+                              transform: descExpanded ? "rotate(180deg)" : "rotate(0deg)",
+                              transition: "transform 0.2s ease",
+                            }}
+                          >
+                            <polyline points="6 9 12 15 18 9" />
+                          </svg>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Specifics */}
                 {specifics.length > 0 && (
                   <div className="gl-specifics-card">
                     <div className="gl-section-label">{t("prod.specifics")}</div>
@@ -1309,6 +1368,58 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
               padding: 4px 10px;
               border-radius: 999px;
             }
+            .gl-desc-block {
+              display: flex;
+              flex-direction: column;
+              gap: 6px;
+            }
+            .gl-desc-text {
+              font-size: 13.5px;
+              line-height: 1.55;
+              color: #3f3a36;
+              white-space: pre-line;
+              word-break: break-word;
+            }
+            .gl-desc-text.is-collapsed {
+              max-height: calc(1.55em * 2);
+              overflow: hidden;
+              -webkit-mask-image: linear-gradient(
+                to bottom,
+                #000 0%,
+                #000 44%,
+                rgba(0, 0, 0, 0.34) 68%,
+                rgba(0, 0, 0, 0.14) 100%
+              );
+              mask-image: linear-gradient(
+                to bottom,
+                #000 0%,
+                #000 44%,
+                rgba(0, 0, 0, 0.34) 68%,
+                rgba(0, 0, 0, 0.14) 100%
+              );
+            }
+            .gl-desc-toggle-wrap {
+              display: flex;
+              justify-content: center;
+            }
+            .gl-desc-toggle-btn {
+              display: inline-flex;
+              align-items: center;
+              gap: 5px;
+              padding: 6px 14px;
+              border-radius: 999px;
+              border: 1px solid rgba(59, 35, 20, 0.14);
+              background: transparent;
+              color: #222;
+              font-size: 12.5px;
+              font-weight: 700;
+              cursor: pointer;
+              transition: background 0.16s ease, border-color 0.16s ease;
+            }
+            .gl-desc-toggle-btn:hover {
+              background: rgba(59, 35, 20, 0.06);
+              border-color: rgba(59, 35, 20, 0.25);
+            }
             .gl-specifics-card {
               background: #fff;
               border: 1px solid rgba(0, 0, 0, 0.07);
@@ -1819,6 +1930,17 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
             .gl-shell.dark .gl-price-wholesale {
               color: #e9d5c0;
               background: rgba(214, 184, 156, 0.14);
+            }
+            .gl-shell.dark .gl-desc-text {
+              color: #d4d4d8;
+            }
+            .gl-shell.dark .gl-desc-toggle-btn {
+              color: #f5f5f4;
+              border-color: rgba(214, 184, 156, 0.28);
+            }
+            .gl-shell.dark .gl-desc-toggle-btn:hover {
+              background: rgba(214, 184, 156, 0.12);
+              border-color: rgba(214, 184, 156, 0.42);
             }
             .gl-shell.dark .gl-specifics-card,
             .gl-shell.dark .gl-staged-card {
