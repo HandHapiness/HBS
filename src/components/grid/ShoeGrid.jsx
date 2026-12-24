@@ -26,7 +26,6 @@ import {
     getNewlyListed,
     getRecommendedProducts,
 } from "@/lib/smartCollections";
-import MiniMap from "../MiniMap";
 import { DEFAULT_CONFIG, CONFIG, sanitizeGridConfig, applyGridConfig } from "./gridConfig";
 import { rigState, calculateGridDimensions, EMPTY_COLORS, matchesFilter } from "./gridState";
 import { StudioLevaControls } from "./useGridConfig";
@@ -871,13 +870,6 @@ export default function ShoeGrid({
                     </Suspense>
                 </Canvas>
             </div>
-            <MiniMap
-                gridDims={activeDims}
-                rigState={rigState}
-                config={CONFIG}
-                totalItems={filteredItemCount}
-                isZoomedIn={isZoomedIn}
-            />
             <UnifiedControlBar
                 currentCollection={activeCollectionIdx}
                 onSwitch={handleCollectionSwitch}
