@@ -200,7 +200,21 @@
         "qty": 1
       }
     ],
-    "stripeCustomerId": "cus_Vs55lr2CN7CK8g"
+    "stripeCustomerId": "cus_Vs55lr2CN7CK8g",
+    "savedPaymentMethods": [
+      {
+        "id": "pm_cb71adbe",
+        "type": "stripe_card",
+        "label": "VISA •••• 0680",
+        "brand": "visa",
+        "last4": "0680",
+        "expMonth": 12,
+        "expYear": 2031,
+        "stripePaymentMethodId": "pm_1UqKvdAnuPsxpbx2AhBRvxXk",
+        "createdAt": "2026-12-24T22:56:19.330Z"
+      }
+    ],
+    "defaultPaymentGateway": "stripe"
   },
   {
     "id": "cust_4f758d4464e6",
