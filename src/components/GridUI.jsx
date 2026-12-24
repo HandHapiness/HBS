@@ -2,11 +2,11 @@ import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CONFIG } from "./grid/gridConfig";
 import { useCustomer } from "@/context/CustomerContext";
-import { formatMoney, getWholesalePrice } from "@/lib/wholesale";
+import { useStorefront } from "@/context/StorefrontContext";
+import { getWholesalePrice } from "@/lib/wholesale";
 import {
   getProductVariations,
   parseRetailPrice,
-  formatCurrencyPrice,
 } from "@/lib/productVariations";
 import { parseSlot } from "@/lib/layoutConfig";
 import BuyNowCheckoutModal, { prefetchCheckoutSettings } from "@/components/BuyNowCheckoutModal";
@@ -68,6 +68,7 @@ export function UnifiedControlBar({
   const [variationError, setVariationError] = useState("");
   const [recInput, setRecInput] = useState("");
   const { openUnlockWholesale, toggleSaved, isInList, offerStatus } = useCustomer();
+  const { isDark, t, tLabel, formatUsd, formatWholesaleUsd } = useStorefront();
   const isSaved = isInList(activeProductData, "saved");
   const isWatched = isInList(activeProductData, "watchlist");
 
@@ -96,9 +97,9 @@ export function UnifiedControlBar({
   }, [cmsConfig]);
 
   const nikeFilters = [
-    { id: "all", label: "All" },
-    { id: "sandals", label: "Sandals" },
-    { id: "slippers", label: "Slippers" },
+    { id: "all", label: t("col.all") },
+    { id: "sandals", label: t("col.sandals") },
+    { id: "slippers", label: t("col.slippers") },
   ];
 
   // Hover state for popovers
@@ -125,7 +126,10 @@ export function UnifiedControlBar({
     ? `${activeProductData.id || ""}|${activeProductData.sku || ""}|${activeProductData.title || ""}`
     : "";
 
-  const stagedItems = activeProductId ? stagedByProduct[activeProductId] || [] : [];
+  const stagedItems = React.useMemo(
+    () => (activeProductId ? stagedByProduct[activeProductId] || [] : []),
+    [activeProductId, stagedByProduct]
+  );
 
   // Reset active selection fields when switching products (keep staged list per product in memory)
   useEffect(() => {
@@ -172,9 +176,9 @@ export function UnifiedControlBar({
   }, [selectedColor, activeVariations.colors]);
 
   const effectiveRetailRaw = activeSizeObj?.price || activeProductData?.price || "";
-  const { currency: activeCurrency, value: activeRetailNum } = parseRetailPrice(effectiveRetailRaw);
+  const { value: activeRetailNum } = parseRetailPrice(effectiveRetailRaw);
   const effectiveRetailFormatted =
-    activeRetailNum > 0 ? formatCurrencyPrice(activeRetailNum, activeCurrency) : effectiveRetailRaw;
+    activeRetailNum > 0 ? formatUsd(activeRetailNum) : effectiveRetailRaw;
   const effectiveWholesaleNum = activeRetailNum > 0 ? getWholesalePrice(activeRetailNum) : 0;
 
   const stagedTotals = React.useMemo(() => {
@@ -184,17 +188,14 @@ export function UnifiedControlBar({
         totalUnits: selectedQty,
         retailTotal: activeRetailNum * selectedQty,
         wholesaleTotal: effectiveWholesaleNum * selectedQty,
-        currency: activeCurrency,
       };
     }
     let totalUnits = 0;
     let retailTotal = 0;
     let wholesaleTotal = 0;
-    let currency = activeCurrency || "$";
     for (const item of stagedItems) {
       const q = Math.max(1, parseInt(item.qty, 10) || 1);
       const parsed = parseRetailPrice(item.price);
-      if (parsed.currency) currency = parsed.currency;
       totalUnits += q;
       retailTotal += parsed.value * q;
       wholesaleTotal += getWholesalePrice(parsed.value) * q;
@@ -204,21 +205,21 @@ export function UnifiedControlBar({
       totalUnits,
       retailTotal: Math.round(retailTotal * 100) / 100,
       wholesaleTotal: Math.round(wholesaleTotal * 100) / 100,
-      currency,
     };
-  }, [stagedItems, selectedQty, activeRetailNum, effectiveWholesaleNum, activeCurrency]);
+  }, [stagedItems, selectedQty, activeRetailNum, effectiveWholesaleNum]);
 
   const effectiveWholesaleTotalFormatted =
     stagedTotals.wholesaleTotal > 0
-      ? formatCurrencyPrice(stagedTotals.wholesaleTotal, stagedTotals.currency)
-      : formatMoney(getWholesalePrice(effectiveRetailRaw));
+      ? formatUsd(stagedTotals.wholesaleTotal)
+      : formatWholesaleUsd(effectiveRetailRaw);
 
   const buildSelectedProductPayload = () => {
     if (!activeProductData) return null;
     const cleanQty = Math.min(999, Math.max(1, parseInt(selectedQty, 10) || 1));
+    const baseUsdFormatted = activeRetailNum > 0 ? `$${activeRetailNum}` : activeProductData.price;
     return {
       ...activeProductData,
-      price: effectiveRetailFormatted || activeProductData.price,
+      price: baseUsdFormatted || activeProductData.price,
       selectedSize: selectedSize || "",
       selectedColor: selectedColor || "",
       colorHex: activeColorObj?.hex || "",
@@ -429,19 +430,25 @@ export function UnifiedControlBar({
               maxHeight: "340px",
               ...(isTopSlot ? { marginTop: "12px" } : { marginBottom: "12px" }),
               padding: "20px",
-              background: "linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(250, 245, 255, 0.87) 100%)",
+              background: isDark
+                ? "linear-gradient(135deg, rgba(22, 22, 28, 0.96) 0%, rgba(16, 16, 22, 0.94) 100%)"
+                : "linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(250, 245, 255, 0.87) 100%)",
               backdropFilter: "blur(40px) saturate(200%)",
               WebkitBackdropFilter: "blur(40px) saturate(200%)",
               borderRadius: "20px",
-              border: "1px solid rgba(255, 255, 255, 0.4)",
-              boxShadow: "0 12px 40px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.6)",
+              border: isDark ? "1px solid rgba(255, 255, 255, 0.14)" : "1px solid rgba(255, 255, 255, 0.4)",
+              boxShadow: isDark
+                ? "0 14px 44px rgba(0, 0, 0, 0.55)"
+                : "0 12px 40px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.6)",
               overflowY: "auto",
               pointerEvents: "auto",
+              color: isDark ? "#f5f5f4" : "#111",
             }}
           >
             {/* Product card header: main image + title + price + SKU */}
-            <div style={{ display: "flex", gap: "12px", alignItems: "center", marginBottom: "12px", paddingBottom: "12px", borderBottom: "1px solid rgba(0,0,0,0.06)" }}>
+            <div style={{ display: "flex", gap: "12px", alignItems: "center", marginBottom: "12px", paddingBottom: "12px", borderBottom: isDark ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(0,0,0,0.06)" }}>
               {activeProductData.image_url && (
+                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={activeProductData.image_url}
                   alt={activeProductData.title}
@@ -450,37 +457,37 @@ export function UnifiedControlBar({
                     height: "56px",
                     borderRadius: "10px",
                     objectFit: "cover",
-                    background: "#f3f3f3",
+                    background: isDark ? "#23232c" : "#f3f3f3",
                     flexShrink: 0,
                   }}
                 />
               )}
               <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: "13.5px", fontWeight: "700", color: "#111", lineHeight: "1.3", marginBottom: "4px" }}>
+                <div style={{ fontSize: "13.5px", fontWeight: "700", color: isDark ? "#f5f5f4" : "#111", lineHeight: "1.3", marginBottom: "4px" }}>
                   {activeProductData.title}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
                   {activeProductData.price && (
-                    <span style={{ fontSize: "13px", fontWeight: "700", color: "#111" }}>
-                      {activeProductData.price}
+                    <span style={{ fontSize: "13px", fontWeight: "700", color: isDark ? "#f5f5f4" : "#111" }}>
+                      {formatUsd(activeProductData.price)}
                     </span>
                   )}
                   {activeProductData.sku && (
                     <span style={{
                       fontSize: "10.5px",
                       fontWeight: "600",
-                      color: "#555",
-                      background: "rgba(0,0,0,0.06)",
+                      color: isDark ? "#d4d4d8" : "#555",
+                      background: isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.06)",
                       padding: "2px 7px",
                       borderRadius: "6px",
                       letterSpacing: "0.02em",
                     }}>
-                      SKU: {activeProductData.sku}
+                      {t("prod.sku")}: {activeProductData.sku}
                     </span>
                   )}
                   {hasGallery && (
-                    <span style={{ fontSize: "10.5px", color: "#777" }}>
-                      {galleryImages.length} gallery photos
+                    <span style={{ fontSize: "10.5px", color: isDark ? "#a1a1aa" : "#777" }}>
+                      {galleryImages.length} {t("prod.gallery")}
                     </span>
                   )}
                 </div>
@@ -492,7 +499,7 @@ export function UnifiedControlBar({
                 margin: 0,
                 fontSize: "13px",
                 lineHeight: "1.7",
-                color: "#333",
+                color: isDark ? "#d4d4d8" : "#333",
                 fontWeight: "400",
                 whiteSpace: "pre-line",
               }}>
@@ -504,14 +511,14 @@ export function UnifiedControlBar({
               <div style={{
                 marginTop: "12px",
                 paddingTop: "10px",
-                borderTop: "1px solid rgba(0,0,0,0.06)",
+                borderTop: isDark ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(0,0,0,0.06)",
                 display: "grid",
                 gridTemplateColumns: "1fr 1fr",
                 gap: "6px 12px",
               }}>
                 {Object.entries(activeProductData.details).slice(0, 10).map(([key, value]) => (
-                  <div key={key} style={{ fontSize: "11px", color: "#555", minWidth: 0 }}>
-                    <span style={{ fontWeight: "600", color: "#222" }}>{key}:</span>{" "}
+                  <div key={key} style={{ fontSize: "11px", color: isDark ? "#a1a1aa" : "#555", minWidth: 0 }}>
+                    <span style={{ fontWeight: "600", color: isDark ? "#f5f5f4" : "#222" }}>{key}:</span>{" "}
                     <span style={{ wordBreak: "break-word" }}>{String(value)}</span>
                   </div>
                 ))}
@@ -535,12 +542,16 @@ export function UnifiedControlBar({
               width: "90vw",
               ...(isTopSlot ? { marginTop: "12px" } : { marginBottom: "12px" }),
               padding: "12px",
-              background: "linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(250, 248, 255, 0.9) 100%)",
+              background: isDark
+                ? "linear-gradient(135deg, rgba(22, 22, 28, 0.96) 0%, rgba(16, 16, 22, 0.94) 100%)"
+                : "linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(250, 248, 255, 0.9) 100%)",
               backdropFilter: "blur(40px) saturate(200%)",
               WebkitBackdropFilter: "blur(40px) saturate(200%)",
               borderRadius: "20px",
-              border: "1px solid rgba(255, 255, 255, 0.4)",
-              boxShadow: "0 12px 48px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.6)",
+              border: isDark ? "1px solid rgba(255, 255, 255, 0.14)" : "1px solid rgba(255, 255, 255, 0.4)",
+              boxShadow: isDark
+                ? "0 14px 48px rgba(0, 0, 0, 0.55)"
+                : "0 12px 48px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.6)",
               pointerEvents: "auto",
               display: "flex",
               flexDirection: "column",
@@ -560,10 +571,11 @@ export function UnifiedControlBar({
                   height: "300px",
                   borderRadius: "14px",
                   overflow: "hidden",
-                  background: "#f0f0f0",
+                  background: isDark ? "#18181f" : "#f0f0f0",
                   position: "relative",
                 }}
               >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={galleryImages[hoveredGalleryIdx] || galleryImages[0]}
                   alt={`${activeProductData.title} - zoomed view`}
@@ -615,9 +627,9 @@ export function UnifiedControlBar({
                     borderRadius: "8px",
                     overflow: "hidden",
                     cursor: "pointer",
-                    background: "#f5f5f5",
+                    background: isDark ? "#23232c" : "#f5f5f5",
                     border: hoveredGalleryIdx === idx
-                      ? "2px solid rgba(0,0,0,0.8)"
+                      ? isDark ? "2px solid #d6b89c" : "2px solid rgba(0,0,0,0.8)"
                       : "2px solid transparent",
                     opacity: hoveredGalleryIdx === idx ? 1 : 0.6,
                     transition: "border 0.15s ease, opacity 0.15s ease",
@@ -659,18 +671,20 @@ export function UnifiedControlBar({
               maxWidth: "fit-content",
               ...(isTopSlot ? { marginTop: "10px" } : { marginBottom: "10px" }),
               padding: "10px 14px",
-              background:
-                "linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 246, 242, 0.92) 100%)",
+              background: isDark
+                ? "linear-gradient(135deg, rgba(22, 22, 28, 0.96) 0%, rgba(16, 16, 22, 0.94) 100%)"
+                : "linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 246, 242, 0.92) 100%)",
               backdropFilter: "blur(32px) saturate(180%)",
               WebkitBackdropFilter: "blur(32px) saturate(180%)",
               borderRadius: "18px",
-              border: "1px solid rgba(255, 255, 255, 0.6)",
-              boxShadow: "0 8px 28px rgba(0, 0, 0, 0.11)",
+              border: isDark ? "1px solid rgba(255, 255, 255, 0.14)" : "1px solid rgba(255, 255, 255, 0.6)",
+              boxShadow: isDark ? "0 12px 34px rgba(0, 0, 0, 0.52)" : "0 8px 28px rgba(0, 0, 0, 0.11)",
               pointerEvents: "auto",
               display: "flex",
               flexDirection: "column",
               gap: "8px",
               fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
+              color: isDark ? "#f5f5f4" : "#111",
             }}
           >
             {/* Temporarily Saved Variations List */}
@@ -681,20 +695,20 @@ export function UnifiedControlBar({
                   flexDirection: "column",
                   gap: "5px",
                   paddingBottom: "8px",
-                  borderBottom: "1px solid rgba(0,0,0,0.08)",
+                  borderBottom: isDark ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(0,0,0,0.08)",
                   maxHeight: "132px",
                   overflowY: "auto",
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", fontSize: "11px" }}>
-                  <span style={{ fontWeight: "700", color: "#3b2314" }}>
-                    Saved ({stagedTotals.variationCount} var · {stagedTotals.totalUnits} pcs)
+                  <span style={{ fontWeight: "700", color: isDark ? "#d6b89c" : "#3b2314" }}>
+                    {stagedTotals.variationCount} × ({stagedTotals.totalUnits})
                     {stagedTotals.retailTotal > 0 && (
-                      <span style={{ fontWeight: "600", color: "#555", marginLeft: "6px" }}>
-                        {formatCurrencyPrice(stagedTotals.retailTotal, stagedTotals.currency)}
+                      <span style={{ fontWeight: "600", color: isDark ? "#a1a1aa" : "#555", marginLeft: "6px" }}>
+                        {formatUsd(stagedTotals.retailTotal)}
                         {" · "}
-                        <span style={{ color: "#3b2314" }}>
-                          {formatCurrencyPrice(stagedTotals.wholesaleTotal, stagedTotals.currency)} wholesale
+                        <span style={{ color: isDark ? "#d6b89c" : "#3b2314" }}>
+                          {formatUsd(stagedTotals.wholesaleTotal)} {t("prod.wholesale")}
                         </span>
                       </span>
                     )}
@@ -705,14 +719,14 @@ export function UnifiedControlBar({
                     style={{
                       border: "none",
                       background: "transparent",
-                      color: "#dc2626",
+                      color: isDark ? "#f87171" : "#dc2626",
                       fontSize: "11px",
                       fontWeight: "600",
                       cursor: "pointer",
                       padding: "2px 4px",
                     }}
                   >
-                    Clear
+                    {t("cart.clearCart")}
                   </button>
                 </div>
 
@@ -727,8 +741,8 @@ export function UnifiedControlBar({
                         alignItems: "center",
                         justifyContent: "space-between",
                         gap: "8px",
-                        background: "rgba(255,255,255,0.88)",
-                        border: "1px solid rgba(0,0,0,0.08)",
+                        background: isDark ? "rgba(32,32,40,0.9)" : "rgba(255,255,255,0.88)",
+                        border: isDark ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(0,0,0,0.08)",
                         borderRadius: "10px",
                         padding: "5px 8px",
                         fontSize: "11.5px",
@@ -742,56 +756,56 @@ export function UnifiedControlBar({
                               height: "12px",
                               borderRadius: "50%",
                               background: it.colorHex,
-                              border: "1px solid rgba(0,0,0,0.28)",
+                              border: isDark ? "1px solid rgba(255,255,255,0.35)" : "1px solid rgba(0,0,0,0.28)",
                               flexShrink: 0,
                             }}
                           />
                         )}
-                        <span style={{ fontWeight: "600", color: "#111" }}>
-                          {[it.selectedSize, it.selectedColor].filter(Boolean).join(" · ") || "Standard"}
+                        <span style={{ fontWeight: "600", color: isDark ? "#f5f5f4" : "#111" }}>
+                          {[it.selectedSize, it.selectedColor].filter(Boolean).join(" · ") || t("prod.standard")}
                         </span>
                         {it.note && (
-                          <span style={{ fontSize: "10.5px", color: "#6b5546", background: "#fff7ed", padding: "1px 6px", borderRadius: "5px", border: "1px solid rgba(59,35,20,0.14)", maxWidth: "150px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <span style={{ fontSize: "10.5px", color: isDark ? "#d6b89c" : "#6b5546", background: isDark ? "rgba(59,35,20,0.4)" : "#fff7ed", padding: "1px 6px", borderRadius: "5px", border: isDark ? "1px solid rgba(214,184,156,0.22)" : "1px solid rgba(59,35,20,0.14)", maxWidth: "150px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {it.note}
                           </span>
                         )}
                       </div>
 
                       <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
-                        <div style={{ display: "flex", alignItems: "center", background: "#f2f2f2", borderRadius: "7px", padding: "1px" }}>
+                        <div style={{ display: "flex", alignItems: "center", background: isDark ? "#121216" : "#f2f2f2", borderRadius: "7px", padding: "1px" }}>
                           <button
                             type="button"
                             onClick={() => handleUpdateStagedQty(it._stageKey, (parseInt(it.qty, 10) || 1) - 1)}
-                            style={miniQtyBtnStyle}
+                            style={{ ...miniQtyBtnStyle, background: isDark ? "#272730" : "#fff", color: isDark ? "#f5f5f4" : "#111" }}
                             aria-label="Decrease staged quantity"
                           >
                             −
                           </button>
-                          <span style={{ fontSize: "11.5px", fontWeight: "700", minWidth: "18px", textAlign: "center", color: "#111" }}>
+                          <span style={{ fontSize: "11.5px", fontWeight: "700", minWidth: "18px", textAlign: "center", color: isDark ? "#f5f5f4" : "#111" }}>
                             {it.qty}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleUpdateStagedQty(it._stageKey, (parseInt(it.qty, 10) || 1) + 1)}
-                            style={miniQtyBtnStyle}
+                            style={{ ...miniQtyBtnStyle, background: isDark ? "#272730" : "#fff", color: isDark ? "#f5f5f4" : "#111" }}
                             aria-label="Increase staged quantity"
                           >
                             +
                           </button>
                         </div>
                         {rowTotal > 0 && (
-                          <span style={{ fontSize: "11px", fontWeight: "600", color: "#333", minWidth: "42px", textAlign: "right" }}>
-                            {formatCurrencyPrice(rowTotal, rowPrice.currency)}
+                          <span style={{ fontSize: "11px", fontWeight: "600", color: isDark ? "#e4e4e7" : "#333", minWidth: "42px", textAlign: "right" }}>
+                            {formatUsd(rowTotal)}
                           </span>
                         )}
                         <button
                           type="button"
                           onClick={() => handleRemoveStaged(it._stageKey)}
-                          aria-label="Remove variation"
+                          aria-label={t("cart.remove")}
                           style={{
                             border: "none",
                             background: "transparent",
-                            color: "#999",
+                            color: isDark ? "#a1a1aa" : "#999",
                             fontSize: "14px",
                             cursor: "pointer",
                             lineHeight: 1,
@@ -820,8 +834,8 @@ export function UnifiedControlBar({
               >
                 {activeVariations.sizes.length > 0 && (
                   <div style={{ display: "flex", alignItems: "center", gap: "5px", flexWrap: "wrap", justifyContent: "center" }}>
-                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#555", marginRight: "2px" }}>
-                      Size:
+                    <span style={{ fontSize: "11px", fontWeight: "700", color: isDark ? "#a1a1aa" : "#555", marginRight: "2px" }}>
+                      {t("prod.size")}:
                     </span>
                     {activeVariations.sizes.map((s) => {
                       const label = s.label || s.abbr;
@@ -831,11 +845,17 @@ export function UnifiedControlBar({
                           key={label}
                           type="button"
                           onClick={() => setSelectedSize(label)}
-                          title={s.price ? `${label} — ${s.price}` : label}
+                          title={s.price ? `${label} — ${formatUsd(s.price)}` : label}
                           style={{
-                            border: active ? "1.5px solid #111" : "1px solid rgba(0,0,0,0.14)",
-                            background: active ? "#111" : "rgba(255,255,255,0.8)",
-                            color: active ? "#fff" : "#222",
+                            border: active
+                              ? isDark ? "1.5px solid #d6b89c" : "1.5px solid #111"
+                              : isDark ? "1px solid rgba(255,255,255,0.14)" : "1px solid rgba(0,0,0,0.14)",
+                            background: active
+                              ? "#3b2314"
+                              : isDark ? "rgba(32,32,40,0.9)" : "rgba(255,255,255,0.8)",
+                            color: active
+                              ? "#f8f3ed"
+                              : isDark ? "#e4e4e7" : "#222",
                             borderRadius: "8px",
                             padding: "4px 9px",
                             fontSize: "11.5px",
@@ -847,7 +867,7 @@ export function UnifiedControlBar({
                           {s.abbr || label}
                           {s.price && activeVariations.sizes.some((x) => x.price !== activeVariations.sizes[0].price) && (
                             <span style={{ opacity: 0.78, marginLeft: "4px", fontSize: "10.5px" }}>
-                              {s.price}
+                              {formatUsd(s.price)}
                             </span>
                           )}
                         </button>
@@ -858,8 +878,8 @@ export function UnifiedControlBar({
 
                 {activeVariations.colors.length > 0 && (
                   <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", justifyContent: "center" }}>
-                    <span style={{ fontSize: "11px", fontWeight: "700", color: "#555" }}>
-                      Color{selectedColor ? `: ${selectedColor}` : ":"}
+                    <span style={{ fontSize: "11px", fontWeight: "700", color: isDark ? "#a1a1aa" : "#555" }}>
+                      {t("prod.color")}{selectedColor ? `: ${selectedColor}` : ":"}
                     </span>
                     {activeVariations.colors.map((c) => {
                       const active = selectedColor === c.name;
@@ -869,17 +889,17 @@ export function UnifiedControlBar({
                           type="button"
                           onClick={() => setSelectedColor(c.name)}
                           title={c.name}
-                          aria-label={`Color ${c.name}`}
+                          aria-label={`${t("prod.color")} ${c.name}`}
                           style={{
                             width: "22px",
                             height: "22px",
                             borderRadius: "50%",
                             background: c.hex || "#888",
                             border: active
-                              ? "2px solid #111"
-                              : "1px solid rgba(0,0,0,0.28)",
+                              ? isDark ? "2px solid #f8f3ed" : "2px solid #111"
+                              : isDark ? "1px solid rgba(255,255,255,0.32)" : "1px solid rgba(0,0,0,0.28)",
                             boxShadow: active
-                              ? "0 0 0 2px #fff inset, 0 2px 6px rgba(0,0,0,0.22)"
+                              ? isDark ? "0 0 0 2px #141418 inset, 0 2px 6px rgba(0,0,0,0.5)" : "0 0 0 2px #fff inset, 0 2px 6px rgba(0,0,0,0.22)"
                               : "none",
                             cursor: "pointer",
                             padding: 0,
@@ -902,7 +922,7 @@ export function UnifiedControlBar({
                   onChange={(e) => setItemNote(e.target.value)}
                   placeholder={
                     activeVariations.personalizationPrompt ||
-                    "Add color or personalization note (optional)..."
+                    t("prod.notePlaceholder")
                   }
                   maxLength={220}
                   style={{
@@ -911,11 +931,11 @@ export function UnifiedControlBar({
                     padding: "7px 12px",
                     borderRadius: "10px",
                     border: activeVariations.hasPersonalization
-                      ? "1px solid rgba(59,35,20,0.35)"
-                      : "1px solid rgba(0,0,0,0.14)",
-                    background: "rgba(255,255,255,0.92)",
+                      ? isDark ? "1px solid rgba(214,184,156,0.4)" : "1px solid rgba(59,35,20,0.35)"
+                      : isDark ? "1px solid rgba(255,255,255,0.14)" : "1px solid rgba(0,0,0,0.14)",
+                    background: isDark ? "#121216" : "rgba(255,255,255,0.92)",
                     fontSize: "12px",
-                    color: "#111",
+                    color: isDark ? "#f5f5f4" : "#111",
                     outline: "none",
                   }}
                 />
@@ -933,12 +953,12 @@ export function UnifiedControlBar({
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                <span style={{ fontSize: "11px", fontWeight: "700", color: "#555" }}>Qty:</span>
+                <span style={{ fontSize: "11px", fontWeight: "700", color: isDark ? "#a1a1aa" : "#555" }}>{t("prod.qty")}:</span>
                 <div
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    background: "rgba(0,0,0,0.06)",
+                    background: isDark ? "#121216" : "rgba(0,0,0,0.06)",
                     borderRadius: "9px",
                     padding: "2px",
                   }}
@@ -947,7 +967,7 @@ export function UnifiedControlBar({
                     type="button"
                     onClick={() => setSelectedQty((q) => Math.max(1, q - 1))}
                     aria-label="Decrease quantity"
-                    style={qtyBtnStyle}
+                    style={{ ...qtyBtnStyle, background: isDark ? "#272730" : "#fff", color: isDark ? "#f5f5f4" : "#111" }}
                   >
                     −
                   </button>
@@ -957,7 +977,7 @@ export function UnifiedControlBar({
                       textAlign: "center",
                       fontSize: "12.5px",
                       fontWeight: "700",
-                      color: "#111",
+                      color: isDark ? "#f5f5f4" : "#111",
                     }}
                   >
                     {selectedQty}
@@ -966,7 +986,7 @@ export function UnifiedControlBar({
                     type="button"
                     onClick={() => setSelectedQty((q) => Math.min(999, q + 1))}
                     aria-label="Increase quantity"
-                    style={qtyBtnStyle}
+                    style={{ ...qtyBtnStyle, background: isDark ? "#272730" : "#fff", color: isDark ? "#f5f5f4" : "#111" }}
                   >
                     +
                   </button>
@@ -985,9 +1005,9 @@ export function UnifiedControlBar({
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "5px",
-                    border: "1px solid rgba(59,35,20,0.28)",
-                    background: "rgba(59,35,20,0.08)",
-                    color: "#3b2314",
+                    border: isDark ? "1px solid rgba(214,184,156,0.3)" : "1px solid rgba(59,35,20,0.28)",
+                    background: isDark ? "rgba(59,35,20,0.45)" : "rgba(59,35,20,0.08)",
+                    color: isDark ? "#f8f3ed" : "#3b2314",
                     borderRadius: "9px",
                     padding: "5px 11px",
                     fontSize: "11.5px",
@@ -996,16 +1016,16 @@ export function UnifiedControlBar({
                     whiteSpace: "nowrap",
                   }}
                 >
-                  <span>+ Add variation</span>
+                  <span>+ {t("prod.addVariation")}</span>
                   {selectedQty > 1 && <span style={{ opacity: 0.78 }}>(×{selectedQty})</span>}
                 </button>
               )}
 
               {activeRetailNum > 0 && stagedItems.length === 0 && (
-                <span style={{ fontSize: "11.5px", fontWeight: "600", color: "#555" }}>
-                  Total:{" "}
-                  <strong style={{ color: "#111" }}>
-                    {formatCurrencyPrice(activeRetailNum * selectedQty, activeCurrency)}
+                <span style={{ fontSize: "11.5px", fontWeight: "600", color: isDark ? "#a1a1aa" : "#555" }}>
+                  {t("prod.total")}:{" "}
+                  <strong style={{ color: isDark ? "#f5f5f4" : "#111" }}>
+                    {formatUsd(activeRetailNum * selectedQty)}
                   </strong>
                 </span>
               )}
@@ -1015,9 +1035,9 @@ export function UnifiedControlBar({
               <div
                 role="alert"
                 style={{
-                  background: "#fef2f2",
-                  border: "1px solid #fecaca",
-                  color: "#b91c1c",
+                  background: isDark ? "rgba(220,38,38,0.18)" : "#fef2f2",
+                  border: isDark ? "1px solid rgba(248,113,113,0.35)" : "1px solid #fecaca",
+                  color: isDark ? "#fca5a5" : "#b91c1c",
                   fontSize: "11.5px",
                   fontWeight: "600",
                   padding: "7px 11px",
@@ -1049,14 +1069,16 @@ export function UnifiedControlBar({
         layout
         transition={islandTransition}
         style={{
-          background:
-            "linear-gradient(135deg, rgba(255, 240, 235, 0.4) 0%, rgba(255, 255, 255, 0.3) 50%, rgba(245, 235, 255, 0.4) 100%)", // Very subtle orange to purple gradient for glassy depth
-          backdropFilter: "blur(40px) saturate(200%)", // Increased blur for more glassy feel
-          WebkitBackdropFilter: "blur(40px) saturate(200%)", // Safari support
+          background: isDark
+            ? "linear-gradient(135deg, rgba(28, 26, 32, 0.86) 0%, rgba(18, 18, 24, 0.88) 100%)"
+            : "linear-gradient(135deg, rgba(255, 240, 235, 0.4) 0%, rgba(255, 255, 255, 0.3) 50%, rgba(245, 235, 255, 0.4) 100%)",
+          backdropFilter: "blur(40px) saturate(200%)",
+          WebkitBackdropFilter: "blur(40px) saturate(200%)",
           borderRadius: "20px",
-          border: "1px solid rgba(255, 255, 255, 0.3)", // Subtle white border for glass edge
-          boxShadow:
-            "0 6px 24px rgba(0, 0, 0, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.5)", // Soft shadow + inner highlight
+          border: isDark ? "1px solid rgba(255, 255, 255, 0.16)" : "1px solid rgba(255, 255, 255, 0.3)",
+          boxShadow: isDark
+            ? "0 8px 28px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08)"
+            : "0 6px 24px rgba(0, 0, 0, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.5)",
           padding: "3px",
           display: "flex",
           alignItems: "center",
@@ -1112,8 +1134,8 @@ export function UnifiedControlBar({
               <motion.button
                 onClick={handleBuyNowClick}
                 style={{
-                  background: "#000",
-                  color: "#fff",
+                  background: isDark ? "#f5f5f4" : "#000",
+                  color: isDark ? "#111111" : "#fff",
                   border: "none",
                   borderRadius: "16px",
                   padding: "0 12px",
@@ -1135,8 +1157,8 @@ export function UnifiedControlBar({
                   <path d="M16 10a4 4 0 0 1-8 0" />
                 </svg>
                 {stagedTotals.totalUnits > 1
-                  ? `${cmsConfig.buttons.buyNow} (${stagedTotals.totalUnits})`
-                  : cmsConfig.buttons.buyNow}
+                  ? `${tLabel(cmsConfig.buttons.buyNow)} (${stagedTotals.totalUnits})`
+                  : tLabel(cmsConfig.buttons.buyNow)}
               </motion.button>
 
               {/* Wholesale Button (Faire redirect — kept untouched) */}
@@ -1147,8 +1169,8 @@ export function UnifiedControlBar({
                   }}
                   style={{
                     background: "transparent",
-                    color: "#333",
-                    border: "1px solid rgba(0,0,0,0.08)",
+                    color: isDark ? "#e4e4e7" : "#333",
+                    border: isDark ? "1px solid rgba(255,255,255,0.14)" : "1px solid rgba(0,0,0,0.08)",
                     borderRadius: "16px",
                     padding: "0 10px",
                     height: "30px",
@@ -1161,7 +1183,7 @@ export function UnifiedControlBar({
                     whiteSpace: "nowrap",
                     transition: "background 0.2s ease",
                   }}
-                  whileHover={{ scale: 1.03, backgroundColor: "rgba(0,0,0,0.06)" }}
+                  whileHover={{ scale: 1.03, backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" }}
                   whileTap={{ scale: 0.95 }}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1169,7 +1191,7 @@ export function UnifiedControlBar({
                     <polyline points="15 3 21 3 21 9" />
                     <line x1="10" y1="14" x2="21" y2="3" />
                   </svg>
-                  {cmsConfig.buttons.wholesale || "Wholesale"}
+                  {tLabel(cmsConfig.buttons.wholesale || "Wholesale")}
                 </motion.button>
               )}
 
@@ -1178,8 +1200,8 @@ export function UnifiedControlBar({
                 onClick={handleUnlockWholesaleClick}
                 title={
                   offerStatus.isPromoActive
-                    ? `Unlock 50% off wholesale ($${offerStatus.minOrder} min during 7-day welcome offer)`
-                    : `Wholesale 50% off ($${offerStatus.minOrder} min order)`
+                    ? `Unlock 50% off wholesale (${formatUsd(offerStatus.minOrder)} min during 7-day welcome offer)`
+                    : `Wholesale 50% off (${formatUsd(offerStatus.minOrder)} min order)`
                 }
                 style={{
                   background: "var(--hbs-accent-bg, #3b2314)",
@@ -1204,8 +1226,8 @@ export function UnifiedControlBar({
                   <path d="M7 11V7a5 5 0 0 1 9.9-1" />
                 </svg>
                 {effectiveRetailRaw || stagedTotals.wholesaleTotal > 0
-                  ? `Unlock ${effectiveWholesaleTotalFormatted}${stagedTotals.totalUnits > 1 ? ` (${stagedTotals.totalUnits})` : ""}`
-                  : "Unlock 50%"}
+                  ? `${effectiveWholesaleTotalFormatted}${stagedTotals.totalUnits > 1 ? ` (${stagedTotals.totalUnits})` : ""}`
+                  : t("prod.unlock50")}
               </motion.button>
 
               {/* Toggle Color / Personalization Note Button */}
@@ -1214,9 +1236,13 @@ export function UnifiedControlBar({
                 onClick={() => setShowNoteField((v) => !v)}
                 title="Add color or personalization note"
                 style={{
-                  background: showNoteField || itemNote.trim() ? "rgba(59,35,20,0.12)" : "transparent",
-                  color: showNoteField || itemNote.trim() ? "#3b2314" : "#333",
-                  border: "1px solid rgba(0,0,0,0.08)",
+                  background: showNoteField || itemNote.trim()
+                    ? isDark ? "rgba(59,35,20,0.55)" : "rgba(59,35,20,0.12)"
+                    : "transparent",
+                  color: showNoteField || itemNote.trim()
+                    ? isDark ? "#f8f3ed" : "#3b2314"
+                    : isDark ? "#e4e4e7" : "#333",
+                  border: isDark ? "1px solid rgba(255,255,255,0.14)" : "1px solid rgba(0,0,0,0.08)",
                   borderRadius: "16px",
                   padding: "0 8px",
                   height: "28px",
@@ -1236,7 +1262,6 @@ export function UnifiedControlBar({
                   <path d="M12 20h9" />
                   <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
                 </svg>
-                Note
               </motion.button>
 
               {/* Save Product Button */}
@@ -1245,9 +1270,9 @@ export function UnifiedControlBar({
                 title={isSaved ? "Remove from Saved" : "Save Product"}
                 aria-label="Save Product"
                 style={{
-                  background: isSaved ? "rgba(220,38,38,0.12)" : "transparent",
-                  color: isSaved ? "#dc2626" : "#333",
-                  border: "1px solid rgba(0,0,0,0.08)",
+                  background: isSaved ? "rgba(220,38,38,0.18)" : "transparent",
+                  color: isSaved ? (isDark ? "#f87171" : "#dc2626") : isDark ? "#e4e4e7" : "#333",
+                  border: isDark ? "1px solid rgba(255,255,255,0.14)" : "1px solid rgba(0,0,0,0.08)",
                   borderRadius: "50%",
                   width: "28px",
                   height: "28px",
@@ -1271,9 +1296,9 @@ export function UnifiedControlBar({
                 title={isWatched ? "Remove from Watchlist" : "Add to Watchlist"}
                 aria-label="Add to Watchlist"
                 style={{
-                  background: isWatched ? "rgba(59,35,20,0.12)" : "transparent",
-                  color: isWatched ? "#3b2314" : "#333",
-                  border: "1px solid rgba(0,0,0,0.08)",
+                  background: isWatched ? (isDark ? "rgba(59,35,20,0.55)" : "rgba(59,35,20,0.12)") : "transparent",
+                  color: isWatched ? (isDark ? "#f8f3ed" : "#3b2314") : isDark ? "#e4e4e7" : "#333",
+                  border: isDark ? "1px solid rgba(255,255,255,0.14)" : "1px solid rgba(0,0,0,0.08)",
                   borderRadius: "50%",
                   width: "28px",
                   height: "28px",
@@ -1297,9 +1322,9 @@ export function UnifiedControlBar({
                 onMouseEnter={handleDescEnter}
                 onMouseLeave={handleDescLeave}
                 style={{
-                  background: showDescription ? "rgba(0,0,0,0.1)" : "transparent",
-                  color: "#333",
-                  border: "1px solid rgba(0,0,0,0.08)",
+                  background: showDescription ? (isDark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.1)") : "transparent",
+                  color: isDark ? "#e4e4e7" : "#333",
+                  border: isDark ? "1px solid rgba(255,255,255,0.14)" : "1px solid rgba(0,0,0,0.08)",
                   borderRadius: "16px",
                   padding: "0 10px",
                   height: "30px",
@@ -1312,7 +1337,7 @@ export function UnifiedControlBar({
                   whiteSpace: "nowrap",
                   transition: "background 0.2s ease",
                 }}
-                whileHover={{ scale: 1.03, backgroundColor: "rgba(0,0,0,0.06)" }}
+                whileHover={{ scale: 1.03, backgroundColor: isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.06)" }}
                 whileTap={{ scale: 0.95 }}
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1321,7 +1346,7 @@ export function UnifiedControlBar({
                   <line x1="16" y1="13" x2="8" y2="13" />
                   <line x1="16" y1="17" x2="8" y2="17" />
                 </svg>
-                {cmsConfig.buttons.description}
+                {tLabel(cmsConfig.buttons.description)}
               </motion.button>
 
               {/* Gallery Button - only if there are gallery images */}
@@ -1332,9 +1357,9 @@ export function UnifiedControlBar({
                   initial={{ opacity: 0, width: 0 }}
                   animate={{ opacity: 1, width: "auto" }}
                   style={{
-                    background: showGallery ? "rgba(0,0,0,0.1)" : "transparent",
-                    color: "#333",
-                    border: "1px solid rgba(0,0,0,0.08)",
+                    background: showGallery ? (isDark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.1)") : "transparent",
+                    color: isDark ? "#e4e4e7" : "#333",
+                    border: isDark ? "1px solid rgba(255,255,255,0.14)" : "1px solid rgba(0,0,0,0.08)",
                     borderRadius: "16px",
                     padding: "0 10px",
                     height: "30px",
@@ -1347,7 +1372,7 @@ export function UnifiedControlBar({
                     whiteSpace: "nowrap",
                     transition: "background 0.2s ease",
                   }}
-                  whileHover={{ scale: 1.03, backgroundColor: "rgba(0,0,0,0.06)" }}
+                  whileHover={{ scale: 1.03, backgroundColor: isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.06)" }}
                   whileTap={{ scale: 0.95 }}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1355,7 +1380,7 @@ export function UnifiedControlBar({
                     <circle cx="8.5" cy="8.5" r="1.5" />
                     <polyline points="21 15 16 10 5 21" />
                   </svg>
-                  {cmsConfig.buttons.gallery}
+                  {tLabel(cmsConfig.buttons.gallery)}
                 </motion.button>
               )}
             </motion.div>
@@ -1388,6 +1413,7 @@ export function UnifiedControlBar({
                 icon="remove"
                 onClick={() => setZoomTrigger("OUT")}
                 label="Zoom Out"
+                isDark={isDark}
               />
             </motion.div>
           ) : (
@@ -1425,6 +1451,7 @@ export function UnifiedControlBar({
                   setZoomTrigger(CONFIG.zoomIn)
                 }
                 label="Zoom In"
+                isDark={isDark}
               />
 
               {/* Vertical Divider */}
@@ -1435,10 +1462,10 @@ export function UnifiedControlBar({
                 transition={{ delay: 0.1 }}
                 style={{
                   width: "1px",
-                  background: "rgba(0,0,0,0.08)",
+                  background: isDark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.08)",
                   margin: "0 1px",
                   boxShadow:
-                    "0 0 1px rgba(255, 255, 255, 0.3)", // Subtle highlight for glassy feel
+                    "0 0 1px rgba(255, 255, 255, 0.3)",
                 }}
               />
 
@@ -1451,9 +1478,10 @@ export function UnifiedControlBar({
                     <TabButton
                       key={name}
                       isActive={isActive}
+                      isDark={isDark}
                       onClick={() => onSwitch(index)}
                     >
-                      {name}
+                      {tLabel(name)}
                     </TabButton>
                   );
                 })}
@@ -1471,7 +1499,7 @@ export function UnifiedControlBar({
                     style={{
                       width: "1px",
                       height: "16px",
-                      background: "rgba(0,0,0,0.08)",
+                      background: isDark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.08)",
                       margin: "0 4px",
                       transformOrigin: "center",
                     }}
@@ -1489,6 +1517,7 @@ export function UnifiedControlBar({
                       <FilterChip
                         key={filter.id}
                         isActive={nikeFilter === filter.id}
+                        isDark={isDark}
                         onClick={() => onFilterChange(filter.id)}
                         layoutGroup="desktop"
                       >
@@ -1652,32 +1681,33 @@ export function UnifiedControlBar({
               pointerEvents: "none",
             }}
           >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                background: "rgba(255, 255, 255, 0.85)",
-                backdropFilter: "blur(40px) saturate(200%)",
-                WebkitBackdropFilter: "blur(40px) saturate(200%)",
-                borderRadius: "20px",
-                border: "1px solid rgba(255, 255, 255, 0.3)",
-                boxShadow: "0 4px 20px rgba(0, 0, 0, 0.08)",
-                padding: "6px 8px",
-                gap: "4px",
-                pointerEvents: "auto",
-              }}
-            >
-              {nikeFilters.map((filter) => (
-                <FilterChip
-                  key={`mobile-${filter.id}`}
-                  isActive={nikeFilter === filter.id}
-                  onClick={() => onFilterChange(filter.id)}
-                  layoutGroup="mobile"
-                >
-                  {filter.label}
-                </FilterChip>
-              ))}
-            </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "center",
+                  background: isDark ? "rgba(22, 22, 28, 0.9)" : "rgba(255, 255, 255, 0.85)",
+                  backdropFilter: "blur(40px) saturate(200%)",
+                  WebkitBackdropFilter: "blur(40px) saturate(200%)",
+                  borderRadius: "20px",
+                  border: isDark ? "1px solid rgba(255, 255, 255, 0.14)" : "1px solid rgba(255, 255, 255, 0.3)",
+                  boxShadow: isDark ? "0 8px 24px rgba(0, 0, 0, 0.45)" : "0 4px 20px rgba(0, 0, 0, 0.08)",
+                  padding: "6px 8px",
+                  gap: "4px",
+                  pointerEvents: "auto",
+                }}
+              >
+                {nikeFilters.map((filter) => (
+                  <FilterChip
+                    key={`mobile-${filter.id}`}
+                    isActive={nikeFilter === filter.id}
+                    isDark={isDark}
+                    onClick={() => onFilterChange(filter.id)}
+                    layoutGroup="mobile"
+                  >
+                    {filter.label}
+                  </FilterChip>
+                ))}
+              </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -1780,7 +1810,7 @@ export function UnifiedControlBar({
 
 // --- Sub-components for cleaner code & isolated animations ---
 
-function ControlButton({ onClick, icon, label }) {
+function ControlButton({ onClick, icon, label, isDark = false }) {
   return (
     <motion.button
       layout="position" // Prevents icon distortion during resize
@@ -1788,7 +1818,7 @@ function ControlButton({ onClick, icon, label }) {
       className="control-button"
       whileHover={{
         scale: 1.05,
-        backgroundColor: "rgba(0,0,0,0.05)",
+        backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)",
       }}
       whileTap={{ scale: 0.9 }}
       transition={{ duration: 0.2 }}
@@ -1798,7 +1828,7 @@ function ControlButton({ onClick, icon, label }) {
         borderRadius: "50%",
         border: "none",
         background: "transparent",
-        color: "#111",
+        color: isDark ? "#f5f5f4" : "#111",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -1840,7 +1870,7 @@ function ControlButton({ onClick, icon, label }) {
   );
 }
 
-function TabButton({ children, isActive, onClick }) {
+function TabButton({ children, isActive, isDark = false, onClick }) {
   return (
     <motion.button
       layout
@@ -1850,13 +1880,13 @@ function TabButton({ children, isActive, onClick }) {
         position: "relative",
         border: "none",
         background: "transparent",
-        color: isActive ? "#000" : "#666",
+        color: isActive ? (isDark ? "#ffffff" : "#000") : (isDark ? "#a1a1aa" : "#666"),
         padding: "4px 9px",
         borderRadius: "16px",
         fontSize: "11px",
         fontWeight: "600",
         cursor: "pointer",
-        whiteSpace: "nowrap", // Prevents text wrapping during resize
+        whiteSpace: "nowrap",
         zIndex: 1,
         transition: "color 0.2s ease",
       }}
@@ -1869,13 +1899,14 @@ function TabButton({ children, isActive, onClick }) {
           style={{
             position: "absolute",
             inset: 0,
-            background: "rgba(255, 255, 255, 0.6)", // Solid background for active state
+            background: isDark ? "rgba(59, 35, 20, 0.88)" : "rgba(255, 255, 255, 0.6)",
             backdropFilter: "blur(20px)",
             WebkitBackdropFilter: "blur(20px)",
             borderRadius: "20px",
-            border: "1px solid rgba(255, 255, 255, 0.4)",
-            boxShadow:
-              "0 2px 8px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255, 255, 255, 0.6)",
+            border: isDark ? "1px solid rgba(214, 184, 156, 0.35)" : "1px solid rgba(255, 255, 255, 0.4)",
+            boxShadow: isDark
+              ? "0 2px 10px rgba(0,0,0,0.45)"
+              : "0 2px 8px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255, 255, 255, 0.6)",
             zIndex: -1,
           }}
         />
@@ -1884,7 +1915,7 @@ function TabButton({ children, isActive, onClick }) {
   );
 }
 
-function FilterChip({ children, isActive, onClick, layoutGroup = "default" }) {
+function FilterChip({ children, isActive, isDark = false, onClick, layoutGroup = "default" }) {
   return (
     <motion.button
       layout
@@ -1897,7 +1928,7 @@ function FilterChip({ children, isActive, onClick, layoutGroup = "default" }) {
         position: "relative",
         border: "none",
         background: "transparent",
-        color: isActive ? "#fff" : "#555",
+        color: isActive ? "#fff" : (isDark ? "#d4d4d8" : "#555"),
         padding: "3px 8px",
         borderRadius: "12px",
         fontSize: "10.5px",
@@ -1915,7 +1946,7 @@ function FilterChip({ children, isActive, onClick, layoutGroup = "default" }) {
           style={{
             position: "absolute",
             inset: 0,
-            background: "rgba(0, 0, 0, 0.85)",
+            background: isDark ? "#3b2314" : "rgba(0, 0, 0, 0.85)",
             borderRadius: "14px",
             zIndex: -1,
           }}
@@ -1926,7 +1957,7 @@ function FilterChip({ children, isActive, onClick, layoutGroup = "default" }) {
           style={{
             position: "absolute",
             inset: 0,
-            background: "rgba(0, 0, 0, 0.05)",
+            background: isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.05)",
             borderRadius: "14px",
             zIndex: -1,
           }}

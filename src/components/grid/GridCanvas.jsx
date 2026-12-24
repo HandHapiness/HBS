@@ -16,6 +16,9 @@ export function GridCanvas({
     gridSettings,
     onOpenGallery,
     galleryOpen = false,
+    isDark = false,
+    currency = "USD",
+    currencyRates = null,
 }) {
     const itemSize = gridSettings?.itemSize || CONFIG.itemSize;
     const gap = gridSettings?.gap ?? CONFIG.gap;
@@ -75,10 +78,11 @@ export function GridCanvas({
                         spacing / 2,
                 };
             }
+            const seededFraction = (((i * 9301 + 49297) % 233280) / 233280);
             return {
                 ...shoe,
                 index: i,
-                randomDelay: Math.random() * maxDelay,
+                randomDelay: seededFraction * maxDelay,
                 basePos: targetPos,
                 matchesFilter: matches,
             };
@@ -125,6 +129,9 @@ export function GridCanvas({
                         priceFontSize={priceFontSize}
                         onOpenGallery={onOpenGallery}
                         galleryOpen={galleryOpen}
+                        isDark={isDark}
+                        currency={currency}
+                        currencyRates={currencyRates}
                     />
                 );
             })}

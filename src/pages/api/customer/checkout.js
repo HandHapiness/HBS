@@ -8,6 +8,7 @@ import {
   summarizeCart,
 } from "@/lib/wholesale";
 import { getContentLive } from "@/pages/api/admin/content";
+import { sanitizePreferences, sanitizeCurrency, convertUsdAmount } from "@/lib/currency";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -31,7 +32,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Your wholesale cart is empty." });
     }
 
-    const { shippingAddress = "", notes = "", acceptedPolicies = false } = req.body || {};
+    const { shippingAddress = "", notes = "", acceptedPolicies = false, currency: reqCurrency } = req.body || {};
     if (acceptedPolicies !== true) {
       return res.status(400).json({
         error: "Please confirm that you have read and accept the Shipping Policy and Return Policy before continuing.",
@@ -40,6 +41,11 @@ export default async function handler(req, res) {
 
     const contentWrap = await getContentLive().catch(() => ({ content: null }));
     const wholesaleConfig = contentWrap?.content?.wholesale || null;
+    const preferences = sanitizePreferences(contentWrap?.content?.preferences);
+    const activeCurrency = reqCurrency
+      ? sanitizeCurrency(reqCurrency, preferences.defaultCurrency)
+      : sanitizeCurrency(stripeCurrency || preferences.defaultCurrency || "USD");
+
     const offerStatus = getWholesaleOfferStatus(customer, Date.now(), wholesaleConfig);
     const summary = summarizeCart(cart, offerStatus);
 
@@ -53,12 +59,13 @@ export default async function handler(req, res) {
     const origin =
       req.headers.origin || (host ? `${proto}://${host}` : "https://www.handmadebestseller.com");
 
-    const currency = stripeCurrency || "usd";
+    const currency = activeCurrency.toLowerCase();
 
     const lineItems = cart
       .map((item) => {
         const retail = parsePriceNumber(item.price || item.retailPrice);
-        const unitPrice = getWholesalePrice(retail);
+        const wholesaleUsd = getWholesalePrice(retail);
+        const unitPrice = convertUsdAmount(wholesaleUsd, activeCurrency, preferences.currencyRates);
         const unitAmount = Math.round(unitPrice * 100);
         const qty = Math.max(1, Number(item.qty) || 1);
         if (!unitAmount || unitAmount <= 0) return null;

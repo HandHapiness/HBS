@@ -3,6 +3,7 @@ import Head from "next/head";
 import { useEffect, useMemo, useState } from "react";
 import PolicyLayout from "@/components/PolicyLayout";
 import { useCustomer } from "@/context/CustomerContext";
+import { useStorefront } from "@/context/StorefrontContext";
 import { VISIBLE_REVIEWS_LIMIT, getReviewBucket } from "@/lib/reviewsHelpers";
 import {
   computeReviewStats,
@@ -62,10 +63,10 @@ function StarRow({ value, size = 14 }) {
   );
 }
 
-function StarPicker({ label, value, onChange }) {
+function StarPicker({ label, value, onChange, isDark = false }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-      <span style={{ fontSize: "12.5px", fontWeight: "600", color: "#2c1a0e" }}>
+      <span style={{ fontSize: "12.5px", fontWeight: "600", color: isDark ? "#d6b89c" : "#2c1a0e" }}>
         {label} ({value}/5)
       </span>
       <div style={{ display: "inline-flex", gap: "4px" }}>
@@ -79,9 +80,9 @@ function StarPicker({ label, value, onChange }) {
               width: "34px",
               height: "34px",
               borderRadius: "8px",
-              border: n <= value ? "1px solid #d97706" : "1px solid rgba(0,0,0,0.14)",
-              background: n <= value ? "#fef3c7" : "#ffffff",
-              color: n <= value ? "#d97706" : "#a8a29e",
+              border: n <= value ? "1px solid #d97706" : isDark ? "1px solid rgba(255,255,255,0.14)" : "1px solid rgba(0,0,0,0.14)",
+              background: n <= value ? (isDark ? "rgba(217,119,6,0.22)" : "#fef3c7") : (isDark ? "#23232c" : "#ffffff"),
+              color: n <= value ? "#d97706" : (isDark ? "#71717a" : "#a8a29e"),
               fontSize: "18px",
               cursor: "pointer",
               lineHeight: 1,
@@ -96,20 +97,21 @@ function StarPicker({ label, value, onChange }) {
   );
 }
 
-const inputStyle = {
-  width: "100%",
-  padding: "10px 12px",
-  borderRadius: "10px",
-  border: "1px solid rgba(0,0,0,0.16)",
-  background: "#fff",
-  color: "#1a1a1a",
-  fontSize: "13.5px",
-  outline: "none",
-  boxSizing: "border-box",
-};
-
 export default function ReviewsPage({ initialSummary, initialReviews }) {
   const { customer, token, openAuthForCheckout, setAuthModalMode, setAuthModalOpen } = useCustomer();
+  const { t, isDark } = useStorefront();
+
+  const inputStyle = {
+    width: "100%",
+    padding: "10px 12px",
+    borderRadius: "10px",
+    border: isDark ? "1px solid rgba(255,255,255,0.16)" : "1px solid rgba(0,0,0,0.16)",
+    background: isDark ? "#1d1d24" : "#fff",
+    color: isDark ? "#f5f5f4" : "#1a1a1a",
+    fontSize: "13.5px",
+    outline: "none",
+    boxSizing: "border-box",
+  };
   const [summary, setSummary] = useState(initialSummary);
   const [reviews, setReviews] = useState(initialReviews);
   const [filterBucket, setFilterBucket] = useState("all"); // all | 5 | 4 | 3 | under3
@@ -324,8 +326,8 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
 
   return (
     <PolicyLayout
-      title={`Customer Reviews (${Number(summary?.average || 4.8).toFixed(1)} ★)`}
-      subtitle="Verified experiences from retail shoppers and boutique wholesale partners worldwide — with transparent ratings for communication, shipping, and product quality."
+      title={`${t("reviews.title")} (${Number(summary?.average || 4.8).toFixed(1)} ★)`}
+      subtitle={t("reviews.subtitle")}
       lastUpdated="December 23, 2026"
     >
       <Head>
@@ -340,12 +342,12 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
       {/* Summary Scoreboard Card */}
       <div
         style={{
-          background: "#fff",
-          border: "1px solid rgba(0,0,0,0.08)",
+          background: isDark ? "#1a1a21" : "#fff",
+          border: isDark ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(0,0,0,0.08)",
           borderRadius: "18px",
           padding: "24px",
           marginBottom: "24px",
-          boxShadow: "0 6px 24px rgba(0,0,0,0.04)",
+          boxShadow: "0 6px 24px rgba(0,0,0,0.06)",
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
           gap: "24px",
@@ -353,14 +355,14 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
         }}
       >
         <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: "48px", fontWeight: "800", color: "#2c1a0e", lineHeight: 1 }}>
+          <div style={{ fontSize: "48px", fontWeight: "800", color: isDark ? "#d6b89c" : "#2c1a0e", lineHeight: 1 }}>
             {Number(summary?.average || 0).toFixed(1)}
           </div>
           <div style={{ margin: "8px 0 6px" }}>
             <StarRow value={summary?.average || 0} size={20} />
           </div>
-          <div style={{ fontSize: "13px", color: "#666", fontWeight: "500" }}>
-            Based on <strong>{totalCount}</strong> verified reviews
+          <div style={{ fontSize: "13px", color: isDark ? "#a1a1aa" : "#666", fontWeight: "500" }}>
+            <strong>{totalCount}</strong>
           </div>
           <button
             type="button"
@@ -369,15 +371,15 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
               marginTop: "14px",
               padding: "10px 20px",
               borderRadius: "999px",
-              border: "none",
-              background: "#2c1a0e",
-              color: "#fff",
+              border: isDark ? "1px solid rgba(214,184,156,0.3)" : "none",
+              background: "#3b2314",
+              color: "#f8f3ed",
               fontSize: "13px",
               fontWeight: "600",
               cursor: "pointer",
             }}
           >
-            {showForm ? "Hide Review Form" : "Write a Review"}
+            {showForm ? t("prod.close") : t("reviews.writeReview")}
           </button>
         </div>
 
@@ -398,7 +400,7 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
                 gridTemplateColumns: "92px 1fr 44px",
                 alignItems: "center",
                 gap: "10px",
-                background: filterBucket === row.key ? "#fef3c7" : "transparent",
+                background: filterBucket === row.key ? (isDark ? "rgba(217,119,6,0.22)" : "#fef3c7") : "transparent",
                 border: "none",
                 padding: "4px 6px",
                 borderRadius: "8px",
@@ -406,14 +408,14 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
                 textAlign: "left",
               }}
             >
-              <span style={{ fontSize: "12.5px", fontWeight: "600", color: "#333" }}>
+              <span style={{ fontSize: "12.5px", fontWeight: "600", color: isDark ? "#e4e4e7" : "#333" }}>
                 {row.label}
               </span>
               <span
                 style={{
                   height: "9px",
                   borderRadius: "999px",
-                  background: "#eee",
+                  background: isDark ? "#2a2a34" : "#eee",
                   overflow: "hidden",
                   display: "block",
                 }}
@@ -428,7 +430,7 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
                   }}
                 />
               </span>
-              <span style={{ fontSize: "12px", color: "#666", textAlign: "right" }}>
+              <span style={{ fontSize: "12px", color: isDark ? "#a1a1aa" : "#666", textAlign: "right" }}>
                 {row.count}
               </span>
             </button>
@@ -450,16 +452,16 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
                 alignItems: "center",
                 padding: "10px 12px",
                 borderRadius: "10px",
-                background: "#faf8f5",
-                border: "1px solid rgba(59,35,20,0.08)",
+                background: isDark ? "#23232b" : "#faf8f5",
+                border: isDark ? "1px solid rgba(214,184,156,0.16)" : "1px solid rgba(59,35,20,0.08)",
               }}
             >
-              <span style={{ fontSize: "12.5px", fontWeight: "600", color: "#2c1a0e" }}>
+              <span style={{ fontSize: "12.5px", fontWeight: "600", color: isDark ? "#d6b89c" : "#2c1a0e" }}>
                 {sub.label}
               </span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
                 <StarRow value={sub.val} size={13} />
-                <strong style={{ fontSize: "13px", color: "#111" }}>
+                <strong style={{ fontSize: "13px", color: isDark ? "#f5f5f4" : "#111" }}>
                   {Number(sub.val).toFixed(1)}
                 </strong>
               </span>
@@ -472,18 +474,18 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
       {showForm && (
         <div
           style={{
-            background: "#fff",
-            border: "1px solid rgba(59,35,20,0.16)",
+            background: isDark ? "#1a1a21" : "#fff",
+            border: isDark ? "1px solid rgba(214,184,156,0.2)" : "1px solid rgba(59,35,20,0.16)",
             borderRadius: "18px",
             padding: "24px",
             marginBottom: "24px",
             boxShadow: "0 8px 28px rgba(0,0,0,0.05)",
           }}
         >
-          <h2 style={{ fontSize: "19px", fontWeight: "700", margin: "0 0 6px", color: "#1a1a1a" }}>
-            Share Your Experience
+          <h2 style={{ fontSize: "19px", fontWeight: "700", margin: "0 0 6px", color: isDark ? "#f5f5f4" : "#1a1a1a" }}>
+            {t("reviews.writeReview")}
           </h2>
-          <p style={{ fontSize: "12.5px", color: "#666", margin: "0 0 18px" }}>
+          <p style={{ fontSize: "12.5px", color: isDark ? "#a1a1aa" : "#666", margin: "0 0 18px" }}>
             For your privacy, only the first two and last two letters of your name appear publicly
             (for example, <em>Sarah Johnson</em> displays as <strong>Sa***on</strong>). Overall rating is calculated
             automatically from your three scores below.
@@ -494,9 +496,9 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
               style={{
                 padding: "14px 16px",
                 borderRadius: "12px",
-                background: "#ecfdf5",
-                border: "1px solid #86efac",
-                color: "#14532d",
+                background: isDark ? "rgba(22,101,52,0.24)" : "#ecfdf5",
+                border: "1px solid rgba(134,239,172,0.45)",
+                color: isDark ? "#bbf7d0" : "#14532d",
                 fontSize: "13.5px",
                 marginBottom: "16px",
               }}
@@ -509,9 +511,9 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
               style={{
                 padding: "12px 14px",
                 borderRadius: "12px",
-                background: "#fef2f2",
-                border: "1px solid #fca5a5",
-                color: "#991b1b",
+                background: isDark ? "rgba(185,28,28,0.22)" : "#fef2f2",
+                border: "1px solid rgba(252,165,165,0.45)",
+                color: isDark ? "#fca5a5" : "#991b1b",
                 fontSize: "13px",
                 marginBottom: "16px",
               }}
@@ -521,7 +523,7 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
           )}
 
           {eligibilityLoading ? (
-            <div style={{ padding: "18px", borderRadius: "12px", background: "#faf8f5", color: "#666", fontSize: "13.5px" }}>
+            <div style={{ padding: "18px", borderRadius: "12px", background: isDark ? "#23232c" : "#faf8f5", color: isDark ? "#a1a1aa" : "#666", fontSize: "13.5px" }}>
               Checking your delivered order eligibility...
             </div>
           ) : !token || !eligibility.authenticated ? (
@@ -529,18 +531,18 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
               style={{
                 padding: "20px",
                 borderRadius: "14px",
-                background: "#faf8f5",
-                border: "1px solid rgba(59,35,20,0.14)",
+                background: isDark ? "#201e1c" : "#faf8f5",
+                border: isDark ? "1px solid rgba(214,184,156,0.22)" : "1px solid rgba(59,35,20,0.14)",
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "flex-start",
                 gap: "12px",
               }}
             >
-              <strong style={{ fontSize: "14.5px", color: "#2c1a0e" }}>
+              <strong style={{ fontSize: "14.5px", color: isDark ? "#d6b89c" : "#2c1a0e" }}>
                 Verified Buyers Only
               </strong>
-              <p style={{ margin: 0, fontSize: "13.5px", color: "#555", lineHeight: 1.55 }}>
+              <p style={{ margin: 0, fontSize: "13.5px", color: isDark ? "#d4d4d8" : "#555", lineHeight: 1.55 }}>
                 To keep ratings authentic, only customers with a <strong>Delivered</strong> order can submit a review. Please sign in to verify your order.
               </p>
               <button
@@ -550,14 +552,14 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
                   padding: "9px 18px",
                   borderRadius: "999px",
                   border: "none",
-                  background: "#2c1a0e",
-                  color: "#fff",
+                  background: "#3b2314",
+                  color: "#f8f3ed",
                   fontSize: "13px",
                   fontWeight: "600",
                   cursor: "pointer",
                 }}
               >
-                Sign In to Review
+                {t("auth.tabSignIn")}
               </button>
             </div>
           ) : !eligibility.eligible ? (
@@ -655,20 +657,20 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
                 gap: "16px",
                 padding: "16px",
                 borderRadius: "12px",
-                background: "#faf8f5",
-                border: "1px solid rgba(59,35,20,0.1)",
+                background: isDark ? "#23232b" : "#faf8f5",
+                border: isDark ? "1px solid rgba(214,184,156,0.18)" : "1px solid rgba(59,35,20,0.1)",
                 alignItems: "center",
               }}
             >
-              <StarPicker label="Communication" value={communication} onChange={setCommunication} />
-              <StarPicker label="Shipping" value={shipping} onChange={setShipping} />
-              <StarPicker label="Product Quality" value={quality} onChange={setQuality} />
+              <StarPicker label="Communication" value={communication} onChange={setCommunication} isDark={isDark} />
+              <StarPicker label="Shipping" value={shipping} onChange={setShipping} isDark={isDark} />
+              <StarPicker label="Product Quality" value={quality} onChange={setQuality} isDark={isDark} />
               <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                <span style={{ fontSize: "12px", color: "#666", fontWeight: "600" }}>
+                <span style={{ fontSize: "12px", color: isDark ? "#a1a1aa" : "#666", fontWeight: "600" }}>
                   Overall Experience (auto)
                 </span>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <strong style={{ fontSize: "24px", color: "#2c1a0e" }}>
+                  <strong style={{ fontSize: "24px", color: isDark ? "#d6b89c" : "#2c1a0e" }}>
                     {overallPreview.toFixed(1)}
                   </strong>
                   <StarRow value={overallPreview} size={17} />
@@ -699,15 +701,15 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
                 padding: "11px 24px",
                 borderRadius: "999px",
                 border: "none",
-                background: "#2c1a0e",
-                color: "#fff",
+                background: "#3b2314",
+                color: "#f8f3ed",
                 fontSize: "13.5px",
                 fontWeight: "600",
                 cursor: submitting ? "wait" : "pointer",
                 opacity: submitting ? 0.7 : 1,
               }}
             >
-              {submitting ? "Submitting..." : "Submit Verified Review"}
+              {submitting ? t("cart.processing") : "Submit Verified Review"}
             </button>
           </form>
           )}
@@ -727,11 +729,11 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
       >
         <div style={{ display: "flex", gap: "7px", flexWrap: "wrap" }}>
           {[
-            { id: "all", label: `All (${totalCount})` },
+            { id: "all", label: `${t("col.all")} (${totalCount})` },
             { id: "5", label: `5★ (${dist.five})` },
             { id: "4", label: `4★ (${dist.four})` },
             { id: "3", label: `3★ (${dist.three})` },
-            { id: "under3", label: `Under 3★ (${dist.underThree})` },
+            { id: "under3", label: `<3★ (${dist.underThree})` },
           ].map((f) => {
             const active = filterBucket === f.id;
             return (
@@ -742,9 +744,13 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
                 style={{
                   padding: "7px 14px",
                   borderRadius: "999px",
-                  border: active ? "1px solid #2c1a0e" : "1px solid rgba(0,0,0,0.14)",
-                  background: active ? "#2c1a0e" : "#fff",
-                  color: active ? "#fff" : "#333",
+                  border: active
+                    ? "1px solid #3b2314"
+                    : isDark
+                    ? "1px solid rgba(255,255,255,0.14)"
+                    : "1px solid rgba(0,0,0,0.14)",
+                  background: active ? "#3b2314" : isDark ? "#1d1d24" : "#fff",
+                  color: active ? "#f8f3ed" : isDark ? "#e4e4e7" : "#333",
                   fontSize: "12.5px",
                   fontWeight: "600",
                   cursor: "pointer",
@@ -772,19 +778,19 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
       {filteredReviews.length === 0 ? (
         <div
           style={{
-            background: "#fff",
+            background: isDark ? "#1a1a21" : "#fff",
             borderRadius: "14px",
             padding: "32px",
             textAlign: "center",
-            color: "#555",
+            color: isDark ? "#a1a1aa" : "#555",
             fontSize: "14px",
-            border: "1px solid rgba(0,0,0,0.06)",
+            border: isDark ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(0,0,0,0.06)",
             lineHeight: 1.6,
           }}
         >
           No reviews in the latest {VISIBLE_REVIEWS_LIMIT} visible entries match this filter.
           {archivedCount > 0 && (
-            <div style={{ marginTop: "6px", fontSize: "12.5px", color: "#777" }}>
+            <div style={{ marginTop: "6px", fontSize: "12.5px", color: isDark ? "#a1a1aa" : "#777" }}>
               Historical matches are included in the summary counts above ({archivedCount} older verified reviews archived).
             </div>
           )}
@@ -803,11 +809,11 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
               <article
                 key={rev.id}
                 style={{
-                  background: "#fff",
-                  border: "1px solid rgba(0,0,0,0.08)",
+                  background: isDark ? "#1a1a21" : "#fff",
+                  border: isDark ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(0,0,0,0.08)",
                   borderRadius: "16px",
                   padding: "20px 22px",
-                  boxShadow: "0 4px 16px rgba(0,0,0,0.03)",
+                  boxShadow: "0 4px 16px rgba(0,0,0,0.04)",
                 }}
               >
                 <div
@@ -822,7 +828,7 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
                 >
                   <div>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                      <strong style={{ fontSize: "14.5px", color: "#111" }}>
+                      <strong style={{ fontSize: "14.5px", color: isDark ? "#f5f5f4" : "#111" }}>
                         {rev.displayName}
                       </strong>
                       {rev.verified && (
@@ -830,8 +836,8 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
                           style={{
                             fontSize: "10.5px",
                             fontWeight: "600",
-                            color: "#166534",
-                            background: "#dcfce7",
+                            color: isDark ? "#86efac" : "#166534",
+                            background: isDark ? "rgba(22,101,52,0.3)" : "#dcfce7",
                             padding: "2px 8px",
                             borderRadius: "999px",
                           }}
@@ -840,33 +846,33 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
                         </span>
                       )}
                       {rev.location && (
-                        <span style={{ fontSize: "12px", color: "#777" }}>{rev.location}</span>
+                        <span style={{ fontSize: "12px", color: isDark ? "#a1a1aa" : "#777" }}>{rev.location}</span>
                       )}
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "5px" }}>
                       <StarRow value={rev.overall} size={15} />
-                      <strong style={{ fontSize: "13px", color: "#2c1a0e" }}>
+                      <strong style={{ fontSize: "13px", color: isDark ? "#d6b89c" : "#2c1a0e" }}>
                         {Number(rev.overall).toFixed(1)}
                       </strong>
-                      <span style={{ fontSize: "11.5px", color: "#999" }}>· {dateLabel}</span>
+                      <span style={{ fontSize: "11.5px", color: isDark ? "#71717a" : "#999" }}>· {dateLabel}</span>
                     </div>
                   </div>
 
                   {/* Category micro-ratings */}
-                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", fontSize: "11px", color: "#555" }}>
-                    <span style={{ background: "#faf8f5", border: "1px solid #ece6df", padding: "3px 8px", borderRadius: "999px" }}>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", fontSize: "11px", color: isDark ? "#d4d4d8" : "#555" }}>
+                    <span style={{ background: isDark ? "#23232c" : "#faf8f5", border: isDark ? "1px solid rgba(255,255,255,0.1)" : "1px solid #ece6df", padding: "3px 8px", borderRadius: "999px" }}>
                       Comm: <strong>{rev.communication}/5</strong>
                     </span>
-                    <span style={{ background: "#faf8f5", border: "1px solid #ece6df", padding: "3px 8px", borderRadius: "999px" }}>
+                    <span style={{ background: isDark ? "#23232c" : "#faf8f5", border: isDark ? "1px solid rgba(255,255,255,0.1)" : "1px solid #ece6df", padding: "3px 8px", borderRadius: "999px" }}>
                       Ship: <strong>{rev.shipping}/5</strong>
                     </span>
-                    <span style={{ background: "#faf8f5", border: "1px solid #ece6df", padding: "3px 8px", borderRadius: "999px" }}>
+                    <span style={{ background: isDark ? "#23232c" : "#faf8f5", border: isDark ? "1px solid rgba(255,255,255,0.1)" : "1px solid #ece6df", padding: "3px 8px", borderRadius: "999px" }}>
                       Quality: <strong>{rev.quality}/5</strong>
                     </span>
                   </div>
                 </div>
 
-                <p style={{ fontSize: "14px", lineHeight: "1.65", color: "#333", margin: "0 0 12px" }}>
+                <p style={{ fontSize: "14px", lineHeight: "1.65", color: isDark ? "#d4d4d8" : "#333", margin: "0 0 12px" }}>
                   {rev.comment}
                 </p>
 
@@ -876,8 +882,8 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
                       display: "inline-flex",
                       alignItems: "center",
                       gap: "10px",
-                      background: "#faf8f5",
-                      border: "1px solid rgba(59,35,20,0.1)",
+                      background: isDark ? "#23232c" : "#faf8f5",
+                      border: isDark ? "1px solid rgba(214,184,156,0.2)" : "1px solid rgba(59,35,20,0.1)",
                       borderRadius: "10px",
                       padding: "6px 10px 6px 6px",
                     }}
@@ -895,7 +901,7 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
                         }}
                       />
                     )}
-                    <span style={{ fontSize: "12px", color: "#2c1a0e", fontWeight: "600" }}>
+                    <span style={{ fontSize: "12px", color: isDark ? "#d6b89c" : "#2c1a0e", fontWeight: "600" }}>
                       {rev.productTitle}
                     </span>
                   </div>
@@ -907,10 +913,10 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
                       marginTop: "12px",
                       padding: "10px 14px",
                       borderRadius: "10px",
-                      background: "#f5f0ea",
-                      borderLeft: "3px solid #3b2314",
+                      background: isDark ? "rgba(59,35,20,0.34)" : "#f5f0ea",
+                      borderLeft: "3px solid #d6b89c",
                       fontSize: "12.5px",
-                      color: "#3b2314",
+                      color: isDark ? "#f3e4d4" : "#3b2314",
                       lineHeight: "1.55",
                     }}
                   >
@@ -935,7 +941,7 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
             gap: "10px",
           }}
         >
-          <div style={{ fontSize: "12.5px", color: "#666" }}>
+          <div style={{ fontSize: "12.5px", color: isDark ? "#a1a1aa" : "#666" }}>
             Showing the latest <strong>{Math.min(VISIBLE_REVIEWS_LIMIT, filteredReviews.length || VISIBLE_REVIEWS_LIMIT)}</strong> of{" "}
             <strong>{totalCount}</strong> verified reviews.
           </div>
@@ -945,15 +951,15 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
             style={{
               padding: "9px 20px",
               borderRadius: "999px",
-              border: "1px solid rgba(59,35,20,0.22)",
-              background: "#fff",
-              color: "#2c1a0e",
+              border: isDark ? "1px solid rgba(214,184,156,0.28)" : "1px solid rgba(59,35,20,0.22)",
+              background: isDark ? "#23232c" : "#fff",
+              color: isDark ? "#f5f5f4" : "#2c1a0e",
               fontSize: "13px",
               fontWeight: "600",
               cursor: "pointer",
             }}
           >
-            {showArchivedNotice ? "Hide Archive Notice" : `Show Older Reviews (${archivedCount} more)`}
+            {showArchivedNotice ? t("prod.close") : `Show Older Reviews (${archivedCount} more)`}
           </button>
           {showArchivedNotice && (
             <div
@@ -961,9 +967,9 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
                 maxWidth: "560px",
                 padding: "14px 18px",
                 borderRadius: "12px",
-                background: "#faf8f5",
-                border: "1px solid rgba(59,35,20,0.14)",
-                color: "#4a3728",
+                background: isDark ? "#201e1c" : "#faf8f5",
+                border: isDark ? "1px solid rgba(214,184,156,0.22)" : "1px solid rgba(59,35,20,0.14)",
+                color: isDark ? "#e4e4e7" : "#4a3728",
                 fontSize: "13px",
                 lineHeight: 1.6,
               }}

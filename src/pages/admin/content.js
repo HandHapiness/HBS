@@ -19,15 +19,30 @@ import {
   sanitizeButtonColors,
 } from "@/lib/layoutConfig";
 
+import {
+  DEFAULT_PREFERENCES,
+  SUPPORTED_CURRENCIES,
+  sanitizePreferences,
+} from "@/lib/currency";
+import { SUPPORTED_LANGUAGES } from "@/lib/i18n";
+
 export default function AdminContent() {
   const [loading, setLoading] = useState(true);
   const [content, setContent] = useState({
-    header: { brandName: "", brandSuffix: "", tagline: "", quoteText: "", logoUrl: "/logo.jpg" },
+    header: {
+      brandName: "",
+      brandSuffix: "",
+      tagline: "",
+      quoteText: "",
+      logoUrl: "/logo.jpg",
+      darkLogoUrl: "",
+    },
     buttons: { buyNow: "", wholesale: "", description: "", gallery: "", contact: "" },
     collections: [],
     grid: DEFAULT_GRID,
     layout: { ...DEFAULT_LAYOUT },
     buttonColors: { ...DEFAULT_BUTTON_COLORS },
+    preferences: { ...DEFAULT_PREFERENCES },
     footer: { copyright: "", links: [] },
     stripe: { enabled: false, currency: "usd" },
     wholesale: { minOrder: 100, standardMinOrder: 100 },
@@ -41,7 +56,10 @@ export default function AdminContent() {
   const [errorMsg, setErrorMsg] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploadingBgPng, setUploadingBgPng] = useState(false);
+  const [uploadingLogoMode, setUploadingLogoMode] = useState(""); // "light" | "dark" | ""
   const bgFileInputRef = useRef(null);
+  const lightLogoInputRef = useRef(null);
+  const darkLogoInputRef = useRef(null);
 
   useEffect(() => {
     fetch("/api/admin/content", { cache: "no-store" })
@@ -49,12 +67,21 @@ export default function AdminContent() {
       .then((data) => {
         setContent({
           ...data,
-          header: data.header || { brandName: "", brandSuffix: "", tagline: "", quoteText: "", logoUrl: "/logo.jpg" },
+          header: {
+            brandName: "",
+            brandSuffix: "",
+            tagline: "",
+            quoteText: "",
+            logoUrl: "/logo.jpg",
+            darkLogoUrl: "",
+            ...(data.header || {}),
+          },
           buttons: data.buttons || { buyNow: "", wholesale: "", description: "", gallery: "", contact: "" },
           collections: Array.isArray(data.collections) ? data.collections : [],
           grid: { ...DEFAULT_GRID, ...(data.grid || {}) },
           layout: sanitizeLayout(data.layout),
           buttonColors: sanitizeButtonColors(data.buttonColors),
+          preferences: sanitizePreferences(data.preferences),
           footer: data.footer || { copyright: "", links: [] },
           stripe: data.stripe || { enabled: false, currency: "usd" },
           wholesale: {
@@ -81,6 +108,91 @@ export default function AdminContent() {
       ...prev,
       header: { ...prev.header, [field]: val },
     }));
+  };
+
+  const handleLogoUpload = async (mode, e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setErrorMsg("");
+    setSuccessMsg("");
+    setUploadingLogoMode(mode);
+    const token = localStorage.getItem("admin_token");
+
+    try {
+      const formData = new FormData();
+      formData.append("files", file);
+      const res = await fetch("/api/admin/upload?folder=branding", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      const data = await res.json();
+      const uploadedUrl = data?.files?.[0]?.url || data?.url;
+      if (!res.ok || !uploadedUrl) {
+        throw new Error(data?.error || "Failed to upload logo image");
+      }
+      const field = mode === "dark" ? "darkLogoUrl" : "logoUrl";
+      setContent((prev) => ({
+        ...prev,
+        header: { ...(prev.header || {}), [field]: uploadedUrl },
+      }));
+      setSuccessMsg(
+        `${mode === "dark" ? "Dark Mode Logo" : "Light Mode Logo"} uploaded! Click "Save Website Changes" to publish.`
+      );
+    } catch (err) {
+      setErrorMsg(err.message || "Logo upload failed");
+    } finally {
+      setUploadingLogoMode("");
+    }
+  };
+
+  const handlePreferenceChange = (field, val) => {
+    setContent((prev) => ({
+      ...prev,
+      preferences: {
+        ...sanitizePreferences(prev.preferences),
+        [field]: val,
+      },
+    }));
+  };
+
+  const togglePreferenceArrayItem = (field, code) => {
+    setContent((prev) => {
+      const prefs = sanitizePreferences(prev.preferences);
+      const current = Array.isArray(prefs[field]) ? prefs[field] : [];
+      const exists = current.includes(code);
+      if (exists && current.length <= 1) {
+        return prev; // Keep at least 1 enabled
+      }
+      const next = exists ? current.filter((c) => c !== code) : [...current, code];
+      const updates = { ...prefs, [field]: next };
+      if (field === "enabledLanguages" && !next.includes(prefs.defaultLanguage)) {
+        updates.defaultLanguage = next[0];
+      }
+      if (field === "enabledCurrencies" && !next.includes(prefs.defaultCurrency)) {
+        updates.defaultCurrency = next[0];
+      }
+      return { ...prev, preferences: updates };
+    });
+  };
+
+  const handleCurrencyRateChange = (code, rawVal) => {
+    const num = Number(rawVal);
+    setContent((prev) => {
+      const prefs = sanitizePreferences(prev.preferences);
+      return {
+        ...prev,
+        preferences: {
+          ...prefs,
+          currencyRates: {
+            ...prefs.currencyRates,
+            [code]: Number.isFinite(num) && num > 0 ? num : rawVal,
+          },
+        },
+      };
+    });
   };
 
   const handleButtonsChange = (field, val) => {
@@ -1455,9 +1567,9 @@ export default function AdminContent() {
             </div>
           </div>
 
-          {/* Header CMS Editor */}
+          {/* Header & Logo Configuration */}
           <div style={sectionStyle}>
-            <h3 style={sectionTitleStyle}>Header Configuration</h3>
+            <h3 style={sectionTitleStyle}>Header &amp; Logo Configuration (Light &amp; Dark Mode)</h3>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
               <div style={inputGroupStyle}>
                 <label style={labelStyle}>Brand First Name</label>
@@ -1468,19 +1580,383 @@ export default function AdminContent() {
                 <input type="text" value={content.header.brandSuffix} onChange={(e) => handleHeaderChange("brandSuffix", e.target.value)} style={inputStyle} />
               </div>
               <div style={inputGroupStyle}>
-                <label style={labelStyle}>Tagline (e.g. Est. 2026)</label>
+                <label style={labelStyle}>Tagline (e.g. Est. 2018)</label>
                 <input type="text" value={content.header.tagline} onChange={(e) => handleHeaderChange("tagline", e.target.value)} style={inputStyle} />
               </div>
               <div style={inputGroupStyle}>
                 <label style={labelStyle}>Quote text</label>
                 <input type="text" value={content.header.quoteText} onChange={(e) => handleHeaderChange("quoteText", e.target.value)} style={inputStyle} />
               </div>
-              <div style={{ ...inputGroupStyle, gridColumn: "1 / -1" }}>
-                <label style={labelStyle}>Logo URL</label>
-                <input type="text" value={content.header.logoUrl || "/logo.jpg"} onChange={(e) => handleHeaderChange("logoUrl", e.target.value)} style={inputStyle} />
+
+              {/* Light Mode Logo Card */}
+              <div
+                style={{
+                  padding: "16px",
+                  borderRadius: "14px",
+                  background: "rgba(255,255,255,0.03)",
+                  border: "1px solid rgba(255,255,255,0.08)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
+                  <div>
+                    <div style={{ fontSize: "13.5px", fontWeight: "700", color: "#fff" }}>
+                      Light Mode Logo (Default)
+                    </div>
+                    <div style={{ fontSize: "11.5px", color: "#999", marginTop: "2px" }}>
+                      Shown when storefront is in light theme
+                    </div>
+                  </div>
+                  <input
+                    ref={lightLogoInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    style={{ display: "none" }}
+                    onChange={(e) => handleLogoUpload("light", e)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => lightLogoInputRef.current?.click()}
+                    disabled={uploadingLogoMode === "light"}
+                    style={{
+                      background: "rgba(168,85,247,0.22)",
+                      border: "1px solid rgba(168,85,247,0.45)",
+                      color: "#e9d5ff",
+                      borderRadius: "9px",
+                      padding: "7px 12px",
+                      fontSize: "12px",
+                      fontWeight: "600",
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {uploadingLogoMode === "light" ? "Uploading..." : "Upload Logo"}
+                  </button>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                  <div
+                    style={{
+                      width: "64px",
+                      height: "64px",
+                      borderRadius: "12px",
+                      background: "#f4f4f5",
+                      border: "1px solid rgba(0,0,0,0.12)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: "6px",
+                      flexShrink: 0,
+                      overflow: "hidden",
+                    }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={content.header.logoUrl || "/logo.jpg"}
+                      alt="Light logo preview"
+                      style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    value={content.header.logoUrl || ""}
+                    onChange={(e) => handleHeaderChange("logoUrl", e.target.value)}
+                    placeholder="/logo.jpg"
+                    style={inputStyle}
+                  />
+                </div>
+              </div>
+
+              {/* Dark Mode Logo Card */}
+              <div
+                style={{
+                  padding: "16px",
+                  borderRadius: "14px",
+                  background: "rgba(255,255,255,0.03)",
+                  border: "1px solid rgba(255,255,255,0.08)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
+                  <div>
+                    <div style={{ fontSize: "13.5px", fontWeight: "700", color: "#fff" }}>
+                      Dark Mode Logo (Optional)
+                    </div>
+                    <div style={{ fontSize: "11.5px", color: "#999", marginTop: "2px" }}>
+                      Shown on dark backgrounds (falls back to default if empty)
+                    </div>
+                  </div>
+                  <input
+                    ref={darkLogoInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    style={{ display: "none" }}
+                    onChange={(e) => handleLogoUpload("dark", e)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => darkLogoInputRef.current?.click()}
+                    disabled={uploadingLogoMode === "dark"}
+                    style={{
+                      background: "rgba(168,85,247,0.22)",
+                      border: "1px solid rgba(168,85,247,0.45)",
+                      color: "#e9d5ff",
+                      borderRadius: "9px",
+                      padding: "7px 12px",
+                      fontSize: "12px",
+                      fontWeight: "600",
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {uploadingLogoMode === "dark" ? "Uploading..." : "Upload Dark Logo"}
+                  </button>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                  <div
+                    style={{
+                      width: "64px",
+                      height: "64px",
+                      borderRadius: "12px",
+                      background: "#0a0a0c",
+                      border: "1px solid rgba(255,255,255,0.16)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: "6px",
+                      flexShrink: 0,
+                      overflow: "hidden",
+                    }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={content.header.darkLogoUrl || content.header.logoUrl || "/logo.jpg"}
+                      alt="Dark logo preview"
+                      style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    value={content.header.darkLogoUrl || ""}
+                    onChange={(e) => handleHeaderChange("darkLogoUrl", e.target.value)}
+                    placeholder="Optional dark-mode logo URL (transparent PNG/SVG)"
+                    style={inputStyle}
+                  />
+                </div>
               </div>
             </div>
           </div>
+
+          {/* Theme, Languages & Currencies Controls */}
+          {(() => {
+            const prefs = sanitizePreferences(content.preferences);
+            return (
+              <div style={sectionStyle}>
+                <h3 style={{ ...sectionTitleStyle, margin: "0 0 6px" }}>
+                  Theme (Dark / Light), Languages &amp; Currencies
+                </h3>
+                <p style={{ fontSize: "13px", color: "#aaa", margin: "0 0 22px", lineHeight: 1.5 }}>
+                  Control default appearance, enabled storefront languages (EN, FR, AR, ES, DE), supported currencies (USD, EUR, GBP, AED), and exchange rates relative to 1 USD.
+                </p>
+
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: "18px" }}>
+                  {/* Appearance / Dark Mode Card */}
+                  <div
+                    style={{
+                      padding: "18px",
+                      borderRadius: "14px",
+                      background: "rgba(255,255,255,0.03)",
+                      border: "1px solid rgba(255,255,255,0.08)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "14px",
+                    }}
+                  >
+                    <div style={{ fontSize: "14px", fontWeight: "700", color: "#fff" }}>
+                      Appearance &amp; Dark Mode
+                    </div>
+                    <div style={inputGroupStyle}>
+                      <label style={labelStyle}>Default Storefront Theme</label>
+                      <select
+                        value={prefs.defaultTheme}
+                        onChange={(e) => handlePreferenceChange("defaultTheme", e.target.value)}
+                        style={inputStyle}
+                      >
+                        <option value="light">Light Mode (Default)</option>
+                        <option value="dark">Dark Mode (Black Canvas)</option>
+                        <option value="system">Auto (Match Visitor Device)</option>
+                      </select>
+                    </div>
+                    <label style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "13px", color: "#ddd", cursor: "pointer" }}>
+                      <input
+                        type="checkbox"
+                        checked={prefs.allowDarkMode}
+                        onChange={(e) => handlePreferenceChange("allowDarkMode", e.target.checked)}
+                        style={{ width: "17px", height: "17px", accentColor: "#a855f7", cursor: "pointer" }}
+                      />
+                      Allow visitors to switch between Light &amp; Dark mode
+                    </label>
+                  </div>
+
+                  {/* Languages Card */}
+                  <div
+                    style={{
+                      padding: "18px",
+                      borderRadius: "14px",
+                      background: "rgba(255,255,255,0.03)",
+                      border: "1px solid rgba(255,255,255,0.08)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "14px",
+                    }}
+                  >
+                    <div style={{ fontSize: "14px", fontWeight: "700", color: "#fff" }}>
+                      Storefront Languages
+                    </div>
+                    <div style={inputGroupStyle}>
+                      <label style={labelStyle}>Default Language</label>
+                      <select
+                        value={prefs.defaultLanguage}
+                        onChange={(e) => handlePreferenceChange("defaultLanguage", e.target.value)}
+                        style={inputStyle}
+                      >
+                        {SUPPORTED_LANGUAGES.map((l) => (
+                          <option key={l.code} value={l.code}>
+                            {l.short} — {l.name} ({l.nativeName})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div style={inputGroupStyle}>
+                      <label style={labelStyle}>Enabled Languages</label>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                        {SUPPORTED_LANGUAGES.map((l) => {
+                          const active = prefs.enabledLanguages.includes(l.code);
+                          return (
+                            <button
+                              key={l.code}
+                              type="button"
+                              onClick={() => togglePreferenceArrayItem("enabledLanguages", l.code)}
+                              style={{
+                                padding: "6px 11px",
+                                borderRadius: "999px",
+                                border: active
+                                  ? "1px solid rgba(168,85,247,0.75)"
+                                  : "1px solid rgba(255,255,255,0.12)",
+                                background: active ? "rgba(168,85,247,0.22)" : "rgba(255,255,255,0.03)",
+                                color: active ? "#f5f3ff" : "#888",
+                                fontSize: "12px",
+                                fontWeight: "600",
+                                cursor: "pointer",
+                              }}
+                            >
+                              {l.short} · {l.nativeName}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <label style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "13px", color: "#ddd", cursor: "pointer" }}>
+                      <input
+                        type="checkbox"
+                        checked={prefs.allowLanguageSwitch}
+                        onChange={(e) => handlePreferenceChange("allowLanguageSwitch", e.target.checked)}
+                        style={{ width: "17px", height: "17px", accentColor: "#a855f7", cursor: "pointer" }}
+                      />
+                      Show language switcher in storefront menu
+                    </label>
+                  </div>
+
+                  {/* Currencies Card */}
+                  <div
+                    style={{
+                      padding: "18px",
+                      borderRadius: "14px",
+                      background: "rgba(255,255,255,0.03)",
+                      border: "1px solid rgba(255,255,255,0.08)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "14px",
+                    }}
+                  >
+                    <div style={{ fontSize: "14px", fontWeight: "700", color: "#fff" }}>
+                      Currencies &amp; Exchange Rates
+                    </div>
+                    <div style={inputGroupStyle}>
+                      <label style={labelStyle}>Default Storefront Currency</label>
+                      <select
+                        value={prefs.defaultCurrency}
+                        onChange={(e) => handlePreferenceChange("defaultCurrency", e.target.value)}
+                        style={inputStyle}
+                      >
+                        {SUPPORTED_CURRENCIES.map((c) => (
+                          <option key={c.code} value={c.code}>
+                            {c.code} ({c.symbol.trim()}) — {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div style={inputGroupStyle}>
+                      <label style={labelStyle}>Enabled Currencies</label>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                        {SUPPORTED_CURRENCIES.map((c) => {
+                          const active = prefs.enabledCurrencies.includes(c.code);
+                          return (
+                            <button
+                              key={c.code}
+                              type="button"
+                              onClick={() => togglePreferenceArrayItem("enabledCurrencies", c.code)}
+                              style={{
+                                padding: "6px 11px",
+                                borderRadius: "999px",
+                                border: active
+                                  ? "1px solid rgba(168,85,247,0.75)"
+                                  : "1px solid rgba(255,255,255,0.12)",
+                                background: active ? "rgba(168,85,247,0.22)" : "rgba(255,255,255,0.03)",
+                                color: active ? "#f5f3ff" : "#888",
+                                fontSize: "12px",
+                                fontWeight: "600",
+                                cursor: "pointer",
+                              }}
+                            >
+                              {c.code} ({c.symbol.trim()})
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px" }}>
+                      {["EUR", "GBP", "AED"].map((code) => (
+                        <div key={code} style={inputGroupStyle}>
+                          <label style={{ ...labelStyle, fontSize: "11px" }}>1 USD → {code}</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0.01"
+                            value={prefs.currencyRates?.[code] ?? ""}
+                            onChange={(e) => handleCurrencyRateChange(code, e.target.value)}
+                            style={{ ...inputStyle, padding: "8px 10px", fontSize: "13px" }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    <label style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "13px", color: "#ddd", cursor: "pointer" }}>
+                      <input
+                        type="checkbox"
+                        checked={prefs.allowCurrencySwitch}
+                        onChange={(e) => handlePreferenceChange("allowCurrencySwitch", e.target.checked)}
+                        style={{ width: "17px", height: "17px", accentColor: "#a855f7", cursor: "pointer" }}
+                      />
+                      Show currency switcher in storefront menu
+                    </label>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Buttons CMS Editor */}
           <div style={sectionStyle}>
@@ -1570,10 +2046,12 @@ export default function AdminContent() {
               </p>
 
               <div style={{ ...inputGroupStyle, maxWidth: "240px" }}>
-                <label style={labelStyle}>Billing Currency</label>
+                <label style={labelStyle}>Fallback Billing Currency</label>
                 <select value={content.stripe.currency} onChange={(e) => handleStripeChange("currency", e.target.value)} style={inputStyle}>
                   <option value="usd">USD ($)</option>
                   <option value="eur">EUR (€)</option>
+                  <option value="gbp">GBP (£)</option>
+                  <option value="aed">AED (UAE Dirham)</option>
                   <option value="mad">MAD (DH)</option>
                 </select>
               </div>

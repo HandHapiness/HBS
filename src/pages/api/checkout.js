@@ -7,6 +7,8 @@ import path from "path";
 import { getStripeContext } from "@/lib/stripeClient";
 import { getOrders, saveOrders } from "@/lib/customerAuth";
 import { notifyOrderReceived } from "@/lib/notifications";
+import { getContentLive } from "@/pages/api/admin/content";
+import { sanitizePreferences, sanitizeCurrency, convertUsdAmount, parsePriceNumber } from "@/lib/currency";
 
 const CONTENT_FILE = path.resolve(process.cwd(), "backend/content.json");
 let cmsStripeCache = { mtimeMs: 0, stripe: { enabled: false, currency: "usd" } };
@@ -95,10 +97,16 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Too many items in one checkout." });
     }
 
+    const contentWrap = await getContentLive().catch(() => ({ content: null }));
+    const preferences = sanitizePreferences(contentWrap?.content?.preferences);
+    const requestedCurrency = body.currency
+      ? sanitizeCurrency(body.currency, preferences.defaultCurrency)
+      : sanitizeCurrency(intCurrency || cmsStripe.currency || preferences.defaultCurrency || "USD");
+
     const protocol = req.headers["x-forwarded-proto"] || "http";
     const host = req.headers.host;
     const origin = `${protocol}://${host}`;
-    const currency = (intCurrency || cmsStripe.currency || "usd").toLowerCase();
+    const currency = requestedCurrency.toLowerCase();
 
     const lineItems = [];
     const normalizedItems = [];
@@ -116,8 +124,9 @@ export default async function handler(req, res) {
 
       if (!title || !price) continue;
 
-      const numericPrice = parseFloat(String(price).replace(/[^0-9.,-]/g, "").replace(",", "."));
-      if (isNaN(numericPrice) || numericPrice <= 0) continue;
+      const baseUsdPrice = parsePriceNumber(price);
+      if (isNaN(baseUsdPrice) || baseUsdPrice <= 0) continue;
+      const numericPrice = convertUsdAmount(baseUsdPrice, requestedCurrency, preferences.currencyRates);
       const amountInCents = Math.round(numericPrice * 100);
       const lineTotal = Math.round(numericPrice * qty * 100) / 100;
       totalAmount += lineTotal;

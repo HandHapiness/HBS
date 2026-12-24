@@ -15,6 +15,7 @@ import { Leva } from "leva";
 import initialShoes from "../../../backend/bags.json";
 import { sortProductsNewestFirst } from "@/lib/productVariations";
 import { useCustomer } from "@/context/CustomerContext";
+import { useStorefront } from "@/context/StorefrontContext";
 import {
     SECTION_IDX,
     readBrowserInterestKeywords,
@@ -128,6 +129,8 @@ export default function ShoeGrid({
     );
 
     const [isContactOpen, setIsContactOpen] = useState(false);
+    const { isDark: storefrontDark, currency, currencyRates } = useStorefront();
+    const isDark = adminStudioMode ? false : storefrontDark;
     const [products, setProducts] = useState(optimizedInitialShoes);
     const [galleryState, setGalleryState] = useState(null);
     const [initialZoom] = useState(startingConfig.zoomOut);
@@ -639,10 +642,11 @@ export default function ShoeGrid({
             style={{
                 width: "100vw",
                 height: "100vh",
-                backgroundColor: "#f0f0f0",
+                backgroundColor: isDark ? "#0a0a0c" : "#f0f0f0",
                 position: "relative",
                 overflow: "hidden",
                 touchAction: "none",
+                transition: "background-color 0.25s ease",
             }}
         >
             {/* Leva Control Panel: hidden for visitors, open & interactive in Admin Studio */}
@@ -800,6 +804,7 @@ export default function ShoeGrid({
 
             <div
                 className={adminStudioMode ? "storefront-stage studio" : "storefront-stage"}
+                dir="ltr"
                 style={{
                     position: "absolute",
                     top: adminStudioMode ? 0 : "70px",
@@ -807,7 +812,8 @@ export default function ShoeGrid({
                     left: 0,
                     right: 0,
                     overflow: "hidden",
-                    backgroundColor: "#f0f0f0",
+                    backgroundColor: isDark ? "#0a0a0c" : "#f0f0f0",
+                    transition: "background-color 0.25s ease",
                 }}
             >
                 <Canvas
@@ -822,6 +828,7 @@ export default function ShoeGrid({
                     <Rig gridW={activeDims.width} gridH={activeDims.height} />
                     <TopologyBackground
                         isZoomedIn={isZoomedIn}
+                        isDark={isDark}
                         color={gridSettings.bgColor}
                         opacity={gridSettings.bgOpacity}
                         speed={gridSettings.bgSpeed}
@@ -836,7 +843,7 @@ export default function ShoeGrid({
                     <fog
                         attach="fog"
                         args={[
-                            "#f0f0f0",
+                            isDark ? "#0a0a0c" : "#f0f0f0",
                             gridSettings.fogNear,
                             gridSettings.fogFar,
                         ]}
@@ -852,6 +859,9 @@ export default function ShoeGrid({
                                 filter={activeCollectionIdx === 0 ? nikeFilter : "all"}
                                 colorFilter={activeCollectionIdx === 0 ? colorFilter : EMPTY_COLORS}
                                 gridSettings={effectiveGridSettings}
+                                isDark={isDark}
+                                currency={currency}
+                                currencyRates={currencyRates}
                                 onOpenGallery={(product, startIdx = 0) =>
                                     setGalleryState({ product, index: startIdx })
                                 }
@@ -901,11 +911,14 @@ export default function ShoeGrid({
                             right: 0,
                             height: "62px",
                             zIndex: 55,
-                            background: "rgba(240, 240, 240, 0.9)",
+                            background: isDark ? "rgba(12, 12, 16, 0.9)" : "rgba(240, 240, 240, 0.9)",
                             backdropFilter: "blur(14px)",
                             WebkitBackdropFilter: "blur(14px)",
-                            borderTop: "1px solid rgba(0, 0, 0, 0.06)",
+                            borderTop: isDark
+                                ? "1px solid rgba(255, 255, 255, 0.08)"
+                                : "1px solid rgba(0, 0, 0, 0.06)",
                             pointerEvents: "none",
+                            transition: "background 0.25s ease, border-color 0.25s ease",
                         }}
                     />
                     <FooterLeftNav

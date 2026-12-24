@@ -3,6 +3,7 @@ import Head from "next/head";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import PolicyLayout from "@/components/PolicyLayout";
+import { useStorefront } from "@/context/StorefrontContext";
 
 const FAQ_ITEMS = [
   {
@@ -135,6 +136,7 @@ const CATEGORIES = [
 ];
 
 export default function FaqPage() {
+  const { t, isDark } = useStorefront();
   const [activeCategory, setActiveCategory] = useState("All");
   const [search, setSearch] = useState("");
   const [openIdx, setOpenIdx] = useState(0);
@@ -163,8 +165,8 @@ export default function FaqPage() {
 
   return (
     <PolicyLayout
-      title="Frequently Asked Questions"
-      subtitle="Everything you need to know about our handmade Moroccan sandals, straw bags, baskets, AI-optimized photos, worldwide shipping, wholesale, custom logos, and returns."
+      title={t("faq.title")}
+      subtitle={t("faq.subtitle")}
       lastUpdated="December 23, 2026"
     >
       <Head>
@@ -187,9 +189,9 @@ export default function FaqPage() {
             width: "100%",
             padding: "12px 16px",
             borderRadius: "12px",
-            border: "1px solid rgba(0,0,0,0.14)",
-            background: "#fff",
-            color: "#1a1a1a",
+            border: isDark ? "1px solid rgba(255,255,255,0.16)" : "1px solid rgba(0,0,0,0.14)",
+            background: isDark ? "#1d1d24" : "#fff",
+            color: isDark ? "#f5f5f4" : "#1a1a1a",
             fontSize: "14px",
             outline: "none",
             boxSizing: "border-box",
@@ -209,15 +211,19 @@ export default function FaqPage() {
                 style={{
                   padding: "6px 13px",
                   borderRadius: "999px",
-                  border: active ? "1px solid #2c1a0e" : "1px solid rgba(0,0,0,0.14)",
-                  background: active ? "#2c1a0e" : "#fff",
-                  color: active ? "#fff" : "#333",
+                  border: active
+                    ? "1px solid #3b2314"
+                    : isDark
+                    ? "1px solid rgba(255,255,255,0.14)"
+                    : "1px solid rgba(0,0,0,0.14)",
+                  background: active ? "#3b2314" : isDark ? "#1d1d24" : "#fff",
+                  color: active ? "#f8f3ed" : isDark ? "#d4d4d8" : "#333",
                   fontSize: "12px",
                   fontWeight: "600",
                   cursor: "pointer",
                 }}
               >
-                {cat}
+                {cat === "All" ? t("col.all") : cat}
               </button>
             );
           })}
@@ -227,7 +233,7 @@ export default function FaqPage() {
       {/* Accordion List */}
       <div style={{ display: "grid", gap: "10px" }}>
         {filtered.length === 0 ? (
-          <div style={{ background: "#fff", borderRadius: "14px", padding: "28px", textAlign: "center", color: "#666" }}>
+          <div style={{ background: isDark ? "#1b1b22" : "#fff", borderRadius: "14px", padding: "28px", textAlign: "center", color: isDark ? "#a1a1aa" : "#666" }}>
             No questions match your search.
           </div>
         ) : (
@@ -237,11 +243,17 @@ export default function FaqPage() {
               <div
                 key={item.q}
                 style={{
-                  background: "#fff",
-                  border: isOpen ? "1px solid rgba(59,35,20,0.35)" : "1px solid rgba(0,0,0,0.08)",
+                  background: isDark ? "#1b1b22" : "#fff",
+                  border: isOpen
+                    ? isDark
+                      ? "1px solid rgba(214,184,156,0.45)"
+                      : "1px solid rgba(59,35,20,0.35)"
+                    : isDark
+                    ? "1px solid rgba(255,255,255,0.08)"
+                    : "1px solid rgba(0,0,0,0.08)",
                   borderRadius: "14px",
                   overflow: "hidden",
-                  boxShadow: isOpen ? "0 6px 20px rgba(0,0,0,0.05)" : "0 2px 8px rgba(0,0,0,0.02)",
+                  boxShadow: isOpen ? "0 6px 20px rgba(0,0,0,0.08)" : "0 2px 8px rgba(0,0,0,0.02)",
                 }}
               >
                 <button
@@ -259,7 +271,7 @@ export default function FaqPage() {
                     alignItems: "center",
                     gap: "12px",
                     cursor: "pointer",
-                    color: "#1a1a1a",
+                    color: isDark ? "#f5f5f4" : "#1a1a1a",
                   }}
                 >
                   <div>
@@ -269,7 +281,7 @@ export default function FaqPage() {
                         fontWeight: "700",
                         textTransform: "uppercase",
                         letterSpacing: "0.08em",
-                        color: "#8a6c56",
+                        color: isDark ? "#d6b89c" : "#8a6c56",
                         marginBottom: "3px",
                       }}
                     >
@@ -283,7 +295,7 @@ export default function FaqPage() {
                     style={{
                       fontSize: "20px",
                       fontWeight: "400",
-                      color: "#3b2314",
+                      color: isDark ? "#d6b89c" : "#3b2314",
                       flexShrink: 0,
                       width: "24px",
                       textAlign: "center",
@@ -298,7 +310,7 @@ export default function FaqPage() {
                       padding: "0 20px 18px",
                       fontSize: "14px",
                       lineHeight: "1.7",
-                      color: "#444",
+                      color: isDark ? "#d4d4d8" : "#444",
                     }}
                   >
                     {item.a}
@@ -314,8 +326,8 @@ export default function FaqPage() {
       <div
         style={{
           marginTop: "28px",
-          background: "#faf8f5",
-          border: "1px solid rgba(59,35,20,0.12)",
+          background: isDark ? "#1c1a19" : "#faf8f5",
+          border: isDark ? "1px solid rgba(214,184,156,0.22)" : "1px solid rgba(59,35,20,0.12)",
           borderRadius: "16px",
           padding: "22px 24px",
           display: "flex",
@@ -326,8 +338,8 @@ export default function FaqPage() {
         }}
       >
         <div>
-          <strong style={{ fontSize: "15px", color: "#2c1a0e" }}>Still have a question?</strong>
-          <div style={{ fontSize: "13px", color: "#666", marginTop: "3px" }}>
+          <strong style={{ fontSize: "15px", color: isDark ? "#f5f5f4" : "#2c1a0e" }}>Still have a question?</strong>
+          <div style={{ fontSize: "13px", color: isDark ? "#a1a1aa" : "#666", marginTop: "3px" }}>
             Read verified customer feedback or reach our partnership &amp; support team directly.
           </div>
         </div>
@@ -337,29 +349,29 @@ export default function FaqPage() {
             style={{
               padding: "9px 16px",
               borderRadius: "999px",
-              background: "#fff",
-              border: "1px solid rgba(59,35,20,0.22)",
-              color: "#2c1a0e",
+              background: isDark ? "#23232c" : "#fff",
+              border: isDark ? "1px solid rgba(214,184,156,0.28)" : "1px solid rgba(59,35,20,0.22)",
+              color: isDark ? "#f5f5f4" : "#2c1a0e",
               fontSize: "13px",
               fontWeight: "600",
               textDecoration: "none",
             }}
           >
-            Read Reviews
+            {t("nav.reviews")}
           </Link>
           <Link
             href="/become-a-partner"
             style={{
               padding: "9px 18px",
               borderRadius: "999px",
-              background: "#2c1a0e",
-              color: "#fff",
+              background: "#3b2314",
+              color: "#f8f3ed",
               fontSize: "13px",
               fontWeight: "600",
               textDecoration: "none",
             }}
           >
-            Become a Partner
+            {t("nav.becomePartner")}
           </Link>
         </div>
       </div>

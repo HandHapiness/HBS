@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCustomer } from "@/context/CustomerContext";
+import { useStorefront } from "@/context/StorefrontContext";
 
 export default function CustomerAuthModal() {
   const {
@@ -17,6 +18,8 @@ export default function CustomerAuthModal() {
     setSession,
     offerStatus,
   } = useCustomer();
+
+  const { t, formatUsd, isDark } = useStorefront();
 
   const [name, setName] = useState("");
   const [businessName, setBusinessName] = useState("");
@@ -95,7 +98,7 @@ export default function CustomerAuthModal() {
                 ? { action: "add_many", items: pendingProduct }
                 : { action: "add", product: pendingProduct, qty: pendingProduct.qty || 1 }
             ),
-          }).catch(() => { });
+          }).catch(() => {});
           if (typeof setPendingProduct === "function") setPendingProduct(null);
         }
         if (typeof refreshCustomer === "function") await refreshCustomer();
@@ -119,6 +122,21 @@ export default function CustomerAuthModal() {
     }
   };
 
+  const fieldStyle = {
+    width: "100%",
+    boxSizing: "border-box",
+    padding: "10px 13px",
+    borderRadius: "11px",
+    border: isDark ? "1px solid rgba(255,255,255,0.14)" : "1px solid rgba(0,0,0,0.14)",
+    fontSize: "16px",
+    outline: "none",
+    background: isDark ? "#1d1d24" : "#fff",
+    color: isDark ? "#f5f5f4" : "#111",
+  };
+
+  const minWelcomeFormatted = formatUsd(offerStatus?.minOrder || 100);
+  const stdMinFormatted = formatUsd(offerStatus?.standardMin || 1000);
+
   return (
     <AnimatePresence>
       {authModalOpen && (
@@ -132,7 +150,7 @@ export default function CustomerAuthModal() {
             position: "fixed",
             inset: 0,
             zIndex: 1200,
-            background: "rgba(0, 0, 0, 0.42)",
+            background: isDark ? "rgba(0, 0, 0, 0.72)" : "rgba(0, 0, 0, 0.42)",
             backdropFilter: "blur(14px)",
             WebkitBackdropFilter: "blur(14px)",
             display: "flex",
@@ -144,7 +162,7 @@ export default function CustomerAuthModal() {
           }}
         >
           <motion.div
-            className="hbs-auth-card"
+            className={`hbs-auth-card ${isDark ? "dark" : ""}`}
             initial={{ opacity: 0, y: 20, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 18, scale: 0.97 }}
@@ -154,10 +172,10 @@ export default function CustomerAuthModal() {
               width: "100%",
               maxWidth: "440px",
               maxHeight: "calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))",
-              background: "rgba(255, 255, 255, 0.98)",
+              background: isDark ? "rgba(20, 20, 24, 0.98)" : "rgba(255, 255, 255, 0.98)",
               borderRadius: "20px",
-              boxShadow: "0 24px 64px rgba(0, 0, 0, 0.22)",
-              border: "1px solid rgba(0,0,0,0.08)",
+              boxShadow: "0 24px 64px rgba(0, 0, 0, 0.35)",
+              border: isDark ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(0,0,0,0.08)",
               position: "relative",
               display: "flex",
               flexDirection: "column",
@@ -169,20 +187,18 @@ export default function CustomerAuthModal() {
             <div className="hbs-auth-header">
               <div style={{ minWidth: 0, flex: 1, paddingRight: "10px" }}>
                 <div className="hbs-auth-badge">
-                  <span>50% OFF WHOLESALE</span>
-                  <span style={{ opacity: 0.7 }}>·</span>
-                  <span>7-DAY OFFER</span>
+                  <span>{t("auth.welcomeBadge")}</span>
                 </div>
                 <h2 className="hbs-auth-title">
                   {authModalMode === "register"
-                    ? "Create Account to Unlock Wholesale"
-                    : "Welcome Back"}
+                    ? t("auth.createTitle")
+                    : t("auth.signInTitle")}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setAuthModalOpen(false)}
-                aria-label="Close"
+                aria-label={t("prod.close")}
                 className="hbs-auth-close"
               >
                 ×
@@ -193,8 +209,8 @@ export default function CustomerAuthModal() {
             <div className="hbs-auth-body">
               <p className="hbs-auth-subtitle">
                 {authModalMode === "register"
-                  ? `Regular retail buyers have no minimum order (buy 1 unit at market price). Create a wholesale account to unlock 50% off with a $${offerStatus?.minOrder || 100} wholesale minimum.`
-                  : "Sign in to access your 50% wholesale cart, order tracking, watchlist, and dedicated support agent."}
+                  ? t("auth.createSubtitle", { min: minWelcomeFormatted, std: stdMinFormatted })
+                  : t("auth.signInSubtitle")}
               </p>
 
               {pendingProduct && (() => {
@@ -209,7 +225,8 @@ export default function CustomerAuthModal() {
                       alignItems: "center",
                       gap: "10px",
                       padding: "10px",
-                      background: "#f7f4f0",
+                      background: isDark ? "#1e1a18" : "#f7f4f0",
+                      border: isDark ? "1px solid rgba(214, 184, 156, 0.2)" : "none",
                       borderRadius: "12px",
                       marginBottom: "14px",
                     }}
@@ -218,19 +235,15 @@ export default function CustomerAuthModal() {
                       <img
                         src={previewItem.image_url}
                         alt=""
-                        style={{ width: "40px", height: "40px", borderRadius: "8px", objectFit: "cover", background: "#fff", flexShrink: 0 }}
+                        style={{ width: "40px", height: "40px", borderRadius: "8px", objectFit: "cover", background: isDark ? "#23232c" : "#fff", flexShrink: 0 }}
                       />
                     )}
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: "12px", fontWeight: "600", color: "#111", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      <div style={{ fontSize: "12px", fontWeight: "600", color: isDark ? "#f5f5f4" : "#111", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {previewItem.title}
                       </div>
-                      <div style={{ fontSize: "11px", color: "#3b2314", fontWeight: "600" }}>
-                        {list.length > 1
-                          ? `${list.length} variations (${totalQty} units) added automatically after signup`
-                          : totalQty > 1
-                          ? `${totalQty} units added automatically after signup`
-                          : "Added automatically to your cart after signup"}
+                      <div style={{ fontSize: "11px", color: isDark ? "#d6b89c" : "#3b2314", fontWeight: "600" }}>
+                        {totalQty > 1 ? `${totalQty} × · ` : ""}{t("auth.autoAdded")}
                       </div>
                     </div>
                   </div>
@@ -238,7 +251,17 @@ export default function CustomerAuthModal() {
               })()}
 
               {/* Mode tabs */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", background: "#f2f2f2", padding: "4px", borderRadius: "12px", marginBottom: "14px" }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: "6px",
+                  background: isDark ? "#1d1d24" : "#f2f2f2",
+                  padding: "4px",
+                  borderRadius: "12px",
+                  marginBottom: "14px",
+                }}
+              >
                 <button
                   type="button"
                   onClick={() => setAuthModalMode("register")}
@@ -249,12 +272,12 @@ export default function CustomerAuthModal() {
                     fontSize: "12.5px",
                     fontWeight: "600",
                     cursor: "pointer",
-                    background: authModalMode === "register" ? "#fff" : "transparent",
-                    color: authModalMode === "register" ? "#111" : "#666",
-                    boxShadow: authModalMode === "register" ? "0 1px 4px rgba(0,0,0,0.08)" : "none",
+                    background: authModalMode === "register" ? (isDark ? "#2a2a34" : "#fff") : "transparent",
+                    color: authModalMode === "register" ? (isDark ? "#f5f5f4" : "#111") : (isDark ? "#a1a1aa" : "#666"),
+                    boxShadow: authModalMode === "register" ? "0 1px 4px rgba(0,0,0,0.16)" : "none",
                   }}
                 >
-                  Create Account
+                  {t("auth.tabCreate")}
                 </button>
                 <button
                   type="button"
@@ -266,12 +289,12 @@ export default function CustomerAuthModal() {
                     fontSize: "12.5px",
                     fontWeight: "600",
                     cursor: "pointer",
-                    background: authModalMode === "login" ? "#fff" : "transparent",
-                    color: authModalMode === "login" ? "#111" : "#666",
-                    boxShadow: authModalMode === "login" ? "0 1px 4px rgba(0,0,0,0.08)" : "none",
+                    background: authModalMode === "login" ? (isDark ? "#2a2a34" : "#fff") : "transparent",
+                    color: authModalMode === "login" ? (isDark ? "#f5f5f4" : "#111") : (isDark ? "#a1a1aa" : "#666"),
+                    boxShadow: authModalMode === "login" ? "0 1px 4px rgba(0,0,0,0.16)" : "none",
                   }}
                 >
-                  Sign In
+                  {t("auth.tabSignIn")}
                 </button>
               </div>
 
@@ -281,21 +304,21 @@ export default function CustomerAuthModal() {
                     <input
                       type="text"
                       required
-                      placeholder="Full Name *"
+                      placeholder={t("auth.fullName")}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       style={fieldStyle}
                     />
                     <input
                       type="text"
-                      placeholder="Store / Business Name (optional)"
+                      placeholder={t("auth.storeName")}
                       value={businessName}
                       onChange={(e) => setBusinessName(e.target.value)}
                       style={fieldStyle}
                     />
                     <input
                       type="tel"
-                      placeholder="Phone Number (optional)"
+                      placeholder={t("auth.phone")}
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       style={fieldStyle}
@@ -303,7 +326,7 @@ export default function CustomerAuthModal() {
                     <textarea
                       required
                       rows={2}
-                      placeholder="Shipping Address (Street, City, State/ZIP, Country) *"
+                      placeholder={t("auth.shippingAddress")}
                       value={shippingAddress}
                       onChange={(e) => setShippingAddress(e.target.value)}
                       style={{ ...fieldStyle, resize: "vertical", fontFamily: "inherit", minHeight: "62px" }}
@@ -313,7 +336,7 @@ export default function CustomerAuthModal() {
                 <input
                   type="email"
                   required
-                  placeholder="Email Address *"
+                  placeholder={t("auth.email")}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   style={fieldStyle}
@@ -322,14 +345,14 @@ export default function CustomerAuthModal() {
                   type="password"
                   required
                   minLength={6}
-                  placeholder="Password (min 6 chars) *"
+                  placeholder={t("auth.password")}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   style={fieldStyle}
                 />
 
                 {error && (
-                  <div style={{ fontSize: "12.5px", color: "#b91c1c", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: "10px", padding: "9px 12px" }}>
+                  <div style={{ fontSize: "12.5px", color: isDark ? "#fca5a5" : "#b91c1c", background: isDark ? "rgba(185,28,28,0.2)" : "#fef2f2", border: "1px solid rgba(248,113,113,0.4)", borderRadius: "10px", padding: "9px 12px" }}>
                     {error}
                   </div>
                 )}
@@ -339,9 +362,9 @@ export default function CustomerAuthModal() {
                   disabled={submitting}
                   style={{
                     marginTop: "2px",
-                    background: "#111",
-                    color: "#fff",
-                    border: "none",
+                    background: isDark ? "#3b2314" : "#111",
+                    color: isDark ? "#f8f3ed" : "#fff",
+                    border: isDark ? "1px solid rgba(214, 184, 156, 0.3)" : "none",
                     borderRadius: "12px",
                     padding: "13px",
                     fontSize: "14px",
@@ -352,10 +375,10 @@ export default function CustomerAuthModal() {
                   }}
                 >
                   {submitting
-                    ? "Please wait..."
+                    ? t("auth.submitting")
                     : authModalMode === "register"
-                      ? "Unlock 50% Wholesale Offer"
-                      : "Sign In"}
+                      ? t("auth.submitCreate")
+                      : t("auth.submitSignIn")}
                 </button>
               </form>
             </div>
@@ -370,6 +393,10 @@ export default function CustomerAuthModal() {
               border-bottom: 1px solid rgba(0, 0, 0, 0.07);
               background: #fff;
               flex-shrink: 0;
+            }
+            .hbs-auth-card.dark .hbs-auth-header {
+              background: #18181e;
+              border-bottom-color: rgba(255, 255, 255, 0.09);
             }
             .hbs-auth-badge {
               display: inline-flex;
@@ -391,6 +418,9 @@ export default function CustomerAuthModal() {
               color: #111;
               margin: 0;
             }
+            .hbs-auth-card.dark .hbs-auth-title {
+              color: #f5f5f4;
+            }
             .hbs-auth-close {
               width: 34px;
               height: 34px;
@@ -406,6 +436,11 @@ export default function CustomerAuthModal() {
               align-items: center;
               justify-content: center;
               padding: 0;
+            }
+            .hbs-auth-card.dark .hbs-auth-close {
+              background: #24242d;
+              border-color: rgba(255, 255, 255, 0.14);
+              color: #f5f5f4;
             }
             .hbs-auth-close:active {
               background: #e5e5e5;
@@ -424,6 +459,9 @@ export default function CustomerAuthModal() {
               line-height: 1.45;
               color: #555;
               margin: 0 0 14px;
+            }
+            .hbs-auth-card.dark .hbs-auth-subtitle {
+              color: #a1a1aa;
             }
             .hbs-auth-form {
               display: flex;
@@ -457,15 +495,3 @@ export default function CustomerAuthModal() {
     </AnimatePresence>
   );
 }
-
-const fieldStyle = {
-  width: "100%",
-  boxSizing: "border-box",
-  padding: "10px 13px",
-  borderRadius: "11px",
-  border: "1px solid rgba(0,0,0,0.14)",
-  fontSize: "16px",
-  outline: "none",
-  background: "#fff",
-  color: "#111",
-};

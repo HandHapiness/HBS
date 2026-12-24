@@ -4,6 +4,7 @@ import { Inter } from "next/font/google";
 import { useRouter } from "next/router";
 import dynamic from "next/dynamic";
 import { CustomerProvider } from "@/context/CustomerContext";
+import { StorefrontProvider } from "@/context/StorefrontContext";
 import CustomHeadInjector from "@/components/CustomHeadInjector";
 
 const CustomerAuthModal = dynamic(() => import("@/components/CustomerAuthModal"), {
@@ -53,13 +54,15 @@ export default function App({ Component, pageProps }) {
   }
 
   return (
-    <CustomerProvider>
-      <CustomHeadInjector html={ssrCustomHead ?? clientCustomHead} />
-      <main className={inter.className}>
-        <Component {...pageProps} />
-      </main>
-      <CustomerAuthModal />
-      <WholesaleCartDrawer />
-    </CustomerProvider>
+    <StorefrontProvider initialContent={pageProps?.initialContent || null}>
+      <CustomerProvider>
+        <CustomHeadInjector html={ssrCustomHead ?? clientCustomHead} />
+        <main className={inter.className}>
+          <Component {...pageProps} />
+        </main>
+        <CustomerAuthModal />
+        <WholesaleCartDrawer />
+      </CustomerProvider>
+    </StorefrontProvider>
   );
 }

@@ -4,7 +4,8 @@
     "brandSuffix": "BestSeller",
     "tagline": "Est. 2018",
     "quoteText": "100% HANDMADE",
-    "logoUrl": "/logo.jpg"
+    "logoUrl": "/logo.jpg",
+    "darkLogoUrl": ""
   },
   "buttons": {
     "buyNow": "Buy Now",
@@ -108,6 +109,33 @@
     "accentBg": "#3b2314",
     "accentText": "#f8f3ed",
     "navText": "#111111"
+  },
+  "preferences": {
+    "defaultTheme": "light",
+    "allowDarkMode": true,
+    "defaultLanguage": "en",
+    "enabledLanguages": [
+      "en",
+      "fr",
+      "ar",
+      "es",
+      "de"
+    ],
+    "allowLanguageSwitch": true,
+    "defaultCurrency": "USD",
+    "enabledCurrencies": [
+      "USD",
+      "EUR",
+      "GBP",
+      "AED"
+    ],
+    "allowCurrencySwitch": true,
+    "currencyRates": {
+      "USD": 1,
+      "EUR": 0.92,
+      "GBP": 0.79,
+      "AED": 3.67
+    }
   },
   "footer": {
     "copyright": "© 2018 handmadebestseller. All rights reserved.",

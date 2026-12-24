@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import PolicyLayout, { PolicySection } from "@/components/PolicyLayout";
+import { useStorefront } from "@/context/StorefrontContext";
 
 const REQUEST_TYPES = [
   "CSV Product Feed & Clean Image Links",
@@ -11,27 +12,8 @@ const REQUEST_TYPES = [
   "Other Inquiry",
 ];
 
-const inputStyle = {
-  width: "100%",
-  padding: "11px 13px",
-  borderRadius: "10px",
-  border: "1px solid rgba(0,0,0,0.16)",
-  background: "#ffffff",
-  color: "#1a1a1a",
-  fontSize: "14px",
-  outline: "none",
-  boxSizing: "border-box",
-};
-
-const labelStyle = {
-  display: "block",
-  fontSize: "12.5px",
-  fontWeight: "600",
-  color: "#2c1a0e",
-  marginBottom: "6px",
-};
-
 export default function BecomeAPartnerPage() {
+  const { t, isDark } = useStorefront();
   const [name, setName] = useState("");
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
@@ -41,6 +23,26 @@ export default function BecomeAPartnerPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+
+  const inputStyle = {
+    width: "100%",
+    padding: "11px 13px",
+    borderRadius: "10px",
+    border: isDark ? "1px solid rgba(255,255,255,0.16)" : "1px solid rgba(0,0,0,0.16)",
+    background: isDark ? "#1d1d24" : "#ffffff",
+    color: isDark ? "#f5f5f4" : "#1a1a1a",
+    fontSize: "14px",
+    outline: "none",
+    boxSizing: "border-box",
+  };
+
+  const labelStyle = {
+    display: "block",
+    fontSize: "12.5px",
+    fontWeight: "600",
+    color: isDark ? "#d6b89c" : "#2c1a0e",
+    marginBottom: "6px",
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -79,7 +81,7 @@ export default function BecomeAPartnerPage() {
 
   return (
     <PolicyLayout
-      title="Become a Partner"
+      title={t("partner.title")}
       subtitle="Wholesale pricing (50% off), clean CSV catalogs for retailers, private-label custom logo production, and full transparency about our AI-optimized real product photography."
       lastUpdated="December 23, 2026"
     >
@@ -100,9 +102,9 @@ export default function BecomeAPartnerPage() {
           crisp studio presentation as enhanced images, and every handmade item also carries slight organic variations
           in grain, weave, and stitching.
         </p>
-        <p style={{ fontSize: "13px", color: "#555" }}>
+        <p style={{ fontSize: "13px", color: isDark ? "#a1a1aa" : "#555" }}>
           This transparency policy is also documented in our{" "}
-          <Link href="/privacy-policy" style={{ color: "#3b2314", fontWeight: "600" }}>
+          <Link href="/privacy-policy" style={{ color: isDark ? "#d6b89c" : "#3b2314", fontWeight: "600" }}>
             Privacy Policy
           </Link>
           .
@@ -158,9 +160,9 @@ export default function BecomeAPartnerPage() {
               marginTop: "16px",
               padding: "18px 20px",
               borderRadius: "14px",
-              background: "#ecfdf5",
-              border: "1px solid #86efac",
-              color: "#14532d",
+              background: isDark ? "rgba(22, 101, 52, 0.25)" : "#ecfdf5",
+              border: isDark ? "1px solid rgba(134, 239, 172, 0.4)" : "1px solid #86efac",
+              color: isDark ? "#bbf7d0" : "#14532d",
               fontSize: "14.5px",
               lineHeight: "1.6",
             }}
@@ -192,9 +194,9 @@ export default function BecomeAPartnerPage() {
                 style={{
                   padding: "12px 14px",
                   borderRadius: "10px",
-                  background: "#fef2f2",
-                  border: "1px solid #fca5a5",
-                  color: "#991b1b",
+                  background: isDark ? "rgba(185, 28, 28, 0.22)" : "#fef2f2",
+                  border: "1px solid rgba(252, 165, 165, 0.5)",
+                  color: isDark ? "#fca5a5" : "#991b1b",
                   fontSize: "13px",
                 }}
               >
@@ -204,7 +206,7 @@ export default function BecomeAPartnerPage() {
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "14px" }}>
               <div>
-                <label style={labelStyle} htmlFor="partner-name">Full Name *</label>
+                <label style={labelStyle} htmlFor="partner-name">{t("auth.fullName")}</label>
                 <input
                   id="partner-name"
                   type="text"
@@ -216,7 +218,7 @@ export default function BecomeAPartnerPage() {
                 />
               </div>
               <div>
-                <label style={labelStyle} htmlFor="partner-company">Store / Company Name</label>
+                <label style={labelStyle} htmlFor="partner-company">{t("auth.storeName")}</label>
                 <input
                   id="partner-company"
                   type="text"
@@ -230,7 +232,7 @@ export default function BecomeAPartnerPage() {
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "14px" }}>
               <div>
-                <label style={labelStyle} htmlFor="partner-email">Email Address *</label>
+                <label style={labelStyle} htmlFor="partner-email">{t("auth.email")}</label>
                 <input
                   id="partner-email"
                   type="email"
@@ -242,7 +244,7 @@ export default function BecomeAPartnerPage() {
                 />
               </div>
               <div>
-                <label style={labelStyle} htmlFor="partner-phone">Phone / WhatsApp</label>
+                <label style={labelStyle} htmlFor="partner-phone">{t("auth.phone")}</label>
                 <input
                   id="partner-phone"
                   type="tel"
@@ -255,7 +257,7 @@ export default function BecomeAPartnerPage() {
             </div>
 
             <div>
-              <label style={labelStyle} htmlFor="partner-type">How can we help?</label>
+              <label style={labelStyle} htmlFor="partner-type">{t("contact.subject")}</label>
               <select
                 id="partner-type"
                 value={requestType}
@@ -269,7 +271,7 @@ export default function BecomeAPartnerPage() {
             </div>
 
             <div>
-              <label style={labelStyle} htmlFor="partner-message">Message *</label>
+              <label style={labelStyle} htmlFor="partner-message">{t("contact.message")} *</label>
               <textarea
                 id="partner-message"
                 required
@@ -288,16 +290,16 @@ export default function BecomeAPartnerPage() {
                 justifySelf: "start",
                 padding: "12px 26px",
                 borderRadius: "999px",
-                border: "none",
-                background: "#2c1a0e",
-                color: "#fff",
+                border: isDark ? "1px solid rgba(214, 184, 156, 0.32)" : "none",
+                background: "#3b2314",
+                color: "#f8f3ed",
                 fontSize: "14px",
                 fontWeight: "600",
                 cursor: submitting ? "wait" : "pointer",
                 opacity: submitting ? 0.7 : 1,
               }}
             >
-              {submitting ? "Sending..." : "Submit Partnership Request"}
+              {submitting ? t("cart.processing") : t("contact.send")}
             </button>
           </form>
         )}
@@ -305,3 +307,4 @@ export default function BecomeAPartnerPage() {
     </PolicyLayout>
   );
 }
+

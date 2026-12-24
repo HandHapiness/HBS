@@ -626,7 +626,7 @@ export function CustomerProvider({ children }) {
   }, []);
 
   // Redirect to Stripe Checkout for Wholesale Orders
-  const placeOrder = useCallback(async ({ shippingAddress = "", notes = "", acceptedPolicies = false } = {}) => {
+  const placeOrder = useCallback(async ({ shippingAddress = "", notes = "", acceptedPolicies = false, currency = "USD" } = {}) => {
     const t = getStoredToken();
     if (!t) throw new Error("Please sign in first.");
     const res = await fetch("/api/customer/checkout", {
@@ -635,7 +635,7 @@ export function CustomerProvider({ children }) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${t}`,
       },
-      body: JSON.stringify({ shippingAddress, notes, acceptedPolicies }),
+      body: JSON.stringify({ shippingAddress, notes, acceptedPolicies, currency }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Failed to start Stripe checkout");

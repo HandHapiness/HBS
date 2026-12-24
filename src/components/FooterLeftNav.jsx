@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useCustomer } from "@/context/CustomerContext";
+import { useStorefront } from "@/context/StorefrontContext";
 import { parseSlot } from "@/lib/layoutConfig";
 
 let cachedFooterAvg = null;
@@ -9,6 +10,7 @@ let cachedFooterAvg = null;
 export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
   const slotInfo = parseSlot(slot, "bottom-left");
   const [avgRating, setAvgRating] = useState(cachedFooterAvg || 4.8);
+  const { t, isDark } = useStorefront();
 
   useEffect(() => {
     if (cachedFooterAvg) return;
@@ -22,13 +24,13 @@ export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
       })
       .catch(() => {});
   }, []);
+
   const {
     customer,
     cartSummary,
     setCartDrawerOpen,
     setAuthModalMode,
     setAuthModalOpen,
-    openUnlockWholesale,
   } = useCustomer();
 
   const cartQty = cartSummary?.totalQty || 0;
@@ -39,11 +41,7 @@ export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
   };
 
   const handleCartClick = () => {
-    if (customer) {
-      setCartDrawerOpen(true);
-    } else {
-      openUnlockWholesale(null);
-    }
+    setCartDrawerOpen(true);
   };
 
   if (slotInfo.hidden) return null;
@@ -57,10 +55,10 @@ export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
       <Link
         href="/reviews"
         className="footer-left-btn footer-left-reviews"
-        aria-label={`Customer Reviews (${Number(avgRating).toFixed(1)} stars)`}
+        aria-label={`${t("nav.reviews")} (${Number(avgRating).toFixed(1)})`}
       >
-        <span style={{ color: "#d97706", fontSize: "12px", lineHeight: 1 }} aria-hidden="true">★</span>
-        <span>Reviews ({Number(avgRating).toFixed(1)})</span>
+        <span style={{ color: isDark ? "#f59e0b" : "#d97706", fontSize: "12px", lineHeight: 1 }} aria-hidden="true">★</span>
+        <span>{t("nav.reviews")} ({Number(avgRating).toFixed(1)})</span>
       </Link>
 
       {/* Chat with us */}
@@ -68,7 +66,7 @@ export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
         type="button"
         onClick={onChatClick}
         className="footer-left-btn footer-left-chat"
-        aria-label="Chat with us"
+        aria-label={t("nav.chatWithUs")}
       >
         <svg
           width="13"
@@ -82,13 +80,13 @@ export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
         >
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
-        <span className="chat-label-full">Chat with us</span>
-        <span className="chat-label-short">Chat</span>
+        <span className="chat-label-full">{t("nav.chatWithUs")}</span>
+        <span className="chat-label-short">{t("nav.contact")}</span>
       </button>
 
       {/* Account */}
       {customer ? (
-        <Link href="/account" className="footer-left-btn" aria-label="Account">
+        <Link href="/account" className="footer-left-btn" aria-label={t("nav.account")}>
           <svg
             width="13"
             height="13"
@@ -102,14 +100,14 @@ export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
             <circle cx="12" cy="7" r="4" />
           </svg>
-          <span>Account</span>
+          <span>{t("nav.account")}</span>
         </Link>
       ) : (
         <button
           type="button"
           onClick={handleAccountClick}
           className="footer-left-btn"
-          aria-label="Account"
+          aria-label={t("nav.account")}
         >
           <svg
             width="13"
@@ -124,7 +122,7 @@ export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
             <circle cx="12" cy="7" r="4" />
           </svg>
-          <span>Account</span>
+          <span>{t("nav.account")}</span>
         </button>
       )}
 
@@ -133,7 +131,7 @@ export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
         type="button"
         onClick={handleCartClick}
         className="footer-left-btn footer-left-cart"
-        aria-label="Cart"
+        aria-label={t("nav.cart")}
       >
         <svg
           width="13"
@@ -149,7 +147,7 @@ export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
           <line x1="3" y1="6" x2="21" y2="6" />
           <path d="M16 10a4 4 0 0 1-8 0" />
         </svg>
-        <span>Cart</span>
+        <span>{t("nav.cart")}</span>
         <span className="footer-cart-badge">{cartQty}</span>
       </button>
 
@@ -181,8 +179,8 @@ export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
           transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
         }
         .footer-left-btn:hover {
-          background: var(--hbs-btn-hover-bg, #111111);
-          border-color: var(--hbs-btn-hover-bg, #111111);
+          background: var(--hbs-btn-hover-bg, #3b2314);
+          border-color: var(--hbs-btn-hover-bg, #3b2314);
           color: var(--hbs-btn-hover-text, #ffffff);
           transform: translateY(-1px);
         }

@@ -3,6 +3,8 @@ import crypto from "crypto";
 import { createPayPalOrder, getPayPalConfig } from "@/lib/paypalClient";
 import { getOrders, saveOrders } from "@/lib/customerAuth";
 import { notifyOrderReceived } from "@/lib/notifications";
+import { getContentLive } from "@/pages/api/admin/content";
+import { sanitizePreferences, sanitizeCurrency, convertUsdAmount, parsePriceNumber } from "@/lib/currency";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -41,14 +43,24 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Please provide between 1 and 50 valid items." });
     }
 
+    const contentWrap = await getContentLive().catch(() => ({ content: null }));
+    const preferences = sanitizePreferences(contentWrap?.content?.preferences);
+    const requestedCurrency = body.currency
+      ? sanitizeCurrency(body.currency, preferences.defaultCurrency)
+      : sanitizeCurrency(pp.currency || preferences.defaultCurrency || "USD");
+
+    // PayPal Orders API supports USD, EUR, GBP directly; AED falls back cleanly to USD
+    const paypalCurrency = requestedCurrency === "AED" ? "USD" : requestedCurrency;
+
     const normalizedItems = [];
     let total = 0;
 
     for (const entry of rawItems) {
       const title = String(entry?.title || "").trim().slice(0, 200);
       const qty = Math.min(999, Math.max(1, parseInt(entry?.qty, 10) || 1));
-      const numericPrice = parseFloat(String(entry?.price || "").replace(/[^0-9.,-]/g, "").replace(",", "."));
-      if (!title || isNaN(numericPrice) || numericPrice <= 0) continue;
+      const baseUsdPrice = parsePriceNumber(entry?.price);
+      if (!title || isNaN(baseUsdPrice) || baseUsdPrice <= 0) continue;
+      const numericPrice = convertUsdAmount(baseUsdPrice, paypalCurrency, preferences.currencyRates);
       const lineTotal = Math.round(numericPrice * qty * 100) / 100;
       total += lineTotal;
       normalizedItems.push({
@@ -77,7 +89,7 @@ export default async function handler(req, res) {
 
     const ppOrder = await createPayPalOrder({
       amount: total,
-      currency: pp.currency || "USD",
+      currency: paypalCurrency,
       referenceId: orderNumber,
       description: `${normalizedItems[0].title}${normalizedItems.length > 1 ? ` +${normalizedItems.length - 1} more` : ""}`,
       returnUrl: `${origin}/success?gateway=paypal&order_number=${encodeURIComponent(orderNumber)}`,
@@ -97,7 +109,7 @@ export default async function handler(req, res) {
       totalQty: normalizedItems.reduce((acc, it) => acc + it.qty, 0),
       subtotal: total,
       total,
-      currency: pp.currency || "USD",
+      currency: paypalCurrency,
       paymentMethod: "paypal",
       paymentStatus: "pending",
       paypalOrderId: ppOrder.id,

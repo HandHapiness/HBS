@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCustomer } from "@/context/CustomerContext";
+import { useStorefront } from "@/context/StorefrontContext";
 import { parseSlot } from "@/lib/layoutConfig";
 import { SMART_COLLECTION_NAMES as COLLECTION_NAMES } from "@/lib/smartCollections";
 
@@ -21,6 +22,7 @@ export default function FooterNav({
   const dropdownRef = useRef(null);
   const timeoutRef = useRef(null);
   const { customer, openUnlockWholesale } = useCustomer();
+  const { t, tLabel, formatUsd, isDark } = useStorefront();
 
   useEffect(() => {
     const handleClick = (e) => {
@@ -72,10 +74,11 @@ export default function FooterNav({
         onMouseLeave={handleDropdownLeave}
       >
         <NavItem
-          label="COLLECTIONS"
+          label={t("nav.collections")}
           number="01"
           onClick={() => setShowCollections((prev) => !prev)}
           isActive={showCollections}
+          isDark={isDark}
         />
 
         <AnimatePresence>
@@ -98,14 +101,18 @@ export default function FooterNav({
                   : { right: 0 }),
                 display: "flex",
                 flexDirection: isLeftSlot ? "row-reverse" : "row",
-                background:
-                  "linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(250, 248, 245, 0.94) 100%)",
+                background: isDark
+                  ? "linear-gradient(135deg, rgba(22, 22, 28, 0.97) 0%, rgba(16, 16, 20, 0.96) 100%)"
+                  : "linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(250, 248, 245, 0.94) 100%)",
                 backdropFilter: "blur(36px) saturate(180%)",
                 WebkitBackdropFilter: "blur(36px) saturate(180%)",
                 borderRadius: "16px",
-                border: "1px solid rgba(0, 0, 0, 0.08)",
-                boxShadow:
-                  "0 12px 44px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.7)",
+                border: isDark
+                  ? "1px solid rgba(255, 255, 255, 0.14)"
+                  : "1px solid rgba(0, 0, 0, 0.08)",
+                boxShadow: isDark
+                  ? "0 16px 48px rgba(0, 0, 0, 0.55)"
+                  : "0 12px 44px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.7)",
                 overflow: "hidden",
                 minWidth: "200px",
               }}
@@ -121,8 +128,16 @@ export default function FooterNav({
                     transition={{ type: "spring", stiffness: 400, damping: 30 }}
                     style={{
                       ...(isLeftSlot
-                        ? { borderLeft: "1px solid rgba(0,0,0,0.06)" }
-                        : { borderRight: "1px solid rgba(0,0,0,0.06)" }),
+                        ? {
+                            borderLeft: isDark
+                              ? "1px solid rgba(255,255,255,0.08)"
+                              : "1px solid rgba(0,0,0,0.06)",
+                          }
+                        : {
+                            borderRight: isDark
+                              ? "1px solid rgba(255,255,255,0.08)"
+                              : "1px solid rgba(0,0,0,0.06)",
+                          }),
                       overflow: "hidden",
                       flexShrink: 0,
                     }}
@@ -146,12 +161,13 @@ export default function FooterNav({
                           style={{
                             borderRadius: "9px",
                             overflow: "hidden",
-                            background: "#f5f5f5",
+                            background: isDark ? "#1e1e26" : "#f5f5f5",
                             cursor: "pointer",
                             aspectRatio: "1",
                             position: "relative",
                           }}
                         >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={item.image_url}
                             alt={item.title}
@@ -169,7 +185,7 @@ export default function FooterNav({
                                 position: "absolute",
                                 bottom: "5px",
                                 right: "5px",
-                                background: "rgba(0,0,0,0.7)",
+                                background: "rgba(0,0,0,0.78)",
                                 color: "#fff",
                                 fontSize: "9px",
                                 fontWeight: "600",
@@ -177,7 +193,7 @@ export default function FooterNav({
                                 borderRadius: "5px",
                               }}
                             >
-                              {item.price}
+                              {formatUsd(item.price)}
                             </div>
                           )}
                         </div>
@@ -204,7 +220,11 @@ export default function FooterNav({
                         alignItems: "center",
                         justifyContent: "space-between",
                         gap: "12px",
-                        background: isHovered ? "rgba(0,0,0,0.04)" : "transparent",
+                        background: isHovered
+                          ? isDark
+                            ? "rgba(255,255,255,0.06)"
+                            : "rgba(0,0,0,0.04)"
+                          : "transparent",
                       }}
                     >
                       <div style={{ display: "flex", alignItems: "center", gap: "9px" }}>
@@ -213,7 +233,11 @@ export default function FooterNav({
                             width: "5px",
                             height: "5px",
                             borderRadius: "50%",
-                            background: isActive ? "#000" : "transparent",
+                            background: isActive
+                              ? isDark
+                                ? "#d6b89c"
+                                : "#3b2314"
+                              : "transparent",
                             flexShrink: 0,
                           }}
                         />
@@ -221,14 +245,22 @@ export default function FooterNav({
                           style={{
                             fontSize: "12.5px",
                             fontWeight: isActive ? "600" : "400",
-                            color: isActive ? "#000" : "#444",
+                            color: isActive
+                              ? isDark
+                                ? "#f5f5f4"
+                                : "#111"
+                              : isDark
+                                ? "#c4c4cc"
+                                : "#444",
                             whiteSpace: "nowrap",
                           }}
                         >
-                          {name}
+                          {tLabel(name)}
                         </span>
                       </div>
-                      <span style={{ fontSize: "10px", color: "#999" }}>{itemCount}</span>
+                      <span style={{ fontSize: "10px", color: isDark ? "#71717a" : "#999" }}>
+                        {itemCount}
+                      </span>
                     </div>
                   );
                 })}
@@ -238,10 +270,15 @@ export default function FooterNav({
         </AnimatePresence>
       </div>
 
-      <NavItem label="CONTACT" number="02" onClick={onContactClick} />
+      <NavItem label={t("nav.contact")} number="02" onClick={onContactClick} isDark={isDark} />
 
       {!customer && (
-        <NavItem label="WHOLESALE 50%" number="03" onClick={() => openUnlockWholesale(null)} />
+        <NavItem
+          label={t("nav.wholesale50")}
+          number="03"
+          onClick={() => openUnlockWholesale(null)}
+          isDark={isDark}
+        />
       )}
 
       <style>{`
@@ -272,7 +309,7 @@ export default function FooterNav({
   );
 }
 
-function NavItem({ label, number, onClick, isActive = false }) {
+function NavItem({ label, number, onClick, isActive = false, isDark = false }) {
   return (
     <div
       onClick={onClick}
@@ -281,7 +318,7 @@ function NavItem({ label, number, onClick, isActive = false }) {
         alignItems: "baseline",
         gap: "4px",
         cursor: "pointer",
-        opacity: isActive ? 1 : 0.72,
+        opacity: isActive ? 1 : 0.78,
         transition: "opacity 0.2s ease",
         whiteSpace: "nowrap",
       }}
@@ -289,7 +326,7 @@ function NavItem({ label, number, onClick, isActive = false }) {
         e.currentTarget.style.opacity = "1";
       }}
       onMouseLeave={(e) => {
-        if (!isActive) e.currentTarget.style.opacity = "0.72";
+        if (!isActive) e.currentTarget.style.opacity = "0.78";
       }}
     >
       <span
@@ -297,7 +334,7 @@ function NavItem({ label, number, onClick, isActive = false }) {
         style={{
           fontSize: "9px",
           fontWeight: "500",
-          color: "#888",
+          color: isDark ? "#a1a1aa" : "#888",
         }}
       >
         {number}

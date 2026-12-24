@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useStorefront } from "@/context/StorefrontContext";
 
 const overlayVariants = {
   hidden: { opacity: 0 },
@@ -8,27 +9,28 @@ const overlayVariants = {
 
 const modalVariants = {
   hidden: { y: 50, opacity: 0, scale: 0.95 },
-  visible: { 
-    y: 0, 
-    opacity: 1, 
+  visible: {
+    y: 0,
+    opacity: 1,
     scale: 1,
     transition: {
       type: "spring",
       stiffness: 300,
       damping: 25,
-    }
+    },
   },
-  exit: { 
-    y: 30, 
-    opacity: 0, 
+  exit: {
+    y: 30,
+    opacity: 0,
     scale: 0.95,
     transition: {
-      duration: 0.2
-    }
-  }
+      duration: 0.2,
+    },
+  },
 };
 
 export default function ContactModal({ isOpen, onClose, initialName = "", initialEmail = "" }) {
+  const { t, isDark } = useStorefront();
   const [name, setName] = useState(initialName);
   const [email, setEmail] = useState(initialEmail);
   const [message, setMessage] = useState("");
@@ -38,19 +40,18 @@ export default function ContactModal({ isOpen, onClose, initialName = "", initia
 
   React.useEffect(() => {
     if (!isOpen) return;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       if (initialName) setName((prev) => prev || initialName);
       if (initialEmail) setEmail((prev) => prev || initialEmail);
       setError(null);
     }, 0);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [isOpen, initialName, initialEmail]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
 
-    // Basic Validation
     if (!name.trim()) return setError("Please enter your name.");
     if (!email.trim() || !/\S+@\S+\.\S+/.test(email)) return setError("Please enter a valid email address.");
     if (!message.trim()) return setError("Please write a message.");
@@ -81,6 +82,17 @@ export default function ContactModal({ isOpen, onClose, initialName = "", initia
     }
   };
 
+  const baseFieldStyle = {
+    padding: "12px 16px",
+    borderRadius: "14px",
+    border: isDark ? "1px solid rgba(255,255,255,0.14)" : "1px solid rgba(0,0,0,0.1)",
+    background: isDark ? "#1d1d24" : "rgba(255,255,255,0.65)",
+    color: isDark ? "#f5f5f4" : "#111",
+    fontSize: "14px",
+    outline: "none",
+    transition: "border 0.2s ease, background 0.2s ease",
+  };
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -93,9 +105,9 @@ export default function ContactModal({ isOpen, onClose, initialName = "", initia
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(0, 0, 0, 0.15)",
-            backdropFilter: "blur(30px)",
-            WebkitBackdropFilter: "blur(30px)",
+            background: isDark ? "rgba(0, 0, 0, 0.7)" : "rgba(0, 0, 0, 0.18)",
+            backdropFilter: "blur(24px)",
+            WebkitBackdropFilter: "blur(24px)",
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
@@ -104,33 +116,36 @@ export default function ContactModal({ isOpen, onClose, initialName = "", initia
           }}
           onClick={onClose}
         >
-          {/* Prevent overlay click propagation to dialog */}
           <motion.div
             key="contact-modal"
             variants={modalVariants}
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: "linear-gradient(135deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.2) 100%)",
-              backdropFilter: "blur(40px) saturate(200%)",
-              WebkitBackdropFilter: "blur(40px) saturate(200%)",
-              border: "1px solid rgba(255, 255, 255, 0.4)",
+              background: isDark
+                ? "linear-gradient(135deg, rgba(22, 22, 28, 0.96) 0%, rgba(16, 16, 20, 0.94) 100%)"
+                : "linear-gradient(135deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.55) 100%)",
+              backdropFilter: "blur(40px) saturate(180%)",
+              WebkitBackdropFilter: "blur(40px) saturate(180%)",
+              border: isDark ? "1px solid rgba(255, 255, 255, 0.14)" : "1px solid rgba(255, 255, 255, 0.55)",
               borderRadius: "28px",
-              boxShadow: "0 20px 50px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.5)",
+              boxShadow: "0 20px 50px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.2)",
               padding: "36px",
               width: "100%",
               maxWidth: "460px",
               position: "relative",
+              color: isDark ? "#f5f5f4" : "#111",
             }}
           >
             {/* Close Button */}
             <button
               onClick={onClose}
+              aria-label={t("prod.close")}
               style={{
                 position: "absolute",
                 top: "20px",
                 right: "20px",
                 border: "none",
-                background: "rgba(0,0,0,0.05)",
+                background: isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.06)",
                 borderRadius: "50%",
                 width: "36px",
                 height: "36px",
@@ -138,11 +153,9 @@ export default function ContactModal({ isOpen, onClose, initialName = "", initia
                 alignItems: "center",
                 justifyContent: "center",
                 cursor: "pointer",
-                color: "#333",
+                color: isDark ? "#f5f5f4" : "#333",
                 transition: "background 0.2s ease",
               }}
-              onMouseEnter={(e) => e.currentTarget.style.background = "rgba(0,0,0,0.1)"}
-              onMouseLeave={(e) => e.currentTarget.style.background = "rgba(0,0,0,0.05)"}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -151,7 +164,6 @@ export default function ContactModal({ isOpen, onClose, initialName = "", initia
             </button>
 
             {success ? (
-              /* --- SUCCESS VIEW --- */
               <motion.div
                 initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
@@ -161,8 +173,8 @@ export default function ContactModal({ isOpen, onClose, initialName = "", initia
                   width: "64px",
                   height: "64px",
                   borderRadius: "50%",
-                  background: "rgba(0, 200, 100, 0.1)",
-                  color: "#00b050",
+                  background: "rgba(0, 200, 100, 0.14)",
+                  color: "#22c55e",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -176,171 +188,112 @@ export default function ContactModal({ isOpen, onClose, initialName = "", initia
                   fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
                   fontSize: "20px",
                   fontWeight: "700",
-                  color: "#111",
+                  color: isDark ? "#f5f5f4" : "#111",
                   marginBottom: "8px",
                   letterSpacing: "-0.01em",
                 }}>
-                  Message Sent!
+                  {t("contact.sentSuccess")}
                 </h3>
-                <p style={{
-                  fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
-                  fontSize: "14px",
-                  color: "#555",
-                  lineHeight: "1.5",
-                  marginBottom: "24px",
-                }}>
-                  Thank you for reaching out. We have received your message and will notify you shortly.
-                </p>
                 <button
                   onClick={() => {
                     setSuccess(false);
                     onClose();
                   }}
                   style={{
-                    background: "#000",
-                    color: "#fff",
+                    background: isDark ? "#3b2314" : "#000",
+                    color: isDark ? "#f8f3ed" : "#fff",
                     border: "none",
                     borderRadius: "20px",
                     padding: "10px 24px",
                     fontSize: "14px",
                     fontWeight: "600",
                     cursor: "pointer",
-                    transition: "transform 0.1s ease",
                   }}
                 >
-                  Close
+                  {t("prod.close")}
                 </button>
               </motion.div>
             ) : (
-              /* --- FORM VIEW --- */
               <>
                 <h2 style={{
                   fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
                   fontSize: "24px",
                   fontWeight: "700",
-                  color: "#111",
+                  color: isDark ? "#f5f5f4" : "#111",
                   marginBottom: "6px",
                   letterSpacing: "-0.02em",
                 }}>
-                  Get in Touch
+                  {t("contact.title")}
                 </h2>
                 <p style={{
                   fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
                   fontSize: "14px",
-                  color: "#555",
+                  color: isDark ? "#a1a1aa" : "#555",
                   marginBottom: "24px",
                 }}>
-                  Have questions or want customized items? Send us a message!
+                  {t("contact.subtitle")}
                 </p>
 
                 <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                  {/* Name Input */}
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                    <label style={{ fontSize: "12px", fontWeight: "600", color: "#444" }}>Name</label>
+                    <label style={{ fontSize: "12px", fontWeight: "600", color: isDark ? "#d4d4d8" : "#444" }}>
+                      {t("contact.name")}
+                    </label>
                     <input
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="Your Name"
+                      placeholder={t("contact.name")}
                       disabled={loading}
-                      style={{
-                        padding: "12px 16px",
-                        borderRadius: "14px",
-                        border: "1px solid rgba(0,0,0,0.1)",
-                        background: "rgba(255,255,255,0.5)",
-                        fontSize: "14px",
-                        outline: "none",
-                        transition: "border 0.2s ease, background 0.2s ease",
-                      }}
-                      onFocus={(e) => {
-                        e.target.style.border = "1px solid #000";
-                        e.target.style.background = "#fff";
-                      }}
-                      onBlur={(e) => {
-                        e.target.style.border = "1px solid rgba(0,0,0,0.1)";
-                        e.target.style.background = "rgba(255,255,255,0.5)";
-                      }}
+                      style={baseFieldStyle}
                     />
                   </div>
 
-                  {/* Email Input */}
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                    <label style={{ fontSize: "12px", fontWeight: "600", color: "#444" }}>Email Address</label>
+                    <label style={{ fontSize: "12px", fontWeight: "600", color: isDark ? "#d4d4d8" : "#444" }}>
+                      {t("contact.email")}
+                    </label>
                     <input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="your@email.com"
                       disabled={loading}
-                      style={{
-                        padding: "12px 16px",
-                        borderRadius: "14px",
-                        border: "1px solid rgba(0,0,0,0.1)",
-                        background: "rgba(255,255,255,0.5)",
-                        fontSize: "14px",
-                        outline: "none",
-                        transition: "border 0.2s ease, background 0.2s ease",
-                      }}
-                      onFocus={(e) => {
-                        e.target.style.border = "1px solid #000";
-                        e.target.style.background = "#fff";
-                      }}
-                      onBlur={(e) => {
-                        e.target.style.border = "1px solid rgba(0,0,0,0.1)";
-                        e.target.style.background = "rgba(255,255,255,0.5)";
-                      }}
+                      style={baseFieldStyle}
                     />
                   </div>
 
-                  {/* Message Input */}
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                    <label style={{ fontSize: "12px", fontWeight: "600", color: "#444" }}>Message</label>
+                    <label style={{ fontSize: "12px", fontWeight: "600", color: isDark ? "#d4d4d8" : "#444" }}>
+                      {t("contact.message")}
+                    </label>
                     <textarea
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Write your message here..."
+                      placeholder={t("contact.message")}
                       rows="4"
                       disabled={loading}
-                      style={{
-                        padding: "12px 16px",
-                        borderRadius: "14px",
-                        border: "1px solid rgba(0,0,0,0.1)",
-                        background: "rgba(255,255,255,0.5)",
-                        fontSize: "14px",
-                        outline: "none",
-                        resize: "none",
-                        transition: "border 0.2s ease, background 0.2s ease",
-                      }}
-                      onFocus={(e) => {
-                        e.target.style.border = "1px solid #000";
-                        e.target.style.background = "#fff";
-                      }}
-                      onBlur={(e) => {
-                        e.target.style.border = "1px solid rgba(0,0,0,0.1)";
-                        e.target.style.background = "rgba(255,255,255,0.5)";
-                      }}
+                      style={{ ...baseFieldStyle, resize: "none" }}
                     />
                   </div>
 
-                  {/* Error Message */}
                   {error && (
                     <motion.div
                       initial={{ opacity: 0, y: -5 }}
                       animate={{ opacity: 1, y: 0 }}
-                      style={{ color: "#d32f2f", fontSize: "13px", fontWeight: "500", marginTop: "4px" }}
+                      style={{ color: isDark ? "#fca5a5" : "#d32f2f", fontSize: "13px", fontWeight: "500", marginTop: "4px" }}
                     >
-                      ⚠️ {error}
+                      {error}
                     </motion.div>
                   )}
 
-                  {/* Submit Button */}
                   <button
                     type="submit"
                     disabled={loading}
                     style={{
-                      background: "#000",
-                      color: "#fff",
-                      border: "none",
+                      background: isDark ? "#3b2314" : "#000",
+                      color: isDark ? "#f8f3ed" : "#fff",
+                      border: isDark ? "1px solid rgba(214, 184, 156, 0.3)" : "none",
                       borderRadius: "16px",
                       padding: "14px",
                       fontSize: "15px",
@@ -351,11 +304,9 @@ export default function ContactModal({ isOpen, onClose, initialName = "", initia
                       justifyContent: "center",
                       alignItems: "center",
                       gap: "8px",
-                      boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+                      boxShadow: "0 4px 12px rgba(0,0,0,0.16)",
                       transition: "opacity 0.2s ease",
                     }}
-                    onMouseEnter={(e) => { if(!loading) e.currentTarget.style.opacity = 0.9 }}
-                    onMouseLeave={(e) => { if(!loading) e.currentTarget.style.opacity = 1 }}
                   >
                     {loading ? (
                       <>
@@ -369,17 +320,17 @@ export default function ContactModal({ isOpen, onClose, initialName = "", initia
                           <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line>
                           <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line>
                         </svg>
-                        Sending...
+                        {t("cart.processing")}
                       </>
                     ) : (
-                      "Send Message"
+                      t("contact.send")
                     )}
                   </button>
                 </form>
               </>
             )}
           </motion.div>
-          
+
           <style>{`
             @keyframes spin {
               0% { transform: rotate(0deg); }
@@ -391,3 +342,4 @@ export default function ContactModal({ isOpen, onClose, initialName = "", initia
     </AnimatePresence>
   );
 }
+

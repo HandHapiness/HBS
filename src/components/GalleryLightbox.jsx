@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCustomer } from "@/context/CustomerContext";
+import { useStorefront } from "@/context/StorefrontContext";
 import { formatMoney, getWholesalePrice } from "@/lib/wholesale";
 import {
   getProductVariations,
@@ -43,6 +44,7 @@ function formatDetailLabel(key) {
 
 export default function GalleryLightbox({ product, initialIndex = 0, onClose }) {
   const { openUnlockWholesale, toggleSaved, isInList, offerStatus } = useCustomer();
+  const { t, tLabel, formatUsd, formatWholesaleUsd, isDark } = useStorefront();
 
   // Strictly EXCLUDE the main image (product.image_url) from gallery images
   const images = useMemo(() => {
@@ -234,13 +236,16 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
 
   const effectiveRetailRaw = activeSizeObj?.price || product?.price || "";
   const { currency: activeCurrency, value: activeRetailNum } = parseRetailPrice(effectiveRetailRaw);
-  const effectiveRetailFormatted =
+  // Keep payload prices in base USD so cart & payment APIs convert cleanly
+  const effectiveRetailUsd =
     activeRetailNum > 0 ? formatCurrencyPrice(activeRetailNum, activeCurrency) : effectiveRetailRaw;
+  const effectiveRetailFormatted =
+    activeRetailNum > 0 ? formatUsd(activeRetailNum) : formatUsd(effectiveRetailRaw);
   const effectiveWholesaleNum = activeRetailNum > 0 ? getWholesalePrice(activeRetailNum) : 0;
   const effectiveWholesaleFormatted =
-    effectiveWholesaleNum > 0
-      ? formatCurrencyPrice(effectiveWholesaleNum, activeCurrency)
-      : formatMoney(getWholesalePrice(effectiveRetailRaw));
+    activeRetailNum > 0
+      ? formatWholesaleUsd(activeRetailNum)
+      : formatWholesaleUsd(effectiveRetailRaw || 0);
 
   const totals = useMemo(() => {
     if (stagedItems.length === 0) {
@@ -278,7 +283,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
     const cleanQty = Math.min(999, Math.max(1, parseInt(selectedQty, 10) || 1));
     return {
       ...product,
-      price: effectiveRetailFormatted || product.price,
+      price: effectiveRetailUsd || product.price,
       selectedSize: selectedSize || "",
       selectedColor: selectedColor || "",
       colorHex: activeColorObj?.hex || "",
@@ -447,7 +452,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
           onClick={onClose}
         >
           <motion.div
-            className="gl-shell"
+            className={`gl-shell ${isDark ? "dark" : ""}`}
             role="dialog"
             aria-modal="true"
             aria-label={product.title}
@@ -463,7 +468,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                 <div className="gl-mobile-title">{product.title}</div>
                 {images.length > 0 && (
                   <div className="gl-mobile-counter">
-                    {activeIdx + 1} / {images.length} gallery photos
+                    {activeIdx + 1} / {images.length} {t("prod.gallery")}
                   </div>
                 )}
               </div>
@@ -471,7 +476,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                 type="button"
                 className="gl-close-btn"
                 onClick={onClose}
-                aria-label="Close gallery"
+                aria-label={t("prod.close")}
               >
                 ×
               </button>
@@ -674,7 +679,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                         <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                         <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                       </svg>
-                      {effectiveWholesaleFormatted} wholesale
+                      {effectiveWholesaleFormatted} {t("prod.wholesale")}
                     </span>
                   )}
                 </div>
@@ -682,7 +687,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                 {/* Specifics (NO description) */}
                 {specifics.length > 0 && (
                   <div className="gl-specifics-card">
-                    <div className="gl-section-label">Specifics</div>
+                    <div className="gl-section-label">{t("prod.specifics")}</div>
                     <div className="gl-specifics-grid">
                       {specifics.map((row) => (
                         <div key={row.label} className="gl-spec-item">
@@ -698,7 +703,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                 {variations.sizes.length > 0 && (
                   <div className="gl-field-block">
                     <div className="gl-section-label">
-                      Size{selectedSize ? `: ${selectedSize}` : ""}
+                      {t("prod.size")}{selectedSize ? `: ${selectedSize}` : ""}
                     </div>
                     <div className="gl-sizes-wrap">
                       {variations.sizes.map((s) => {
@@ -715,7 +720,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                             className={`gl-size-btn ${active ? "active" : ""}`}
                           >
                             <span>{s.abbr || label}</span>
-                            {hasPriceDiff && <span className="gl-size-price">{s.price}</span>}
+                            {hasPriceDiff && <span className="gl-size-price">{formatUsd(s.price)}</span>}
                           </button>
                         );
                       })}
@@ -727,7 +732,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                 {variations.colors.length > 0 && (
                   <div className="gl-field-block">
                     <div className="gl-section-label">
-                      Color{selectedColor ? `: ${selectedColor}` : ""}
+                      {t("prod.color")}{selectedColor ? `: ${selectedColor}` : ""}
                     </div>
                     <div className="gl-colors-wrap">
                       {variations.colors.map((c) => {
@@ -761,7 +766,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                         onChange={(e) => setItemNote(e.target.value)}
                         placeholder={
                           variations.personalizationPrompt ||
-                          "Add color, name, or custom note..."
+                          t("prod.notePlaceholder")
                         }
                         maxLength={220}
                         className="gl-note-input"
@@ -773,7 +778,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                       onClick={() => setShowNoteField(true)}
                       className="gl-add-note-link"
                     >
-                      + Add color or personalization note
+                      + {t("prod.notePlaceholder").replace("...", "")}
                     </button>
                   )}
                 </div>
@@ -806,7 +811,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                       onClick={handleStageVariation}
                       className="gl-stage-btn"
                     >
-                      + Add variation{selectedQty > 1 ? ` (×${selectedQty})` : ""}
+                      + {t("prod.addVariation")}{selectedQty > 1 ? ` (×${selectedQty})` : ""}
                     </button>
                   )}
                 </div>
@@ -816,14 +821,14 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                   <div className="gl-staged-card">
                     <div className="gl-staged-head">
                       <span>
-                        Selected ({totals.variationCount} var · {totals.totalUnits} pcs)
+                        {t("prod.variants")} ({totals.variationCount} · {totals.totalUnits} {t("prod.qty")})
                       </span>
                       <button
                         type="button"
                         onClick={() => setStagedItems([])}
                         className="gl-clear-btn"
                       >
-                        Clear
+                        {t("cart.clearCart")}
                       </button>
                     </div>
                     {stagedItems.map((it) => {
@@ -839,7 +844,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                               />
                             )}
                             <span className="gl-staged-name">
-                              {[it.selectedSize, it.selectedColor].filter(Boolean).join(" · ") || "Standard"}
+                              {[it.selectedSize, it.selectedColor].filter(Boolean).join(" · ") || t("prod.standard")}
                             </span>
                             {it.note && <span className="gl-staged-note">{it.note}</span>}
                           </div>
@@ -863,7 +868,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                             </div>
                             {rowTotal > 0 && (
                               <span className="gl-staged-price">
-                                {formatCurrencyPrice(rowTotal, rp.currency)}
+                                {formatUsd(rowTotal)}
                               </span>
                             )}
                             <button
@@ -874,7 +879,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                                 )
                               }
                               className="gl-remove-row"
-                              aria-label="Remove variation"
+                              aria-label={t("cart.remove")}
                             >
                               ×
                             </button>
@@ -885,10 +890,10 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                     {totals.retailTotal > 0 && (
                       <div className="gl-staged-total">
                         <span>
-                          Retail: <strong>{formatCurrencyPrice(totals.retailTotal, totals.currency)}</strong>
+                          {t("prod.retailPrice")}: <strong>{formatUsd(totals.retailTotal)}</strong>
                         </span>
-                        <span style={{ color: "#3b2314" }}>
-                          Wholesale: <strong>{formatCurrencyPrice(totals.wholesaleTotal, totals.currency)}</strong>
+                        <span className="gl-staged-wholesale-lbl">
+                          {t("prod.wholesale")}: <strong>{formatUsd(totals.wholesaleTotal)}</strong>
                         </span>
                       </div>
                     )}
@@ -906,16 +911,16 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                   className="gl-btn-buy"
                 >
                   {totals.totalUnits > 1
-                    ? `${cmsButtons.buyNow} (${totals.totalUnits})`
-                    : cmsButtons.buyNow}
+                    ? `${tLabel(cmsButtons.buyNow)} (${totals.totalUnits})`
+                    : tLabel(cmsButtons.buyNow)}
                 </button>
                 <button
                   type="button"
                   onClick={handleUnlockWholesale}
                   title={
                     offerStatus?.isPromoActive
-                      ? `Unlock 50% off wholesale ($${offerStatus.minOrder} min)`
-                      : `Wholesale 50% off ($${offerStatus?.minOrder || 100} min order)`
+                      ? `Unlock 50% off wholesale (${formatUsd(offerStatus.minOrder)} min)`
+                      : `Wholesale 50% off (${formatUsd(offerStatus?.minOrder || 100)} min order)`
                   }
                   className="gl-btn-wholesale"
                 >
@@ -925,8 +930,8 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                   </svg>
                   <span>
                     {totals.wholesaleTotal > 0
-                      ? `Unlock ${formatCurrencyPrice(totals.wholesaleTotal, totals.currency)}${totals.totalUnits > 1 ? ` (${totals.totalUnits})` : ""}`
-                      : "Unlock 50%"}
+                      ? `${t("prod.unlock50")} (${formatUsd(totals.wholesaleTotal)})${totals.totalUnits > 1 ? ` · ${totals.totalUnits}` : ""}`
+                      : t("prod.unlock50")}
                   </span>
                 </button>
               </div>
@@ -1638,6 +1643,98 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                 height: 46px;
                 font-size: 13px;
               }
+            }
+
+            .gl-staged-wholesale-lbl {
+              color: #3b2314;
+            }
+
+            /* Dark Mode Support (preserves #3b2314 / #d6b89c branded colors) */
+            .gl-shell.dark {
+              background: #141418;
+              border-color: rgba(255, 255, 255, 0.12);
+            }
+            .gl-shell.dark .gl-info-col {
+              background: #141418;
+              color: #f5f5f4;
+            }
+            .gl-shell.dark .gl-info-topbar,
+            .gl-shell.dark .gl-cta-footer,
+            .gl-shell.dark .gl-mobile-topbar {
+              background: #18181e;
+              border-color: rgba(255, 255, 255, 0.09);
+            }
+            .gl-shell.dark .gl-eyebrow,
+            .gl-shell.dark .gl-add-note-link {
+              color: #d6b89c;
+            }
+            .gl-shell.dark .gl-title,
+            .gl-shell.dark .gl-price-retail,
+            .gl-shell.dark .gl-mobile-title,
+            .gl-shell.dark .gl-qty-val,
+            .gl-shell.dark .gl-staged-name,
+            .gl-shell.dark .gl-staged-price,
+            .gl-shell.dark .gl-spec-val {
+              color: #f5f5f4;
+            }
+            .gl-shell.dark .gl-section-label,
+            .gl-shell.dark .gl-spec-key,
+            .gl-shell.dark .gl-mobile-counter,
+            .gl-shell.dark .gl-staged-total {
+              color: #a1a1aa;
+            }
+            .gl-shell.dark .gl-price-wholesale {
+              color: #e9d5c0;
+              background: rgba(214, 184, 156, 0.14);
+            }
+            .gl-shell.dark .gl-specifics-card,
+            .gl-shell.dark .gl-staged-card {
+              background: #1c1c23;
+              border-color: rgba(255, 255, 255, 0.09);
+            }
+            .gl-shell.dark .gl-staged-row {
+              background: #23232c;
+            }
+            .gl-shell.dark .gl-staged-head,
+            .gl-shell.dark .gl-staged-wholesale-lbl {
+              color: #d6b89c;
+            }
+            .gl-shell.dark .gl-staged-note {
+              background: rgba(59, 35, 20, 0.35);
+              color: #e9d5c0;
+              border-color: rgba(214, 184, 156, 0.25);
+            }
+            .gl-shell.dark .gl-icon-btn,
+            .gl-shell.dark .gl-close-btn,
+            .gl-shell.dark .gl-size-btn,
+            .gl-shell.dark .gl-note-input,
+            .gl-shell.dark .gl-qty-btn,
+            .gl-shell.dark .gl-mini-stepper button {
+              background: #22222a;
+              color: #f5f5f4;
+              border-color: rgba(255, 255, 255, 0.14);
+            }
+            .gl-shell.dark .gl-size-btn.active {
+              background: #f5f5f4;
+              color: #111115;
+              border-color: #f5f5f4;
+            }
+            .gl-shell.dark .gl-qty-control,
+            .gl-shell.dark .gl-mini-stepper {
+              background: #2a2a34;
+            }
+            .gl-shell.dark .gl-stage-btn {
+              background: rgba(59, 35, 20, 0.35);
+              border-color: rgba(214, 184, 156, 0.32);
+              color: #f3e4d4;
+            }
+            .gl-shell.dark .gl-btn-buy {
+              background: #f5f5f4;
+              color: #111115;
+            }
+            .gl-shell.dark .gl-color-swatch.active {
+              border-color: #f5f5f4;
+              box-shadow: 0 0 0 2.5px #141418 inset, 0 2px 8px rgba(0, 0, 0, 0.5);
             }
           `}</style>
         </motion.div>

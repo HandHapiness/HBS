@@ -52,16 +52,48 @@
   animation: dialog-content-in 0.15s ease-out;
 }
 
-:root {
+:root,
+html[data-theme="light"] {
   --background: #ffffff;
   --foreground: #171717;
+  --hbs-page-bg: #f6f6f7;
+  --hbs-surface: #ffffff;
+  --hbs-surface-2: #f4f4f5;
+  --hbs-surface-glass: rgba(255, 255, 255, 0.92);
+  --hbs-border: rgba(0, 0, 0, 0.1);
+  --hbs-text: #111111;
+  --hbs-text-muted: #666666;
+  --hbs-brand: #3b2314;
+  --hbs-brand-soft: #3b2314;
+  --hbs-accent-bg: #3b2314;
+  --hbs-accent-text: #f8f3ed;
+  --hbs-input-bg: #ffffff;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html[data-theme="dark"] {
+  --background: #0a0a0c;
+  --foreground: #f5f5f4;
+  --hbs-page-bg: #0a0a0c;
+  --hbs-surface: #141418;
+  --hbs-surface-2: #1c1c22;
+  --hbs-surface-glass: rgba(18, 18, 24, 0.92);
+  --hbs-border: rgba(255, 255, 255, 0.14);
+  --hbs-text: #f5f5f4;
+  --hbs-text-muted: #a1a1aa;
+  --hbs-brand: #3b2314;
+  --hbs-brand-soft: #d6b89c;
+  --hbs-accent-bg: #3b2314;
+  --hbs-accent-text: #f8f3ed;
+  --hbs-input-bg: #18181f;
+
+  /* Adapt storefront pill buttons for black canvas while preserving brand accent */
+  --hbs-btn-bg: rgba(26, 26, 32, 0.94);
+  --hbs-btn-text: #f4f4f5;
+  --hbs-btn-border: rgba(255, 255, 255, 0.18);
+  --hbs-btn-hover-bg: #3b2314;
+  --hbs-btn-hover-text: #f8f3ed;
+  --hbs-nav-text: #f4f4f5;
+  color-scheme: dark;
 }
 
 html,
@@ -85,6 +117,7 @@ body {
   font-family: Arial, Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 *,
@@ -98,8 +131,3 @@ a {
   text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
-}

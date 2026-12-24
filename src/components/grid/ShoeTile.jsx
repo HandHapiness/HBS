@@ -16,8 +16,12 @@ import {
     getProductVariations,
     formatSizesLine,
     parseRetailPrice,
-    formatCurrencyPrice,
 } from "@/lib/productVariations";
+import {
+    DEFAULT_CURRENCY_RATES,
+    convertAndFormatUsd,
+    convertWholesaleUsd,
+} from "@/lib/currency";
 
 const toOptimizedWebp = (url) => {
     if (!url) return "";
@@ -53,6 +57,9 @@ export function ShoeTile({
     priceFontSize,
     onOpenGallery,
     galleryOpen = false,
+    isDark = false,
+    currency = "USD",
+    currencyRates = null,
 }) {
     const ref = useRef();
     const imageRef = useRef();
@@ -86,16 +93,17 @@ export function ShoeTile({
     );
     const extraColorCount = Math.max(0, variations.colors.length - MAX_VISIBLE_SWATCHES);
 
-    const { currency: priceCurrency, value: priceNumeric } = useMemo(
+    const { value: priceNumeric } = useMemo(
         () => parseRetailPrice(data.price),
         [data.price]
     );
+    const activeRates = currencyRates || DEFAULT_CURRENCY_RATES;
     const hasPrice = priceNumeric > 0 || Boolean(data.price);
     const formattedRetailPrice = priceNumeric > 0
-        ? formatCurrencyPrice(priceNumeric, priceCurrency)
+        ? convertAndFormatUsd(priceNumeric, currency, activeRates)
         : String(data.price || "");
     const formattedWholesalePrice = priceNumeric > 0
-        ? formatCurrencyPrice(priceNumeric * 0.5, priceCurrency)
+        ? convertWholesaleUsd(priceNumeric, currency, activeRates)
         : "";
 
     // Animation Refs
@@ -508,7 +516,7 @@ export function ShoeTile({
                             position={[-priceGapX, 0, 0]}
                             fontSize={priceFont}
                             fontWeight={700}
-                            color="#111111"
+                            color={isDark ? "#f5f5f4" : "#111111"}
                             anchorY="top"
                             anchorX="right"
                             fillOpacity={1}
@@ -525,7 +533,7 @@ export function ShoeTile({
                                     <planeGeometry args={[0.076 * lockScale, 0.062 * lockScale]} />
                                     <meshBasicMaterial
                                         ref={lockBodyMatRef}
-                                        color="#6b5546"
+                                        color={isDark ? "#d6b89c" : "#6b5546"}
                                         transparent
                                         opacity={0.75}
                                     />
@@ -536,7 +544,7 @@ export function ShoeTile({
                                     />
                                     <meshBasicMaterial
                                         ref={lockShackleMatRef}
-                                        color="#6b5546"
+                                        color={isDark ? "#d6b89c" : "#6b5546"}
                                         transparent
                                         opacity={0.75}
                                     />
@@ -548,7 +556,7 @@ export function ShoeTile({
                                 position={[lockOffsetX + 0.07 * lockScale, -priceFont * 0.07, 0]}
                                 fontSize={wholesaleFont}
                                 fontWeight={600}
-                                color="#6b5546"
+                                color={isDark ? "#d6b89c" : "#6b5546"}
                                 anchorY="top"
                                 anchorX="left"
                                 fillOpacity={0.72}
@@ -584,9 +592,9 @@ export function ShoeTile({
                                                 ref={(el) => {
                                                     swatchBorderMatRefs.current[cIdx] = el;
                                                 }}
-                                                color="#333333"
+                                                color={isDark ? "#a1a1aa" : "#333333"}
                                                 transparent
-                                                opacity={0.45}
+                                                opacity={isDark ? 0.65 : 0.45}
                                             />
                                         </mesh>
                                     </group>
@@ -598,7 +606,7 @@ export function ShoeTile({
                                     position={[swatchStartX + visibleColors.length * swatchStep - swatchRadius * 0.35, 0, 0]}
                                     fontSize={sizesFont * 0.9}
                                     fontWeight={600}
-                                    color="#555555"
+                                    color={isDark ? "#d4d4d8" : "#555555"}
                                     anchorY="middle"
                                     anchorX="left"
                                     fillOpacity={0.75}
@@ -616,7 +624,7 @@ export function ShoeTile({
                             position={[0, sizesRowY, 0]}
                             fontSize={sizesFont}
                             fontWeight={600}
-                            color="#444444"
+                            color={isDark ? "#d4d4d8" : "#444444"}
                             anchorY="top"
                             anchorX="center"
                             maxWidth={titleMaxWidth}
@@ -634,7 +642,7 @@ export function ShoeTile({
                         fontWeight={600}
                         lineHeight={1.22}
                         textAlign="center"
-                        color="#111111"
+                        color={isDark ? "#f5f5f4" : "#111111"}
                         anchorY="top"
                         anchorX="center"
                         maxWidth={titleMaxWidth}
@@ -648,7 +656,7 @@ export function ShoeTile({
                             position={[0, skuOffsetY, 0]}
                             fontSize={skuFont}
                             textAlign="center"
-                            color="#666666"
+                            color={isDark ? "#a1a1aa" : "#666666"}
                             anchorY="top"
                             anchorX="center"
                             fillOpacity={0}

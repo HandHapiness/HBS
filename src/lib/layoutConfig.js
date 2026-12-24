@@ -199,6 +199,10 @@ export function buildButtonColorCss(raw) {
       --hbs-accent-text: ${c.accentText};
       --hbs-nav-text: ${c.navText};
     }
+    html[data-theme="dark"] {
+      --hbs-accent-bg: ${c.accentBg};
+      --hbs-accent-text: ${c.accentText};
+    }
   `;
 }
 

@@ -45,6 +45,7 @@ extend({ TopographyMaterial });
 
 export function TopologyBackground({
   isZoomedIn = false,
+  isDark = false,
   quality = 1,
   color = "#e0e0e0",
   opacity = 0.4,
@@ -184,8 +185,20 @@ export function TopologyBackground({
 
     materialRef.current.uTime += delta * (speed / 0.05); // Normalize speed
     materialRef.current.uResolution.set(planeWidth, planeHeight);
-    materialRef.current.uColor.set(color);
-    materialRef.current.uLineOpacity = opacity;
+    if (isDark) {
+      const darkSafeColor = new THREE.Color(color);
+      const lum = 0.299 * darkSafeColor.r + 0.587 * darkSafeColor.g + 0.114 * darkSafeColor.b;
+      if (lum < 0.25) {
+        darkSafeColor.set("#3f3f46");
+      } else if (lum > 0.72) {
+        darkSafeColor.multiplyScalar(0.32);
+      }
+      materialRef.current.uColor.copy(darkSafeColor);
+      materialRef.current.uLineOpacity = Math.min(opacity, 0.28);
+    } else {
+      materialRef.current.uColor.set(color);
+      materialRef.current.uLineOpacity = opacity;
+    }
     materialRef.current.uScale = scale;
     materialRef.current.uLineThickness = lineThickness;
     materialRef.current.uPattern = getBgPatternIndex(pattern);
@@ -212,7 +225,7 @@ export function TopologyBackground({
   if (quality < 0.5) {
     return (
       <Plane args={[planeWidth, planeHeight]} position={[0, 0, -15]} renderOrder={-1}>
-        <meshBasicMaterial color="#e8e8e8" />
+        <meshBasicMaterial color={isDark ? "#121216" : "#e8e8e8"} />
       </Plane>
     );
   }

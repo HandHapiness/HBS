@@ -236,7 +236,12 @@ export default async function handler(req, res) {
   }
 
   const rawFolder = Array.isArray(req.query.folder) ? req.query.folder[0] : req.query.folder;
-  const targetFolder = rawFolder === "backgrounds" ? "backgrounds" : "bags";
+  const targetFolder =
+    rawFolder === "backgrounds"
+      ? "backgrounds"
+      : rawFolder === "branding"
+        ? "branding"
+        : "bags";
   const allowedExts = targetFolder === "backgrounds" ? BG_ALLOWED_EXTS : BAG_ALLOWED_EXTS;
 
   // ALWAYS use os.tmpdir() (/tmp) because public/ is read-only on Vercel

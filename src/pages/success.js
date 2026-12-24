@@ -2,10 +2,12 @@ import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
+import { useStorefront } from "@/context/StorefrontContext";
 
 export default function SuccessPage() {
   const router = useRouter();
   const { session_id, gateway, token, order_number } = router.query;
+  const { t, isDark } = useStorefront();
   const [status, setStatus] = useState("confirming"); // confirming | paid | error
   const [orderNumber, setOrderNumber] = useState("");
   const [errMsg, setErrMsg] = useState("");
@@ -71,7 +73,9 @@ export default function SuccessPage() {
       <div
         style={{
           minHeight: "100vh",
-          background: "radial-gradient(circle at center, #ffffff 0%, #f4f4f4 100%)",
+          background: isDark
+            ? "radial-gradient(circle at center, #141418 0%, #0a0a0c 100%)"
+            : "radial-gradient(circle at center, #ffffff 0%, #f4f4f4 100%)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -83,21 +87,28 @@ export default function SuccessPage() {
           style={{
             maxWidth: "480px",
             width: "100%",
-            background: "rgba(255, 255, 255, 0.92)",
+            background: isDark ? "rgba(20, 20, 24, 0.92)" : "rgba(255, 255, 255, 0.92)",
             backdropFilter: "blur(20px)",
             WebkitBackdropFilter: "blur(20px)",
             borderRadius: "24px",
             padding: "40px",
             textAlign: "center",
-            border: "1px solid rgba(0,0,0,0.08)",
-            boxShadow: "0 20px 50px rgba(0, 0, 0, 0.06)",
+            border: isDark ? "1px solid rgba(255,255,255,0.09)" : "1px solid rgba(0,0,0,0.08)",
+            boxShadow: isDark ? "0 20px 50px rgba(0, 0, 0, 0.5)" : "0 20px 50px rgba(0, 0, 0, 0.06)",
           }}
         >
           <div
             style={{
               width: "72px",
               height: "72px",
-              background: status === "error" ? "#fef2f2" : "#e8f8f0",
+              background:
+                status === "error"
+                  ? isDark
+                    ? "rgba(220,38,38,0.18)"
+                    : "#fef2f2"
+                  : isDark
+                  ? "rgba(34,197,94,0.18)"
+                  : "#e8f8f0",
               borderRadius: "50%",
               display: "flex",
               alignItems: "center",
@@ -106,15 +117,15 @@ export default function SuccessPage() {
             }}
           >
             {status === "error" ? (
-              <span style={{ fontSize: "30px", color: "#dc2626" }}>!</span>
+              <span style={{ fontSize: "30px", color: isDark ? "#fca5a5" : "#dc2626" }}>!</span>
             ) : (
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke={isDark ? "#4ade80" : "#22c55e"} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="20 6 9 17 4 12" />
               </svg>
             )}
           </div>
 
-          <h1 style={{ fontSize: "24px", fontWeight: "700", color: "#111", margin: "0 0 12px" }}>
+          <h1 style={{ fontSize: "24px", fontWeight: "700", color: isDark ? "#f5f5f4" : "#111", margin: "0 0 12px" }}>
             {status === "confirming"
               ? "Confirming Payment..."
               : status === "error"
@@ -123,12 +134,24 @@ export default function SuccessPage() {
           </h1>
 
           {orderNumber && (
-            <div style={{ display: "inline-block", marginBottom: "14px", padding: "5px 12px", borderRadius: "999px", background: "#f4efe9", color: "#3b2314", fontSize: "12.5px", fontWeight: "700" }}>
+            <div
+              style={{
+                display: "inline-block",
+                marginBottom: "14px",
+                padding: "5px 12px",
+                borderRadius: "999px",
+                background: isDark ? "rgba(59,35,20,0.48)" : "#f4efe9",
+                color: isDark ? "#d6b89c" : "#3b2314",
+                border: isDark ? "1px solid rgba(214,184,156,0.28)" : "none",
+                fontSize: "12.5px",
+                fontWeight: "700",
+              }}
+            >
               Order #{orderNumber}
             </div>
           )}
 
-          <p style={{ fontSize: "14px", lineHeight: "1.6", color: "#666", margin: "0 0 28px" }}>
+          <p style={{ fontSize: "14px", lineHeight: "1.6", color: isDark ? "#a1a1aa" : "#666", margin: "0 0 28px" }}>
             {status === "confirming"
               ? "Please wait a moment while we finalize your payment confirmation."
               : status === "error"
@@ -140,8 +163,8 @@ export default function SuccessPage() {
             href="/"
             style={{
               display: "inline-block",
-              background: "#111",
-              color: "#fff",
+              background: "#3b2314",
+              color: "#f8f3ed",
               textDecoration: "none",
               fontSize: "14px",
               fontWeight: "600",
@@ -149,7 +172,7 @@ export default function SuccessPage() {
               borderRadius: "14px",
             }}
           >
-            Continue Browsing
+            {t("nav.home")}
           </Link>
         </div>
       </div>

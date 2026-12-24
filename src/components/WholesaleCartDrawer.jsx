@@ -3,7 +3,8 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCustomer } from "@/context/CustomerContext";
-import { formatCountdown, formatMoney, getWholesalePrice, parsePriceNumber } from "@/lib/wholesale";
+import { useStorefront } from "@/context/StorefrontContext";
+import { formatCountdown, getWholesalePrice, parsePriceNumber } from "@/lib/wholesale";
 import { normalizeColorHex } from "@/lib/productVariations";
 
 function formatGuestExpiry(expiresAt, nowMs) {
@@ -36,6 +37,8 @@ export default function WholesaleCartDrawer() {
     setAuthModalOpen,
     placeOrder,
   } = useCustomer();
+
+  const { isDark, t, currency, formatUsd } = useStorefront();
 
   const [placing, setPlacing] = useState(false);
   const [orderErr, setOrderErr] = useState("");
@@ -78,6 +81,7 @@ export default function WholesaleCartDrawer() {
         shippingAddress: customer?.shippingAddress || "",
         notes: orderNote.trim(),
         acceptedPolicies: true,
+        currency,
       });
     } catch (err) {
       setOrderErr(err.message || "Could not start Stripe checkout");
@@ -95,6 +99,14 @@ export default function WholesaleCartDrawer() {
     }
   };
 
+  const surfaceBg = isDark ? "#121216" : "#ffffff";
+  const footerBg = isDark ? "#18181f" : "#fafafa";
+  const cardBorder = isDark ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(0,0,0,0.07)";
+  const primaryText = isDark ? "#f5f5f4" : "#111111";
+  const mutedText = isDark ? "#a1a1aa" : "#666666";
+  const brandText = isDark ? "#d6b89c" : "#3b2314";
+  const inputBg = isDark ? "#1e1e26" : "#ffffff";
+
   return (
     <AnimatePresence>
       {cartDrawerOpen && (
@@ -107,7 +119,7 @@ export default function WholesaleCartDrawer() {
             position: "fixed",
             inset: 0,
             zIndex: 1150,
-            background: "rgba(0, 0, 0, 0.25)",
+            background: isDark ? "rgba(0, 0, 0, 0.6)" : "rgba(0, 0, 0, 0.25)",
             backdropFilter: "blur(8px)",
             display: "flex",
             justifyContent: "flex-end",
@@ -124,42 +136,56 @@ export default function WholesaleCartDrawer() {
               maxWidth: "420px",
               height: "100dvh",
               maxHeight: "100%",
-              background: "#fff",
-              boxShadow: "-12px 0 40px rgba(0,0,0,0.12)",
+              background: surfaceBg,
+              color: primaryText,
+              boxShadow: isDark ? "-12px 0 48px rgba(0,0,0,0.6)" : "-12px 0 40px rgba(0,0,0,0.12)",
               display: "flex",
               flexDirection: "column",
               fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
             }}
           >
             {/* Header */}
-            <div style={{ padding: "18px 20px", borderBottom: "1px solid rgba(0,0,0,0.08)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ padding: "18px 20px", borderBottom: cardBorder, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
-                <h2 style={{ margin: 0, fontSize: "17px", fontWeight: "700", color: "#111" }}>
-                  Wholesale Cart (50% Off)
+                <h2 style={{ margin: 0, fontSize: "17px", fontWeight: "700", color: primaryText }}>
+                  {t("cart.title")} ({t("prod.wholesaleOff")})
                 </h2>
-                <span style={{ fontSize: "12px", color: "#666" }}>
-                  {cartSummary.totalQty} item(s){isGuestCart && cart.length > 0 ? ` · Guest cart (${guestTimeLeft} left)` : ""}
+                <span style={{ fontSize: "12px", color: mutedText }}>
+                  {t("cart.guestSubtitle", { count: cartSummary.totalQty })}
+                  {isGuestCart && cart.length > 0 ? ` · ${guestTimeLeft}` : ""}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setCartDrawerOpen(false)}
-                aria-label="Close cart"
-                style={{ width: "34px", height: "34px", borderRadius: "50%", border: "none", background: "#f2f2f2", color: "#111", cursor: "pointer", fontSize: "20px", display: "flex", alignItems: "center", justifyContent: "center" }}
+                aria-label={t("prod.close")}
+                style={{
+                  width: "34px",
+                  height: "34px",
+                  borderRadius: "50%",
+                  border: "none",
+                  background: isDark ? "#272730" : "#f2f2f2",
+                  color: primaryText,
+                  cursor: "pointer",
+                  fontSize: "20px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
               >
                 ×
               </button>
             </div>
 
-            {/* Countdown Banner */}
-            <div style={{ padding: "13px 20px", background: offerStatus.isPromoActive ? "#3b2314" : "#27272a", color: "#fff" }}>
+            {/* Countdown Banner (Branded Leather Brown) */}
+            <div style={{ padding: "13px 20px", background: offerStatus.isPromoActive ? "#3b2314" : "#27272a", color: "#f8f3ed" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px", fontSize: "11.5px", gap: "8px" }}>
                 <span style={{ fontWeight: "600", letterSpacing: "0.03em" }}>
                   {isGuestCart
-                    ? "TEMPORARY CART · SAVED 2 HOURS"
+                    ? t("cart.guestBannerTitle")
                     : offerStatus.isPromoActive
-                    ? "7-DAY WELCOME OFFER ACTIVE"
-                    : "STANDARD WHOLESALE TIER"}
+                    ? t("auth.welcomeBadge")
+                    : t("nav.wholesaleAccount")}
                 </span>
                 {isGuestCart ? (
                   <span style={{ fontFamily: "monospace", fontWeight: "700", background: "rgba(255,255,255,0.16)", padding: "2px 7px", borderRadius: "6px", flexShrink: 0 }}>
@@ -175,8 +201,11 @@ export default function WholesaleCartDrawer() {
               </div>
               <div style={{ fontSize: "12px", opacity: 0.92 }}>
                 {cartSummary.meetsMinimum
-                  ? `Minimum unlocked ($${cartSummary.minOrder}) — you save ${formatMoney(cartSummary.savings)}!`
-                  : `Add ${formatMoney(cartSummary.remainingToMin)} more (wholesale) to reach your $${cartSummary.minOrder} minimum.`}
+                  ? t("cart.minReached", { min: formatUsd(cartSummary.minOrder) })
+                  : t("cart.unlockMoreSavings", {
+                      remaining: formatUsd(cartSummary.remainingToMin),
+                      min: formatUsd(cartSummary.minOrder),
+                    })}
               </div>
               <div style={{ height: "6px", background: "rgba(255,255,255,0.2)", borderRadius: "999px", overflow: "hidden", marginTop: "8px" }}>
                 <div style={{ height: "100%", width: `${cartSummary.progressPct}%`, background: cartSummary.meetsMinimum ? "#4ade80" : "#fbbf24", transition: "width 0.25s ease" }} />
@@ -186,20 +215,20 @@ export default function WholesaleCartDrawer() {
             {/* Items */}
             <div style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", padding: "16px 20px", display: "flex", flexDirection: "column", gap: "12px" }}>
               {orderErr && (
-                <div style={{ padding: "12px", borderRadius: "12px", background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", fontSize: "12.5px" }}>
+                <div style={{ padding: "12px", borderRadius: "12px", background: isDark ? "rgba(220,38,38,0.18)" : "#fef2f2", border: isDark ? "1px solid rgba(248,113,113,0.35)" : "1px solid #fecaca", color: isDark ? "#fca5a5" : "#b91c1c", fontSize: "12.5px" }}>
                   {orderErr}
                 </div>
               )}
 
               {isGuestCart && cart.length > 0 && (
-                <div style={{ padding: "10px 12px", borderRadius: "11px", background: "#faf5f0", border: "1px solid rgba(59,35,20,0.14)", fontSize: "11.5px", color: "#3b2314", lineHeight: 1.45 }}>
-                  Items stay in your temporary cart for <strong>2 hours</strong> without an account. Sign in or create an account when you&apos;re ready to checkout.
+                <div style={{ padding: "10px 12px", borderRadius: "11px", background: isDark ? "rgba(59,35,20,0.32)" : "#faf5f0", border: isDark ? "1px solid rgba(214,184,156,0.24)" : "1px solid rgba(59,35,20,0.14)", fontSize: "11.5px", color: brandText, lineHeight: 1.45 }}>
+                  {t("cart.guestBannerBody")}
                 </div>
               )}
 
               {cart.length === 0 ? (
-                <div style={{ textAlign: "center", color: "#555", padding: "44px 16px", fontSize: "13.5px", display: "flex", flexDirection: "column", alignItems: "center", gap: "14px" }}>
-                  <div style={{ width: "52px", height: "52px", borderRadius: "50%", background: "#f4f1ee", color: "#3b2314", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <div style={{ textAlign: "center", color: mutedText, padding: "44px 16px", fontSize: "13.5px", display: "flex", flexDirection: "column", alignItems: "center", gap: "14px" }}>
+                  <div style={{ width: "52px", height: "52px", borderRadius: "50%", background: isDark ? "rgba(59,35,20,0.4)" : "#f4f1ee", color: brandText, display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
                       <line x1="3" y1="6" x2="21" y2="6" />
@@ -207,12 +236,10 @@ export default function WholesaleCartDrawer() {
                     </svg>
                   </div>
                   <div style={{ lineHeight: 1.5 }}>
-                    <strong style={{ color: "#111", display: "block", fontSize: "15px", marginBottom: "4px" }}>
-                      Your cart is empty
+                    <strong style={{ color: primaryText, display: "block", fontSize: "15px", marginBottom: "4px" }}>
+                      {t("cart.emptyTitle")}
                     </strong>
-                    {isGuestCart
-                      ? "Add any product to your cart — no account needed. Guest items stay saved for 2 hours."
-                      : <>Select any product and click <strong>Add to Cart</strong> or <strong>Unlock 50%</strong> to add it.</>}
+                    {t("cart.emptyBody")}
                   </div>
                   {isGuestCart && (
                     <div style={{ display: "flex", gap: "8px", width: "100%", maxWidth: "280px", marginTop: "4px" }}>
@@ -226,15 +253,15 @@ export default function WholesaleCartDrawer() {
                           flex: 1,
                           padding: "11px 12px",
                           borderRadius: "10px",
-                          border: "1px solid #d4d4d8",
-                          background: "#fff",
-                          color: "#111",
+                          border: isDark ? "1px solid rgba(255,255,255,0.16)" : "1px solid #d4d4d8",
+                          background: isDark ? "#1e1e26" : "#fff",
+                          color: primaryText,
                           fontSize: "13px",
                           fontWeight: "600",
                           cursor: "pointer",
                         }}
                       >
-                        Sign In
+                        {t("auth.tabSignIn")}
                       </button>
                       <button
                         type="button"
@@ -248,13 +275,13 @@ export default function WholesaleCartDrawer() {
                           borderRadius: "10px",
                           border: "none",
                           background: "#3b2314",
-                          color: "#fff",
+                          color: "#f8f3ed",
                           fontSize: "13px",
                           fontWeight: "600",
                           cursor: "pointer",
                         }}
                       >
-                        Register
+                        {t("auth.tabCreate")}
                       </button>
                     </div>
                   )}
@@ -266,42 +293,57 @@ export default function WholesaleCartDrawer() {
                   const itemKey = `${item.key || item.sku || item.title}-${idx}`;
                   const draftVal = noteDrafts[itemKey] !== undefined ? noteDrafts[itemKey] : (item.note || "");
                   return (
-                    <div key={itemKey} style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "10px", border: "1px solid rgba(0,0,0,0.07)", borderRadius: "12px" }}>
+                    <div key={itemKey} style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "10px", border: cardBorder, background: isDark ? "#18181f" : "#ffffff", borderRadius: "12px" }}>
                       <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-                        <img src={item.image_url} alt="" style={{ width: "56px", height: "56px", borderRadius: "8px", objectFit: "cover", background: "#f4f4f4", flexShrink: 0 }} />
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={item.image_url} alt="" style={{ width: "56px", height: "56px", borderRadius: "8px", objectFit: "cover", background: isDark ? "#23232c" : "#f4f4f4", flexShrink: 0 }} />
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: "12.5px", fontWeight: "600", color: "#111", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <div style={{ fontSize: "12.5px", fontWeight: "600", color: primaryText, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {item.title}
                           </div>
-                          {item.sku && <div style={{ fontSize: "10.5px", color: "#888" }}>SKU: {item.sku}</div>}
+                          {item.sku && <div style={{ fontSize: "10.5px", color: mutedText }}>{t("prod.sku")}: {item.sku}</div>}
                           {(item.selectedSize || item.selectedColor) && (
                             <div style={{ display: "flex", gap: "5px", flexWrap: "wrap", marginTop: "3px" }}>
                               {item.selectedSize && (
-                                <span style={{ fontSize: "10px", fontWeight: "600", background: "#f3f4f6", color: "#333", padding: "2px 6px", borderRadius: "5px" }}>
-                                  Size: {item.selectedSize}
+                                <span style={{ fontSize: "10px", fontWeight: "600", background: isDark ? "#272732" : "#f3f4f6", color: isDark ? "#e4e4e7" : "#333", padding: "2px 6px", borderRadius: "5px" }}>
+                                  {t("prod.size")}: {item.selectedSize}
                                 </span>
                               )}
                               {item.selectedColor && (
-                                <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "10px", fontWeight: "600", background: "#faf5f0", color: "#3b2314", padding: "2px 6px", borderRadius: "5px", border: "1px solid rgba(59,35,20,0.16)" }}>
-                                  <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: normalizeColorHex(item.selectedColor), border: "1px solid rgba(0,0,0,0.25)" }} />
+                                <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "10px", fontWeight: "600", background: isDark ? "rgba(59,35,20,0.4)" : "#faf5f0", color: brandText, padding: "2px 6px", borderRadius: "5px", border: isDark ? "1px solid rgba(214,184,156,0.25)" : "1px solid rgba(59,35,20,0.16)" }}>
+                                  <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: normalizeColorHex(item.selectedColor), border: "1px solid rgba(255,255,255,0.28)" }} />
                                   {item.selectedColor}
                                 </span>
                               )}
                             </div>
                           )}
                           <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: "12px" }}>
-                            <span style={{ fontWeight: "700", color: "#3b2314" }}>{formatMoney(wholesale)}</span>
-                            <span style={{ color: "#999", textDecoration: "line-through", fontSize: "11px" }}>{formatMoney(retail)}</span>
+                            <span style={{ fontWeight: "700", color: brandText }}>{formatUsd(wholesale)}</span>
+                            <span style={{ color: mutedText, textDecoration: "line-through", fontSize: "11px" }}>{formatUsd(retail)}</span>
                           </div>
                         </div>
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "6px" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: "4px", background: "#f3f3f3", borderRadius: "8px", padding: "2px" }}>
-                            <button type="button" onClick={() => updateCartQty(item, (item.qty || 1) - 1)} style={qtyBtnStyle} aria-label="Decrease quantity">−</button>
-                            <span style={{ fontSize: "12.5px", fontWeight: "700", color: "#111", minWidth: "20px", textAlign: "center" }}>{item.qty || 1}</span>
-                            <button type="button" onClick={() => updateCartQty(item, (item.qty || 1) + 1)} style={qtyBtnStyle} aria-label="Increase quantity">+</button>
+                          <div style={{ display: "flex", alignItems: "center", gap: "4px", background: isDark ? "#272730" : "#f3f3f3", borderRadius: "8px", padding: "2px" }}>
+                            <button
+                              type="button"
+                              onClick={() => updateCartQty(item, (item.qty || 1) - 1)}
+                              style={{ ...qtyBtnStyle, background: isDark ? "#18181f" : "#fff", color: primaryText }}
+                              aria-label="Decrease quantity"
+                            >
+                              −
+                            </button>
+                            <span style={{ fontSize: "12.5px", fontWeight: "700", color: primaryText, minWidth: "20px", textAlign: "center" }}>{item.qty || 1}</span>
+                            <button
+                              type="button"
+                              onClick={() => updateCartQty(item, (item.qty || 1) + 1)}
+                              style={{ ...qtyBtnStyle, background: isDark ? "#18181f" : "#fff", color: primaryText }}
+                              aria-label="Increase quantity"
+                            >
+                              +
+                            </button>
                           </div>
-                          <button type="button" onClick={() => removeFromCart(item)} style={{ border: "none", background: "transparent", color: "#dc2626", fontSize: "11px", cursor: "pointer" }}>
-                            Remove
+                          <button type="button" onClick={() => removeFromCart(item)} style={{ border: "none", background: "transparent", color: isDark ? "#f87171" : "#dc2626", fontSize: "11px", cursor: "pointer" }}>
+                            {t("cart.remove")}
                           </button>
                         </div>
                       </div>
@@ -315,7 +357,7 @@ export default function WholesaleCartDrawer() {
                             e.currentTarget.blur();
                           }
                         }}
-                        placeholder="Add color or personalization note for this item..."
+                        placeholder={t("prod.notePlaceholder")}
                         maxLength={300}
                         style={{
                           width: "100%",
@@ -323,9 +365,9 @@ export default function WholesaleCartDrawer() {
                           padding: "6px 9px",
                           fontSize: "11.5px",
                           borderRadius: "8px",
-                          border: "1px solid rgba(0,0,0,0.1)",
-                          background: item.note ? "#fffaf5" : "#fafafa",
-                          color: "#222",
+                          border: isDark ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(0,0,0,0.1)",
+                          background: isDark ? "#121216" : item.note ? "#fffaf5" : "#fafafa",
+                          color: primaryText,
                           outline: "none",
                         }}
                       />
@@ -336,65 +378,69 @@ export default function WholesaleCartDrawer() {
             </div>
 
             {/* Footer totals */}
-            <div style={{ padding: "16px 22px", paddingBottom: "max(16px, env(safe-area-inset-bottom))", borderTop: "1px solid rgba(0,0,0,0.08)", background: "#fafafa", display: "flex", flexDirection: "column", gap: "10px" }}>
+            <div style={{ padding: "16px 22px", paddingBottom: "max(16px, env(safe-area-inset-bottom))", borderTop: cardBorder, background: footerBg, display: "flex", flexDirection: "column", gap: "10px" }}>
               {cart.length > 0 && (
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                  <label style={{ fontSize: "11px", fontWeight: "600", color: "#555" }}>
-                    Order Note / Preferred Colors or Personalization
+                  <label style={{ fontSize: "11px", fontWeight: "600", color: mutedText }}>
+                    {t("cart.orderNotes")}
                   </label>
                   <textarea
                     rows={2}
                     value={orderNote}
                     onChange={(e) => setOrderNote(e.target.value)}
-                    placeholder="e.g. Colors preferred, custom name/monogram, sizing request..."
+                    placeholder={t("cart.orderNotesPlaceholder")}
                     maxLength={480}
                     style={{
                       width: "100%",
                       boxSizing: "border-box",
                       padding: "8px 10px",
                       borderRadius: "9px",
-                      border: "1px solid rgba(0,0,0,0.12)",
+                      border: isDark ? "1px solid rgba(255,255,255,0.14)" : "1px solid rgba(0,0,0,0.12)",
                       fontSize: "12px",
                       resize: "none",
                       outline: "none",
-                      background: "#fff",
-                      color: "#111",
+                      background: inputBg,
+                      color: primaryText,
                     }}
                   />
                 </div>
               )}
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12.5px", color: "#666" }}>
-                <span>Retail Value</span>
-                <span style={{ textDecoration: "line-through" }}>{formatMoney(cartSummary.retailTotal)}</span>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12.5px", color: mutedText }}>
+                <span>{t("cart.retailSubtotal")}</span>
+                <span style={{ textDecoration: "line-through" }}>{formatUsd(cartSummary.retailTotal)}</span>
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12.5px", color: "#15803d", fontWeight: "600" }}>
-                <span>50% Wholesale Savings</span>
-                <span>−{formatMoney(cartSummary.savings)}</span>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12.5px", color: isDark ? "#4ade80" : "#15803d", fontWeight: "600" }}>
+                <span>{t("prod.wholesaleOff")}</span>
+                <span>−{formatUsd(cartSummary.savings)}</span>
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "16px", fontWeight: "700", color: "#111" }}>
-                <span>Wholesale Total</span>
-                <span>{formatMoney(cartSummary.wholesaleTotal)}</span>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "16px", fontWeight: "700", color: primaryText }}>
+                <span>{t("cart.wholesaleSubtotal")}</span>
+                <span>{formatUsd(cartSummary.wholesaleTotal)}</span>
               </div>
               {cart.length > 0 && (
                 <div
                   style={{
                     fontSize: "11.5px",
                     lineHeight: 1.45,
-                    color: cartSummary.totalQty > 20 ? "#92400e" : "#3b2314",
-                    background: cartSummary.totalQty > 20 ? "#fffbeb" : "#faf5f0",
-                    border: cartSummary.totalQty > 20 ? "1px solid #fde68a" : "1px solid #eadfd2",
+                    color: cartSummary.totalQty > 20 ? (isDark ? "#fcd34d" : "#92400e") : brandText,
+                    background: cartSummary.totalQty > 20
+                      ? (isDark ? "rgba(245,158,11,0.14)" : "#fffbeb")
+                      : (isDark ? "rgba(59,35,20,0.34)" : "#faf5f0"),
+                    border: cartSummary.totalQty > 20
+                      ? (isDark ? "1px solid rgba(252,211,77,0.3)" : "1px solid #fde68a")
+                      : (isDark ? "1px solid rgba(214,184,156,0.22)" : "1px solid #eadfd2"),
                     borderRadius: "10px",
                     padding: "8px 10px",
                   }}
                 >
-                  <strong>Handling Time:</strong>{" "}
+                  <strong>{t("prod.shipping")}:</strong>{" "}
                   {cartSummary.totalQty > 20
-                    ? `10–15 business days for wholesale orders over 20 units (${cartSummary.totalQty} units in cart).`
-                    : "3–5 business days (orders over 20 units require 10–15 business days handling)."}
+                    ? `10–15 business days (${cartSummary.totalQty} units)`
+                    : "3–5 business days (>20 units: 10–15 days)"}
                 </div>
               )}
               {!isGuestCart && cart.length > 0 && (
-                <div style={{ fontSize: "12px", color: "#222", background: "#fff", border: "1px solid rgba(0,0,0,0.1)", borderRadius: "10px", padding: "9px 10px" }}>
+                <div style={{ fontSize: "12px", color: primaryText, background: inputBg, border: cardBorder, borderRadius: "10px", padding: "9px 10px" }}>
                   <label style={{ display: "flex", alignItems: "flex-start", gap: "8px", cursor: "pointer", lineHeight: 1.4 }}>
                     <input
                       type="checkbox"
@@ -405,22 +451,22 @@ export default function WholesaleCartDrawer() {
                       }}
                       style={{ marginTop: "2px", accentColor: "#3b2314", cursor: "pointer", flexShrink: 0 }}
                     />
-                    <span>I have already read and accept the Shipping Policy and Return Policy.</span>
+                    <span>I have read and accept the {t("nav.shipping")} &amp; {t("nav.returns")}.</span>
                   </label>
                   <div style={{ marginTop: "5px", marginLeft: "22px", fontSize: "11px", display: "flex", gap: "10px", flexWrap: "wrap" }}>
                     <Link
                       href="/shipping-policy"
                       onClick={() => setCartDrawerOpen(false)}
-                      style={{ color: "#3b2314", fontWeight: "600", textDecoration: "underline" }}
+                      style={{ color: brandText, fontWeight: "600", textDecoration: "underline" }}
                     >
-                      Shipping Policy
+                      {t("nav.shipping")}
                     </Link>
                     <Link
                       href="/return-policy"
                       onClick={() => setCartDrawerOpen(false)}
-                      style={{ color: "#3b2314", fontWeight: "600", textDecoration: "underline" }}
+                      style={{ color: brandText, fontWeight: "600", textDecoration: "underline" }}
                     >
-                      Return Policy
+                      {t("nav.returns")}
                     </Link>
                   </div>
                 </div>
@@ -431,8 +477,8 @@ export default function WholesaleCartDrawer() {
                     type="button"
                     onClick={handleCheckout}
                     style={{
-                      background: "#111",
-                      color: "#fff",
+                      background: "#3b2314",
+                      color: "#f8f3ed",
                       border: "none",
                       borderRadius: "12px",
                       padding: "13px",
@@ -441,9 +487,7 @@ export default function WholesaleCartDrawer() {
                       cursor: "pointer",
                     }}
                   >
-                    {cartSummary.meetsMinimum
-                      ? `Checkout — Sign In / Register (${formatMoney(cartSummary.wholesaleTotal)})`
-                      : `Sign In / Create Account to Checkout`}
+                    {t("cart.signInToCheckout")} ({formatUsd(cartSummary.wholesaleTotal)})
                   </button>
                   <button
                     type="button"
@@ -451,7 +495,7 @@ export default function WholesaleCartDrawer() {
                     style={{
                       border: "none",
                       background: "transparent",
-                      color: "#3b2314",
+                      color: brandText,
                       fontSize: "12px",
                       fontWeight: "600",
                       textDecoration: "underline",
@@ -459,7 +503,7 @@ export default function WholesaleCartDrawer() {
                       padding: "2px 0",
                     }}
                   >
-                    Already have an account? Sign In
+                    {t("auth.tabSignIn")}
                   </button>
                 </>
               ) : (
@@ -468,8 +512,12 @@ export default function WholesaleCartDrawer() {
                   disabled={!cartSummary.meetsMinimum || !acceptedPolicies || placing}
                   onClick={handleCheckout}
                   style={{
-                    background: cartSummary.meetsMinimum && acceptedPolicies ? "#111" : "#d4d4d8",
-                    color: "#fff",
+                    background: cartSummary.meetsMinimum && acceptedPolicies
+                      ? "#3b2314"
+                      : isDark
+                        ? "#2c2c34"
+                        : "#d4d4d8",
+                    color: "#f8f3ed",
                     border: "none",
                     borderRadius: "12px",
                     padding: "13px",
@@ -479,21 +527,21 @@ export default function WholesaleCartDrawer() {
                   }}
                 >
                   {placing
-                    ? "Redirecting to Stripe..."
+                    ? t("cart.processing")
                     : cartSummary.meetsMinimum
-                    ? `Pay with Stripe (${formatMoney(cartSummary.wholesaleTotal)})`
-                    : `Reach $${cartSummary.minOrder} Min to Unlock Checkout`}
+                    ? `${t("cart.checkoutWholesale")} (${formatUsd(cartSummary.wholesaleTotal)})`
+                    : t("cart.unlockMoreSavings", {
+                        remaining: formatUsd(cartSummary.remainingToMin),
+                        min: formatUsd(cartSummary.minOrder),
+                      })}
                 </button>
               )}
-              <div style={{ textAlign: "center", fontSize: "11px", color: "#777" }}>
-                Secure payment powered by Stripe · Orders confirmed after payment
-              </div>
               <Link
                 href="/account"
                 onClick={() => setCartDrawerOpen(false)}
-                style={{ textAlign: "center", fontSize: "12px", color: "#555", textDecoration: "underline" }}
+                style={{ textAlign: "center", fontSize: "12px", color: mutedText, textDecoration: "underline" }}
               >
-                Open Buyer Dashboard (Orders, Watchlist &amp; Support)
+                {t("nav.myAccount")}
               </Link>
             </div>
           </motion.aside>

@@ -2,7 +2,10 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCustomer } from "@/context/CustomerContext";
+import { useStorefront } from "@/context/StorefrontContext";
 import { SMART_COLLECTION_NAMES as COLLECTION_NAMES } from "@/lib/smartCollections";
+import { SUPPORTED_LANGUAGES } from "@/lib/i18n";
+import { SUPPORTED_CURRENCIES } from "@/lib/currency";
 
 // Top-Right mobile hamburger menu & Bottom-Left icon-only Cart + Account buttons
 export default function MobileMenus({
@@ -19,6 +22,18 @@ export default function MobileMenus({
     setAuthModalOpen,
     openUnlockWholesale,
   } = useCustomer();
+
+  const {
+    isDark,
+    toggleTheme,
+    language,
+    setLanguage,
+    currency,
+    setCurrency,
+    preferences,
+    t,
+    tLabel,
+  } = useStorefront();
 
   const cartQty = cartSummary?.totalQty || 0;
 
@@ -50,13 +65,20 @@ export default function MobileMenus({
     openUnlockWholesale(null);
   };
 
+  const enabledLangs = SUPPORTED_LANGUAGES.filter((l) =>
+    (preferences?.enabledLanguages || ["en", "fr", "ar", "es", "de"]).includes(l.code)
+  );
+  const enabledCurrencies = SUPPORTED_CURRENCIES.filter((c) =>
+    (preferences?.enabledCurrencies || ["USD", "EUR", "GBP", "AED"]).includes(c.code)
+  );
+
   return (
     <>
-      {/* Top-Right Hamburger Button (mobile <= 900px) */}
+      {/* Top-Right Hamburger Button (mobile <= 1060px) */}
       <button
         type="button"
         className="mobile-hamburger mobile-hamburger-top"
-        aria-label="Open header menu"
+        aria-label={t("header.openMenu")}
         aria-expanded={openMenu === "top"}
         onClick={() => setOpenMenu((cur) => (cur === "top" ? null : "top"))}
       >
@@ -68,7 +90,7 @@ export default function MobileMenus({
         <button
           type="button"
           className="mobile-icon-btn mobile-icon-cart"
-          aria-label={`Open cart (${cartQty} items)`}
+          aria-label={`${t("nav.cart")} (${cartQty})`}
           onClick={handleCart}
         >
           <CartIcon />
@@ -79,7 +101,7 @@ export default function MobileMenus({
           <Link
             href="/account"
             className="mobile-icon-btn mobile-icon-account"
-            aria-label="Go to your account"
+            aria-label={t("nav.myAccount")}
             onClick={closeAll}
           >
             <AccountIcon />
@@ -89,7 +111,7 @@ export default function MobileMenus({
           <button
             type="button"
             className="mobile-icon-btn mobile-icon-account"
-            aria-label="Sign in or register"
+            aria-label={t("nav.account")}
             onClick={handleAccount}
           >
             <AccountIcon />
@@ -111,7 +133,7 @@ export default function MobileMenus({
               position: "fixed",
               inset: 0,
               zIndex: 1200,
-              background: "rgba(0, 0, 0, 0.34)",
+              background: isDark ? "rgba(0, 0, 0, 0.56)" : "rgba(0, 0, 0, 0.34)",
               backdropFilter: "blur(6px)",
               WebkitBackdropFilter: "blur(6px)",
               display: "flex",
@@ -131,31 +153,85 @@ export default function MobileMenus({
               className="mobile-menu-panel"
             >
               <div className="mobile-menu-header">
-                <span>Menu & Policies</span>
+                <span>{t("nav.allPolicies")}</span>
                 <button
                   type="button"
                   onClick={closeAll}
                   className="mobile-menu-close"
-                  aria-label="Close menu"
+                  aria-label={t("header.closeMenu")}
                 >
                   ×
                 </button>
               </div>
 
+              {/* Theme, Language & Currency Preferences */}
+              {(preferences?.allowDarkMode ||
+                (preferences?.allowLanguageSwitch && enabledLangs.length > 1) ||
+                (preferences?.allowCurrencySwitch && enabledCurrencies.length > 1)) && (
+                <div className="mobile-menu-section">
+                  <div className="mobile-menu-section-title">
+                    {t("prefs.language")} · {t("prefs.currency")} · {t("prefs.appearance")}
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" }}>
+                    {preferences?.allowLanguageSwitch && enabledLangs.length > 1 && (
+                      <select
+                        aria-label={t("prefs.language")}
+                        value={language}
+                        onChange={(e) => setLanguage(e.target.value)}
+                        className="mobile-menu-select"
+                      >
+                        {enabledLangs.map((langObj) => (
+                          <option key={langObj.code} value={langObj.code}>
+                            {langObj.short} — {langObj.nativeName}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+
+                    {preferences?.allowCurrencySwitch && enabledCurrencies.length > 1 && (
+                      <select
+                        aria-label={t("prefs.currency")}
+                        value={currency}
+                        onChange={(e) => setCurrency(e.target.value)}
+                        className="mobile-menu-select"
+                      >
+                        {enabledCurrencies.map((cur) => (
+                          <option key={cur.code} value={cur.code}>
+                            {cur.code} ({cur.symbol.trim()})
+                          </option>
+                        ))}
+                      </select>
+                    )}
+
+                    {preferences?.allowDarkMode && (
+                      <button
+                        type="button"
+                        onClick={toggleTheme}
+                        className="mobile-menu-pill"
+                        style={{ height: "32px", gap: "6px" }}
+                      >
+                        <span>{isDark ? "☀️" : "🌙"}</span>
+                        <span>{isDark ? t("theme.light") : t("theme.dark")}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Primary actions: Chat, Account, Cart */}
               <div className="mobile-menu-section">
-                <div className="mobile-menu-section-title">Customer</div>
+                <div className="mobile-menu-section-title">{t("nav.account")}</div>
                 <div className="mobile-menu-btn-row">
                   <button type="button" onClick={handleChat} className="mobile-menu-pill">
-                    Chat with us
+                    {t("nav.chatWithUs")}
                   </button>
                   {customer ? (
                     <Link href="/account" onClick={closeAll} className="mobile-menu-pill">
-                      Account
+                      {t("nav.myAccount")}
                     </Link>
                   ) : (
                     <button type="button" onClick={handleAccount} className="mobile-menu-pill">
-                      Account
+                      {t("nav.account")}
                     </button>
                   )}
                   <button
@@ -163,14 +239,14 @@ export default function MobileMenus({
                     onClick={handleCart}
                     className="mobile-menu-pill mobile-menu-accent"
                   >
-                    Cart ({cartQty})
+                    {t("nav.cart")} ({cartQty})
                   </button>
                 </div>
               </div>
 
               {/* Collections */}
               <div className="mobile-menu-section">
-                <div className="mobile-menu-section-title">Collections</div>
+                <div className="mobile-menu-section-title">{t("nav.collections")}</div>
                 <div className="mobile-menu-list">
                   {COLLECTION_NAMES.map((name, idx) => {
                     const active = activeCollectionIdx === idx;
@@ -181,7 +257,7 @@ export default function MobileMenus({
                         onClick={() => handleSelectCollection(idx)}
                         className={`mobile-menu-item ${active ? "active" : ""}`}
                       >
-                        <span>{name}</span>
+                        <span>{tLabel(name)}</span>
                         {active && <span aria-hidden="true">•</span>}
                       </button>
                     );
@@ -191,42 +267,42 @@ export default function MobileMenus({
 
               {/* Contact & Wholesale */}
               <div className="mobile-menu-section">
-                <div className="mobile-menu-section-title">Store</div>
+                <div className="mobile-menu-section-title">{t("nav.wholesale50")}</div>
                 <div className="mobile-menu-btn-row">
                   <button type="button" onClick={handleChat} className="mobile-menu-pill">
-                    Contact Us
+                    {t("nav.contact")}
                   </button>
                   <button
                     type="button"
                     onClick={handleWholesale}
                     className="mobile-menu-pill mobile-menu-accent"
                   >
-                    Wholesale 50%
+                    {t("nav.wholesale50")}
                   </button>
                 </div>
               </div>
 
               {/* Policies & Help */}
               <div className="mobile-menu-section" style={{ borderBottom: "none", paddingBottom: 0 }}>
-                <div className="mobile-menu-section-title">Trust, Help &amp; Policies</div>
+                <div className="mobile-menu-section-title">{t("nav.allPolicies")}</div>
                 <div className="mobile-menu-btn-row">
                   <Link href="/reviews" onClick={closeAll} className="mobile-menu-pill mobile-menu-accent">
-                    Reviews (4.8 ★)
+                    {t("nav.reviews")} (4.8 ★)
                   </Link>
                   <Link href="/faq" onClick={closeAll} className="mobile-menu-pill">
-                    FAQ
+                    {t("nav.faq")}
                   </Link>
                   <Link href="/shipping-policy" onClick={closeAll} className="mobile-menu-pill">
-                    Shipping Policy
+                    {t("nav.shipping")}
                   </Link>
                   <Link href="/return-policy" onClick={closeAll} className="mobile-menu-pill">
-                    Return Policy
+                    {t("nav.returns")}
                   </Link>
                   <Link href="/privacy-policy" onClick={closeAll} className="mobile-menu-pill">
-                    Privacy Policy
+                    {t("nav.privacy")}
                   </Link>
                   <Link href="/become-a-partner" onClick={closeAll} className="mobile-menu-pill mobile-menu-accent">
-                    Become a Partner
+                    {t("nav.becomePartner")}
                   </Link>
                 </div>
               </div>
@@ -254,9 +330,9 @@ export default function MobileMenus({
           transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
         }
         .mobile-hamburger:hover {
-          background: var(--hbs-btn-hover-bg, #2c1a0e);
+          background: var(--hbs-btn-hover-bg, #3b2314);
           color: var(--hbs-btn-hover-text, #ffffff);
-          border-color: var(--hbs-btn-hover-bg, #2c1a0e);
+          border-color: var(--hbs-btn-hover-bg, #3b2314);
         }
         .mobile-hamburger-top {
           top: 13px;
@@ -289,9 +365,9 @@ export default function MobileMenus({
           transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
         }
         .mobile-icon-btn:hover {
-          background: var(--hbs-btn-hover-bg, #2c1a0e);
+          background: var(--hbs-btn-hover-bg, #3b2314);
           color: var(--hbs-btn-hover-text, #ffffff);
-          border-color: var(--hbs-btn-hover-bg, #2c1a0e);
+          border-color: var(--hbs-btn-hover-bg, #3b2314);
         }
         .mobile-icon-cart {
           background: var(--hbs-accent-bg, #3b2314);
@@ -311,14 +387,14 @@ export default function MobileMenus({
           height: 17px;
           padding: 0 4px;
           border-radius: 999px;
-          background: #111111;
-          color: #ffffff;
+          background: ${isDark ? "#f5f5f4" : "#111111"};
+          color: ${isDark ? "#111111" : "#ffffff"};
           font-size: 10px;
           font-weight: 700;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          border: 1.5px solid #fff;
+          border: 1.5px solid ${isDark ? "#0a0a0c" : "#ffffff"};
         }
         .mobile-account-dot {
           position: absolute;
@@ -331,21 +407,21 @@ export default function MobileMenus({
           border: 1.5px solid #fff;
         }
         .mobile-menu-panel {
-          width: min(320px, calc(100vw - 24px));
-          max-height: calc(100vh - 140px);
+          width: min(330px, calc(100vw - 24px));
+          max-height: calc(100vh - 110px);
           overflow-y: auto;
-          background: rgba(255, 255, 255, 0.97);
+          background: ${isDark ? "rgba(20, 20, 26, 0.97)" : "rgba(255, 255, 255, 0.97)"};
           backdrop-filter: blur(24px);
           -webkit-backdrop-filter: blur(24px);
-          border: 1px solid rgba(0, 0, 0, 0.08);
+          border: ${isDark ? "1px solid rgba(255, 255, 255, 0.14)" : "1px solid rgba(0, 0, 0, 0.08)"};
           border-radius: 18px;
-          box-shadow: 0 18px 48px rgba(0, 0, 0, 0.18);
+          box-shadow: ${isDark ? "0 18px 48px rgba(0, 0, 0, 0.55)" : "0 18px 48px rgba(0, 0, 0, 0.18)"};
           padding: 16px;
           display: flex;
           flex-direction: column;
           gap: 12px;
           font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-          color: #111;
+          color: ${isDark ? "#f5f5f4" : "#111"};
         }
         .mobile-menu-header {
           display: flex;
@@ -353,17 +429,17 @@ export default function MobileMenus({
           justify-content: space-between;
           font-size: 13.5px;
           font-weight: 700;
-          color: #111;
+          color: ${isDark ? "#f5f5f4" : "#111"};
           padding-bottom: 10px;
-          border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+          border-bottom: ${isDark ? "1px solid rgba(255, 255, 255, 0.1)" : "1px solid rgba(0, 0, 0, 0.08)"};
         }
         .mobile-menu-close {
           width: 28px;
           height: 28px;
           border: none;
           border-radius: 50%;
-          background: #f2f2f2;
-          color: #111;
+          background: ${isDark ? "#27272f" : "#f2f2f2"};
+          color: ${isDark ? "#f5f5f4" : "#111"};
           font-size: 18px;
           line-height: 1;
           display: flex;
@@ -376,14 +452,26 @@ export default function MobileMenus({
           flex-direction: column;
           gap: 8px;
           padding-bottom: 12px;
-          border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+          border-bottom: ${isDark ? "1px solid rgba(255, 255, 255, 0.08)" : "1px solid rgba(0, 0, 0, 0.06)"};
         }
         .mobile-menu-section-title {
           font-size: 10px;
           font-weight: 700;
           text-transform: uppercase;
           letter-spacing: 0.08em;
-          color: #666;
+          color: ${isDark ? "#d6b89c" : "#666"};
+        }
+        .mobile-menu-select {
+          height: 32px;
+          padding: 0 10px;
+          border-radius: 999px;
+          border: 1px solid var(--hbs-btn-border, #dcdcdc);
+          background: var(--hbs-btn-bg, #ffffff);
+          color: var(--hbs-btn-text, #222222);
+          font-size: 11.5px;
+          font-weight: 600;
+          outline: none;
+          cursor: pointer;
         }
         .mobile-menu-btn-row {
           display: flex;
@@ -407,9 +495,9 @@ export default function MobileMenus({
           white-space: nowrap;
         }
         .mobile-menu-pill:hover {
-          background: var(--hbs-btn-hover-bg, #2c1a0e);
+          background: var(--hbs-btn-hover-bg, #3b2314);
           color: var(--hbs-btn-hover-text, #ffffff);
-          border-color: var(--hbs-btn-hover-bg, #2c1a0e);
+          border-color: var(--hbs-btn-hover-bg, #3b2314);
         }
         .mobile-menu-accent {
           background: var(--hbs-accent-bg, #3b2314);
@@ -427,9 +515,9 @@ export default function MobileMenus({
           justify-content: space-between;
           padding: 8px 10px;
           border-radius: 10px;
-          border: 1px solid rgba(0, 0, 0, 0.08);
-          background: #f8f8f8;
-          color: #222;
+          border: ${isDark ? "1px solid rgba(255, 255, 255, 0.1)" : "1px solid rgba(0, 0, 0, 0.08)"};
+          background: ${isDark ? "#1e1e26" : "#f8f8f8"};
+          color: ${isDark ? "#f5f5f4" : "#222"};
           font-size: 12px;
           font-weight: 500;
           cursor: pointer;
@@ -441,7 +529,7 @@ export default function MobileMenus({
           border-color: var(--hbs-accent-bg, #3b2314);
           font-weight: 600;
         }
-        @media (max-width: 900px) {
+        @media (max-width: 1060px) {
           .mobile-hamburger-top {
             display: inline-flex;
           }
@@ -507,4 +595,3 @@ function AccountIcon() {
     </svg>
   );
 }
-

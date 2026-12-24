@@ -10,6 +10,7 @@ import {
   sanitizeButtonColors,
 } from "@/lib/layoutConfig";
 import { normalizeWholesaleMinOrder } from "@/lib/wholesale";
+import { DEFAULT_PREFERENCES, sanitizePreferences } from "@/lib/currency";
 
 const CONTENT_FILE = path.resolve(process.cwd(), "backend/content.json");
 const REPO_OWNER = process.env.GITHUB_REPO_OWNER || "HandHapiness";
@@ -24,6 +25,7 @@ const DEFAULT_CONTENT = {
     tagline: "Est. 2018",
     quoteText: "HANDMADE",
     logoUrl: "/logo.jpg",
+    darkLogoUrl: "",
   },
   buttons: {
     buyNow: "Buy Now",
@@ -41,6 +43,7 @@ const DEFAULT_CONTENT = {
   grid: { ...DEFAULT_CONFIG },
   layout: { ...DEFAULT_LAYOUT },
   buttonColors: { ...DEFAULT_BUTTON_COLORS },
+  preferences: { ...DEFAULT_PREFERENCES },
   footer: {
     copyright: "© 2026 handmadebestseller. All rights reserved.",
     links: [
@@ -75,6 +78,7 @@ function mergeDefaults(parsed) {
     grid: sanitizeGridConfig(parsed?.grid, DEFAULT_CONTENT.grid),
     layout: sanitizeLayout(parsed?.layout),
     buttonColors: sanitizeButtonColors(parsed?.buttonColors),
+    preferences: sanitizePreferences(parsed?.preferences),
     footer: { ...DEFAULT_CONTENT.footer, ...(parsed?.footer || {}) },
     stripe: { ...DEFAULT_CONTENT.stripe, ...(parsed?.stripe || {}) },
     wholesale: sanitizeWholesaleConfig(parsed?.wholesale),
