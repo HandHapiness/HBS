@@ -43,7 +43,16 @@ function formatDetailLabel(key) {
 }
 
 export default function GalleryLightbox({ product, initialIndex = 0, onClose }) {
-  const { openUnlockWholesale, toggleSaved, isInList, offerStatus } = useCustomer();
+  const {
+    openUnlockWholesale,
+    toggleSaved,
+    isInList,
+    offerStatus,
+    addToCart,
+    addManyToCart,
+    setCartDrawerOpen,
+    isGuestCart,
+  } = useCustomer();
   const { t, tLabel, formatUsd, formatWholesaleUsd, isDark } = useStorefront();
 
   // Strictly EXCLUDE the main image (product.image_url) from gallery images
@@ -119,10 +128,13 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
   const [buyNowOpen, setBuyNowOpen] = useState(false);
   const [buyNowItems, setBuyNowItems] = useState([]);
   const [actionError, setActionError] = useState("");
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [addedToCart, setAddedToCart] = useState(false);
 
   const touchStartX = useRef(null);
   const touchStartY = useRef(null);
   const clickTimerRef = useRef(null);
+  const addedTimerRef = useRef(null);
 
   const isSaved = product ? isInList(product, "saved") : false;
   const isWatched = product ? isInList(product, "watchlist") : false;
@@ -181,6 +193,11 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
       setStagedItems([]);
       setBuyNowOpen(false);
       setActionError("");
+      if (addedTimerRef.current) {
+        clearTimeout(addedTimerRef.current);
+        addedTimerRef.current = null;
+      }
+      setAddedToCart(false);
     });
     return () => {
       cancelled = true;
@@ -362,6 +379,42 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
     if (itemsList.length === 0) return;
     setBuyNowItems(itemsList);
     setBuyNowOpen(true);
+  };
+
+  const handleAddToCart = async () => {
+    if (!product || addingToCart) return;
+    if (stagedItems.length === 0) {
+      const needsSize = variations.sizes.length > 0 && !selectedSize;
+      const needsColor = variations.colors.length > 0 && !selectedColor;
+      if (needsSize || needsColor) {
+        setActionError(
+          "Please choose the variation (size / color) and quantity you want before adding to cart."
+        );
+        return;
+      }
+    }
+    setActionError("");
+    const itemsList = getOrderItems();
+    if (itemsList.length === 0) return;
+
+    setAddingToCart(true);
+    try {
+      if (itemsList.length === 1) {
+        await addToCart(itemsList[0], itemsList[0].qty || 1);
+      } else {
+        await addManyToCart(itemsList);
+      }
+      if (stagedItems.length > 0) {
+        setStagedItems([]);
+      }
+      setAddedToCart(true);
+      if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
+      addedTimerRef.current = setTimeout(() => setAddedToCart(false), 4000);
+    } catch (err) {
+      setActionError(err.message || "Could not add item to cart.");
+    } finally {
+      setAddingToCart(false);
+    }
   };
 
   const handleUnlockWholesale = async () => {
@@ -901,10 +954,44 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                 )}
 
                 {actionError && <div className="gl-error-box">{actionError}</div>}
+                {addedToCart && !actionError && (
+                  <div className="gl-added-box">
+                    <span>✓ {isGuestCart ? t("prod.savedFor2h") : t("prod.addedToCart")}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose?.();
+                        setCartDrawerOpen(true);
+                      }}
+                      className="gl-view-cart-btn"
+                    >
+                      {t("nav.cart")} →
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Sticky Bottom Order Actions */}
               <div className="gl-cta-footer">
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  disabled={addingToCart}
+                  className={`gl-btn-cart ${addedToCart ? "is-added" : ""}`}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="9" cy="21" r="1" />
+                    <circle cx="20" cy="21" r="1" />
+                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                  </svg>
+                  <span>
+                    {addedToCart
+                      ? t("prod.addedToCart")
+                      : totals.totalUnits > 1
+                      ? `${t("prod.addToCart")} (${totals.totalUnits})`
+                      : t("prod.addToCart")}
+                  </span>
+                </button>
                 <button
                   type="button"
                   onClick={handleBuyNow}
@@ -1496,17 +1583,62 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
               font-size: 12.5px;
               font-weight: 500;
             }
+            .gl-added-box {
+              background: #f0fdf4;
+              border: 1px solid #86efac;
+              color: #166534;
+              border-radius: 10px;
+              padding: 9px 12px;
+              font-size: 12.5px;
+              font-weight: 600;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 10px;
+            }
+            .gl-view-cart-btn {
+              border: none;
+              border-radius: 8px;
+              background: #15803d;
+              color: #fff;
+              font-size: 11.5px;
+              font-weight: 700;
+              padding: 5px 10px;
+              cursor: pointer;
+              white-space: nowrap;
+            }
             .gl-cta-footer {
-              padding: 14px 20px 18px;
+              padding: 12px 20px 16px;
               border-top: 1px solid rgba(0, 0, 0, 0.08);
               background: #fff;
               display: grid;
               grid-template-columns: 1fr 1fr;
-              gap: 10px;
+              gap: 8px;
               flex-shrink: 0;
             }
+            .gl-btn-cart {
+              height: 44px;
+              border-radius: 12px;
+              border: 1.5px solid #3b2314;
+              background: #f8f3ed;
+              color: #3b2314;
+              font-size: 13px;
+              font-weight: 700;
+              cursor: pointer;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              gap: 6px;
+              transition: background 0.18s ease, color 0.18s ease;
+            }
+            .gl-btn-cart.is-added {
+              background: #15803d;
+              border-color: #15803d;
+              color: #fff;
+            }
+            .gl-btn-cart:disabled { opacity: 0.65; cursor: not-allowed; }
             .gl-btn-buy {
-              height: 46px;
+              height: 44px;
               border-radius: 12px;
               border: none;
               background: #111;
@@ -1521,12 +1653,13 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
             }
             .gl-btn-buy:disabled { opacity: 0.65; cursor: not-allowed; }
             .gl-btn-wholesale {
-              height: 46px;
+              grid-column: 1 / -1;
+              height: 42px;
               border-radius: 12px;
               border: none;
               background: #3b2314;
               color: #f8f3ed;
-              font-size: 13px;
+              font-size: 12.5px;
               font-weight: 700;
               cursor: pointer;
               display: flex;
@@ -1727,6 +1860,21 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
               background: rgba(59, 35, 20, 0.35);
               border-color: rgba(214, 184, 156, 0.32);
               color: #f3e4d4;
+            }
+            .gl-shell.dark .gl-btn-cart {
+              background: rgba(59, 35, 20, 0.45);
+              border-color: rgba(214, 184, 156, 0.42);
+              color: #f8f3ed;
+            }
+            .gl-shell.dark .gl-btn-cart.is-added {
+              background: #15803d;
+              border-color: #16a34a;
+              color: #fff;
+            }
+            .gl-shell.dark .gl-added-box {
+              background: rgba(22, 163, 74, 0.18);
+              border-color: rgba(74, 222, 128, 0.35);
+              color: #86efac;
             }
             .gl-shell.dark .gl-btn-buy {
               background: #f5f5f4;

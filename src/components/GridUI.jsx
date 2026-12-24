@@ -66,8 +66,20 @@ export function UnifiedControlBar({
   const [buyNowOpen, setBuyNowOpen] = useState(false);
   const [buyNowItems, setBuyNowItems] = useState([]);
   const [variationError, setVariationError] = useState("");
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [addedToCart, setAddedToCart] = useState(false);
   const [recInput, setRecInput] = useState("");
-  const { openUnlockWholesale, toggleSaved, isInList, offerStatus } = useCustomer();
+  const addedTimerRef = useRef(null);
+  const {
+    openUnlockWholesale,
+    toggleSaved,
+    isInList,
+    offerStatus,
+    addToCart,
+    addManyToCart,
+    setCartDrawerOpen,
+    isGuestCart,
+  } = useCustomer();
   const { isDark, t, tLabel, formatUsd, formatWholesaleUsd } = useStorefront();
   const isSaved = isInList(activeProductData, "saved");
   const isWatched = isInList(activeProductData, "watchlist");
@@ -136,6 +148,11 @@ export function UnifiedControlBar({
     let cancelled = false;
     Promise.resolve().then(() => {
       if (cancelled) return;
+      if (addedTimerRef.current) {
+        clearTimeout(addedTimerRef.current);
+        addedTimerRef.current = null;
+      }
+      setAddedToCart(false);
       if (!hasActiveSelection || !activeProductData) {
         setShowDescription(false);
         setShowGallery(false);
@@ -327,6 +344,44 @@ export function UnifiedControlBar({
 
     setBuyNowItems(itemsList);
     setBuyNowOpen(true);
+  };
+
+  const handleAddToCartClick = async () => {
+    if (!activeProductData || addingToCart) return;
+
+    if (stagedItems.length === 0) {
+      const needsSize = activeVariations.sizes.length > 0 && !selectedSize;
+      const needsColor = activeVariations.colors.length > 0 && !selectedColor;
+      if (needsSize || needsColor) {
+        setVariationError(
+          "Please choose the variation (size / color) and quantity you want before adding to cart."
+        );
+        return;
+      }
+    }
+
+    setVariationError("");
+    const itemsList = getCheckoutItemsList();
+    if (itemsList.length === 0) return;
+
+    setAddingToCart(true);
+    try {
+      if (itemsList.length === 1) {
+        await addToCart(itemsList[0], itemsList[0].qty || 1);
+      } else {
+        await addManyToCart(itemsList);
+      }
+      if (stagedItems.length > 0) {
+        handleClearStaged();
+      }
+      setAddedToCart(true);
+      if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
+      addedTimerRef.current = setTimeout(() => setAddedToCart(false), 3500);
+    } catch (err) {
+      setVariationError(err.message || "Could not add item to cart.");
+    } finally {
+      setAddingToCart(false);
+    }
   };
 
   const handleUnlockWholesaleClick = async () => {
@@ -1048,6 +1103,45 @@ export function UnifiedControlBar({
                 {variationError}
               </div>
             )}
+
+            {addedToCart && !variationError && (
+              <div
+                style={{
+                  background: isDark ? "rgba(22,163,74,0.18)" : "#f0fdf4",
+                  border: isDark ? "1px solid rgba(74,222,128,0.35)" : "1px solid #86efac",
+                  color: isDark ? "#86efac" : "#166534",
+                  fontSize: "11.5px",
+                  fontWeight: "600",
+                  padding: "7px 11px",
+                  borderRadius: "10px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "10px",
+                }}
+              >
+                <span>
+                  ✓ {isGuestCart ? t("prod.savedFor2h") : t("prod.addedToCart")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCartDrawerOpen(true)}
+                  style={{
+                    border: "none",
+                    background: isDark ? "#16a34a" : "#15803d",
+                    color: "#fff",
+                    borderRadius: "7px",
+                    padding: "4px 9px",
+                    fontSize: "11px",
+                    fontWeight: "700",
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {t("nav.cart")} →
+                </button>
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -1130,6 +1224,54 @@ export function UnifiedControlBar({
                 gap: "4px",
               }}
             >
+              {/* Add to Cart Button (works without login for 2h or synced with account) */}
+              <motion.button
+                type="button"
+                onClick={handleAddToCartClick}
+                disabled={addingToCart}
+                style={{
+                  background: addedToCart
+                    ? "#15803d"
+                    : isDark
+                    ? "rgba(214, 184, 156, 0.16)"
+                    : "rgba(59, 35, 20, 0.1)",
+                  color: addedToCart
+                    ? "#ffffff"
+                    : isDark
+                    ? "#f8f3ed"
+                    : "#3b2314",
+                  border: addedToCart
+                    ? "1px solid #16a34a"
+                    : isDark
+                    ? "1px solid rgba(214, 184, 156, 0.36)"
+                    : "1px solid rgba(59, 35, 20, 0.24)",
+                  borderRadius: "16px",
+                  padding: "0 12px",
+                  height: "30px",
+                  fontSize: "11px",
+                  fontWeight: "700",
+                  cursor: addingToCart ? "not-allowed" : "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "4px",
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
+                }}
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="9" cy="21" r="1" />
+                  <circle cx="20" cy="21" r="1" />
+                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                </svg>
+                {addedToCart
+                  ? `✓ ${t("prod.addedToCart")}`
+                  : stagedTotals.totalUnits > 1
+                  ? `${t("prod.addToCart")} (${stagedTotals.totalUnits})`
+                  : t("prod.addToCart")}
+              </motion.button>
+
               {/* Buy Now Button */}
               <motion.button
                 onClick={handleBuyNowClick}
