@@ -146,7 +146,32 @@
         "addedAt": "2026-12-22T01:18:58.726Z"
       }
     ],
-    "watchlist": [],
+    "watchlist": [
+      {
+        "key": "hbs202701969",
+        "title": "Handwoven Moroccan Floral Straw Tote Pastel Blue Trim",
+        "sku": "HBS202701969",
+        "price": "£33.84",
+        "image_url": "https://ik.imagekit.io/76nq6a6sq/images/uploads/main-images-1797876712039-jfsc9e-product-7579.png?tr=w-800,f-webp,q-80",
+        "product_url": "https://www.faire.com/product/p_56663ftup8",
+        "brand": "Moroccan Bags",
+        "description": "Expertly handwoven by Moroccan craftswomen from natural wild doum palm straw, this flared artisanal basket tote brings breezy resort character to warm-weather lifestyles. Designed with a generous open-top silhouette, it features delicate pastel-blue whipstitching framing the upper edge and cheerful, multi-toned hand-embroidered floral motifs across the textured weave. The twin twisted straw handles are securely integrated to offer dependable durability for beach excursions, farmers market shopping, and daily errands.\n\nProduct Details and Craft Specifications:\n• Material: Sustainably harvested 100% Moroccan doum palm leaves.\n• Details: Pastel-blue rim whipstitch detailing, handcrafted floral thread embroidery.\n• Handles: Sturdy twin twisted natural fiber handles for comfortable hand or forearm carry.\n• Silhouette: Classic flared French basket profile with a stable, flat base.\n• Sustainability: 100% natural, biodegradable, and ethically handcrafted.\n\nRetail Display and Wholesale Positioning:\nAn indispensable piece for seaside gift shops, coastal apparel boutiques, and bohemian accessory collections. Its unique pastel border and tactile embroidered accents offer high visual appeal on retail shelves and warm-weather promotional displays.\n\nKeywords and Search Optimization:\nembroidered straw tote bag, moroccan basket bag with floral embroidery, pastel trim straw market tote, handmade woven beach carryall, sustainable palm leaf shopper, bohemian resort basket, artisan french tote bag, eco-friendly summer handbag, wholesale handmade baskets.",
+        "gallery": [
+          "https://cdn.faire.com/fastly/21032cc32c61384439608d157243c77c3ca8e7b05631dd26f64626dfc632b6d8.jpeg",
+          "https://cdn.faire.com/fastly/2af7f898d5d474ed794580b3a0f700945380558e64ff006aad73d9d5219215e0.jpeg",
+          "https://cdn.faire.com/fastly/cf418347c5e077a1b6a5739564ef586f11fe38715f107fce1c5c9418a0d21a90.jpeg",
+          "https://cdn.faire.com/fastly/35f16531dc29c3cca3ce0d6d194289bb06d2962028b2b3854801eb7832e9145a.jpeg",
+          "https://cdn.faire.com/fastly/8496242d2d37cce755b0c6b7868afb781b1dd86a449dbbbec73552a490c6e716.jpeg",
+          "https://cdn.faire.com/fastly/31ba3a48b7f96330082d6b067062b07077e6fb4723faf39d8af11c2a2d999814.jpeg",
+          "https://cdn.faire.com/fastly/3901f2ef958326333fc73c79d429ad22b56cadd825e7b363968153231f31ecdb.jpeg",
+          "https://cdn.faire.com/fastly/b331e1de49b22ff3193174f2974629076ff8f6cf921bdb5fca7581ad9065c226.jpeg",
+          "https://cdn.faire.com/fastly/dba2d9ac2cc5edee94f7cce450263bab3499d698f48de9067c1a14aac3dada7e.jpeg",
+          "https://cdn.faire.com/fastly/055360cfd145050d5a4780342391c56c58cbda8ecaddda08d6ecc2194c4f40fa.jpeg",
+          "https://cdn.faire.com/fastly/1b87fae218e20105f38b5d8b325740ee27beae0dc07382308a2668a71c9bed66.jpeg"
+        ],
+        "addedAt": "2026-12-24T22:24:56.264Z"
+      }
+    ],
     "cart": [
       {
         "key": "hbs20261220-002__s:medium__c:",
