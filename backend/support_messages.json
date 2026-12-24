@@ -1,5 +1,29 @@
 [
   {
+    "id": "msg_a4c61f3d3e1b",
+    "type": "contact_form",
+    "customerId": "",
+    "customerName": "SOufiane Belgana",
+    "customerEmail": "sbelgana@gmail.com",
+    "agentId": "sarah",
+    "agentName": "Support Team",
+    "subject": "Contact Form — SOufiane Belgana",
+    "message": "Test",
+    "status": "Open",
+    "reply": "",
+    "thread": [
+      {
+        "id": "t_3b01f09d",
+        "sender": "customer",
+        "senderName": "SOufiane Belgana",
+        "text": "Test",
+        "createdAt": "2026-12-24T22:58:10.489Z"
+      }
+    ],
+    "createdAt": "2026-12-24T22:58:10.489Z",
+    "updatedAt": "2026-12-24T22:58:10.489Z"
+  },
+  {
     "id": "msg_8470c8ec4130",
     "customerId": "cust_6418257fe166",
     "customerName": "soufiane belgana",
