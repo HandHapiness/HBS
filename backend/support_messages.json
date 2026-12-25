@@ -1,5 +1,55 @@
 [
   {
+    "id": "msg_3bf9d3aa9731",
+    "type": "issue_report",
+    "customerId": "cust_dbe98b2125bf",
+    "customerName": "SOufiane Belgana",
+    "customerEmail": "sbelgana@gmail.com",
+    "customerPhone": "",
+    "customerBusinessName": "",
+    "customerShippingAddress": "",
+    "agentId": "sarah",
+    "agentName": "Sarah",
+    "orderId": "ord_a8b3db82bdd2",
+    "orderNumber": "HBS-356880-391",
+    "orderTotal": 114.26,
+    "orderStatus": "Delivered",
+    "reportedItems": [
+      {
+        "itemIndex": 0,
+        "title": "Handcrafted Leather Woven Duffle Bag | 3 Sizes",
+        "sku": "HBS20261220-002",
+        "variation": "Standard / As Ordered",
+        "qty": 2,
+        "price": 31.75
+      },
+      {
+        "itemIndex": 1,
+        "title": "Handwoven Moroccan Floral Straw Tote Pastel Blue Trim",
+        "sku": "HBS202701969",
+        "variation": "Standard / As Ordered",
+        "qty": 3,
+        "price": 16.92
+      }
+    ],
+    "explanation": "hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt",
+    "subject": "Issue Report — Order HBS-356880-391",
+    "message": "Order Number: HBS-356880-391 (Total: $114.26)\nShipping Address: —\nReported Items:\n1. Handcrafted Leather Woven Duffle Bag | 3 Sizes | SKU: HBS20261220-002 | Variation: Standard / As Ordered\n2. Handwoven Moroccan Floral Straw Tote Pastel Blue Trim | SKU: HBS202701969 | Variation: Standard / As Ordered\n\nCustomer Explanation (623 chars):\nhvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt",
+    "status": "Open",
+    "reply": "",
+    "thread": [
+      {
+        "id": "t_1b20c6ee",
+        "sender": "customer",
+        "senderName": "SOufiane Belgana",
+        "text": "Order Number: HBS-356880-391 (Total: $114.26)\nShipping Address: —\nReported Items:\n1. Handcrafted Leather Woven Duffle Bag | 3 Sizes | SKU: HBS20261220-002 | Variation: Standard / As Ordered\n2. Handwoven Moroccan Floral Straw Tote Pastel Blue Trim | SKU: HBS202701969 | Variation: Standard / As Ordered\n\nCustomer Explanation (623 chars):\nhvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt hvhfhdntdtmsnsttttttttttt",
+        "createdAt": "2026-12-25T03:09:09.015Z"
+      }
+    ],
+    "createdAt": "2026-12-25T03:09:09.015Z",
+    "updatedAt": "2026-12-25T03:09:09.015Z"
+  },
+  {
     "id": "msg_a4c61f3d3e1b",
     "type": "contact_form",
     "customerId": "",
