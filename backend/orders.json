@@ -41,12 +41,12 @@
     "wholesaleTotal": 114.26,
     "savings": 114.24,
     "total": 114.26,
-    "status": "Pending",
+    "status": "Delivered",
     "trackingNumber": "",
     "carrier": "DHL / FedEx",
     "notes": "",
     "createdAt": "2026-12-22T01:19:16.880Z",
-    "updatedAt": "2026-12-22T01:19:16.880Z"
+    "updatedAt": "2026-12-25T03:02:01.160Z"
   },
   {
     "id": "ord_9b5fccdeee14",
