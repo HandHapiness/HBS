@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Router, { useRouter } from "next/router";
+import { sanitizeBranding } from "@/lib/branding";
 
 const ADMIN_SESSION_CACHE_KEY = "hbs_admin_session_v1";
 const SESSION_VERIFY_TTL_MS = 2 * 60 * 1000;
@@ -41,6 +42,22 @@ export default function AdminLayout({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [branding, setBranding] = useState(() => sanitizeBranding(null));
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/public/settings")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.header) {
+          setBranding(sanitizeBranding(data.header));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const token = localStorage.getItem("admin_token");
@@ -182,12 +199,17 @@ export default function AdminLayout({ children }) {
       <div className="admin-mobile-bar">
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <img
-            src="/logo.jpg"
-            alt="handmadebestseller"
+            src={branding.darkLogoUrl || branding.logoUrl}
+            alt={branding.brandCompactName}
+            onError={(e) => {
+              if (e.currentTarget.getAttribute("src") !== "/logo.jpg") {
+                e.currentTarget.src = "/logo.jpg";
+              }
+            }}
             style={{ width: "30px", height: "30px", borderRadius: "50%", objectFit: "cover" }}
           />
           <span style={{ fontSize: "12px", fontWeight: "700", letterSpacing: "0.08em", color: "#fff", textTransform: "uppercase" }}>
-            handmadebestseller
+            {branding.brandCompactName}
           </span>
         </div>
         <button
@@ -239,14 +261,19 @@ export default function AdminLayout({ children }) {
             background: "#3b2314"
           }}>
             <img
-              src="/logo.jpg"
-              alt="handmadebestseller logo"
+              src={branding.darkLogoUrl || branding.logoUrl}
+              alt={`${branding.brandCompactName} logo`}
+              onError={(e) => {
+                if (e.currentTarget.getAttribute("src") !== "/logo.jpg") {
+                  e.currentTarget.src = "/logo.jpg";
+                }
+              }}
               style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", transform: "scale(1.14)" }}
             />
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "2px", minWidth: 0 }}>
             <span style={{ fontSize: "12px", fontWeight: "700", letterSpacing: "0.08em", color: "#fff", textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              handmadebestseller
+              {branding.brandCompactName}
             </span>
             <span style={{ fontSize: "10px", color: "#a855f7", fontWeight: "600", textTransform: "uppercase" }}>
               Admin Dashboard

@@ -136,24 +136,34 @@ const CATEGORIES = [
 ];
 
 export default function FaqPage() {
-  const { t, isDark } = useStorefront();
+  const { t, isDark, replaceBrand } = useStorefront();
   const [activeCategory, setActiveCategory] = useState("All");
   const [search, setSearch] = useState("");
   const [openIdx, setOpenIdx] = useState(0);
 
+  const brandedItems = useMemo(
+    () =>
+      FAQ_ITEMS.map((item) => ({
+        ...item,
+        q: replaceBrand(item.q),
+        a: replaceBrand(item.a),
+      })),
+    [replaceBrand]
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return FAQ_ITEMS.filter((item) => {
+    return brandedItems.filter((item) => {
       if (activeCategory !== "All" && item.category !== activeCategory) return false;
       if (!q) return true;
       return item.q.toLowerCase().includes(q) || item.a.toLowerCase().includes(q);
     });
-  }, [activeCategory, search]);
+  }, [brandedItems, activeCategory, search]);
 
   const faqSchema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: FAQ_ITEMS.map((item) => ({
+    mainEntity: brandedItems.map((item) => ({
       "@type": "Question",
       name: item.q,
       acceptedAnswer: {

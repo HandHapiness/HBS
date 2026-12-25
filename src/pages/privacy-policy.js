@@ -1,16 +1,18 @@
 import Link from "next/link";
 import PolicyLayout, { PolicySection } from "@/components/PolicyLayout";
+import { useStorefront } from "@/context/StorefrontContext";
 
 export default function PrivacyPolicyPage() {
+  const { brandNameCompact } = useStorefront();
   return (
     <PolicyLayout
       title="Privacy Policy"
-      subtitle="How HandmadeBestSeller collects, uses, shares, and safeguards personal and business information across our storefront and direct orders."
+      subtitle={`How ${brandNameCompact} collects, uses, shares, and safeguards personal and business information across our storefront and direct orders.`}
       lastUpdated="December 23, 2026"
     >
       <PolicySection heading="1. Who We Are">
         <p>
-          This Privacy Policy describes how <strong>HandmadeBestSeller</strong> (established in 2018, based in the
+          This Privacy Policy describes how <strong>{brandNameCompact}</strong> (established in 2018, based in the
           United Kingdom, with artisan production workshops in Marrakech, Morocco) handles personal and business
           information when you browse our website, contact us, or place a retail or wholesale order directly on our
           storefront.
@@ -35,7 +37,7 @@ export default function PrivacyPolicyPage() {
           </li>
           <li>
             <strong>Payment Information:</strong> Website payments are processed securely by <strong>Stripe</strong>{" "}
-            and <strong>PayPal</strong>. HandmadeBestSeller does not store raw credit card numbers on our servers.
+            and <strong>PayPal</strong>. {brandNameCompact} does not store raw credit card numbers on our servers.
           </li>
           <li>
             <strong>Technical &amp; Usage Data:</strong> Standard browser information, device type, IP address, and
@@ -118,7 +120,7 @@ export default function PrivacyPolicyPage() {
 
       <PolicySection heading="8. Product Photography &amp; AI-Assisted Image Optimization">
         <p>
-          Product images displayed on HandmadeBestSeller are <strong>real photographs</strong> of our handcrafted
+          Product images displayed on {brandNameCompact} are <strong>real photographs</strong> of our handcrafted
           items that have been carefully optimized with AI-assisted tools—strictly to improve lighting balance,
           texture clarity, and color temperature. We do <strong>not</strong> use AI-generated product photos. Our
           images represent the physical product with <strong>more than 80% accuracy</strong>; subtle differences occur

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useStorefront } from "@/context/StorefrontContext";
 import PreferencesDropdown from "@/components/PreferencesDropdown";
+import { splitCompactBrand } from "@/lib/branding";
 
 const BRAND_VALUES = [
   "Black Owned",
@@ -25,13 +26,15 @@ const POLICY_LINKS = [
 
 export default function PolicyLayout({ title, subtitle, lastUpdated, children }) {
   const router = useRouter();
-  const { t, formatUsd, isDark, activeLogoUrl } = useStorefront();
+  const { t, formatUsd, isDark, activeLogoUrl, brandNameCompact, replaceBrand } = useStorefront();
+  const [brandPrimary, brandSecondary] = splitCompactBrand(brandNameCompact);
+  const safeSubtitle = replaceBrand(subtitle);
 
   return (
     <>
       <Head>
-        <title>{`${title} - HandmadeBestSeller`}</title>
-        <meta name="description" content={subtitle} />
+        <title>{`${replaceBrand(title)} - ${brandNameCompact}`}</title>
+        <meta name="description" content={safeSubtitle} />
       </Head>
 
       <div
@@ -95,7 +98,7 @@ export default function PolicyLayout({ title, subtitle, lastUpdated, children })
               >
                 <img
                   src={activeLogoUrl("/logo.jpg")}
-                  alt="HandmadeBestSeller logo"
+                  alt={`${brandNameCompact} logo`}
                   onError={(e) => {
                     if (e.currentTarget.getAttribute("src") !== "/logo.jpg") {
                       e.currentTarget.src = "/logo.jpg";
@@ -119,7 +122,8 @@ export default function PolicyLayout({ title, subtitle, lastUpdated, children })
                     textTransform: "uppercase",
                   }}
                 >
-                  Handmade<span style={{ fontWeight: "300" }}>BestSeller</span>
+                  {brandPrimary}
+                  {brandSecondary ? <span style={{ fontWeight: "300" }}>{brandSecondary}</span> : null}
                 </span>
                 <span
                   style={{
@@ -296,7 +300,7 @@ export default function PolicyLayout({ title, subtitle, lastUpdated, children })
             }}
           >
             <div>
-              © 2026 <strong style={{ color: isDark ? "#f5f5f4" : "#111" }}>HandmadeBestSeller</strong> · Handcrafted in Marrakech, Morocco ·{" "}
+              © 2026 <strong style={{ color: isDark ? "#f5f5f4" : "#111" }}>{brandNameCompact}</strong> · Handcrafted in Marrakech, Morocco ·{" "}
               <a
                 href="mailto:contact@handmadebestseller.com"
                 style={{ color: isDark ? "#d6b89c" : "#3b2314", textDecoration: "underline" }}

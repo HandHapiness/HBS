@@ -99,7 +99,7 @@ function StarPicker({ label, value, onChange, isDark = false }) {
 
 export default function ReviewsPage({ initialSummary, initialReviews }) {
   const { customer, token, openAuthForCheckout, setAuthModalMode, setAuthModalOpen } = useCustomer();
-  const { t, isDark } = useStorefront();
+  const { t, isDark, brandNameCompact } = useStorefront();
 
   const inputStyle = {
     width: "100%",
@@ -313,7 +313,7 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
   const schemaData = {
     "@context": "https://schema.org",
     "@type": "Store",
-    name: "HandmadeBestSeller",
+    name: brandNameCompact,
     url: "https://www.handmadebestseller.com",
     aggregateRating: {
       "@type": "AggregateRating",
@@ -920,7 +920,7 @@ export default function ReviewsPage({ initialSummary, initialReviews }) {
                       lineHeight: "1.55",
                     }}
                   >
-                    <strong>HandmadeBestSeller Team:</strong> {rev.adminReply}
+                    <strong>{`${brandNameCompact} Team:`}</strong> {rev.adminReply}
                   </div>
                 )}
               </article>

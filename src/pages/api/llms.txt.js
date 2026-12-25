@@ -2,12 +2,16 @@
 // Live AI Search Engine summary (ChatGPT, Gemini, Perplexity, Claude) generated from Admin SEO settings.
 import { getRuntimeIntegrations } from "@/lib/integrationsStore";
 import { getProductsLive } from "@/lib/productsStore";
+import { getContentLive } from "@/pages/api/admin/content";
+import { sanitizeBranding, replaceBrandText } from "@/lib/branding";
 
 export default async function handler(req, res) {
-  const [rt, { products }] = await Promise.all([
+  const [rt, { products }, contentWrap] = await Promise.all([
     getRuntimeIntegrations(),
     getProductsLive(),
+    getContentLive().catch(() => ({ content: null })),
   ]);
+  const branding = sanitizeBranding(contentWrap?.content?.header);
   const seo = rt.seo || {};
   const baseUrl = String(seo.canonicalBaseUrl || "https://www.handmadebestseller.com").replace(/\/+$/, "");
 
@@ -16,13 +20,16 @@ export default async function handler(req, res) {
     .slice(0, 40);
 
   const lines = [
-    `# ${seo.siteTitle || "HandmadeBestSeller"}`,
+    `# ${replaceBrandText(seo.siteTitle || branding.brandCompactName, branding)}`,
     "",
-    `> ${seo.metaDescription || "Authentic handmade Moroccan leather sandals, woven palm bags, and artisan home decor."}`,
+    `> ${replaceBrandText(seo.metaDescription || "Authentic handmade Moroccan leather sandals, woven palm bags, and artisan home decor.", branding)}`,
     "",
     "## Brand Overview",
-    seo.aiSummary ||
-      "HandmadeBestSeller crafts authentic Moroccan leather footwear, raffia bags, and woven home decor in Marrakech.",
+    replaceBrandText(
+      seo.aiSummary ||
+        `${branding.brandCompactName} crafts authentic Moroccan leather footwear, raffia bags, and woven home decor in Marrakech.`,
+      branding
+    ),
     "",
     "## Target Search Topics",
     seo.shortTailKeywords ? `- Core keywords: ${seo.shortTailKeywords}` : "",

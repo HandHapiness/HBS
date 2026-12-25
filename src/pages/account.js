@@ -98,7 +98,7 @@ export default function AccountPage() {
     confirmStripeOrder,
   } = useCustomer();
 
-  const { t, formatUsd, isDark, activeLogoUrl } = useStorefront();
+  const { t, formatUsd, isDark, activeLogoUrl, brandNameCompact } = useStorefront();
 
   const inputStyle = {
     width: "100%",
@@ -654,7 +654,7 @@ export default function AccountPage() {
           color: isDark ? "#f5f5f4" : "#111",
         }}
       >
-        <Head><title>{t("account.title")} — handmadebestseller</title></Head>
+        <Head><title>{`${t("account.title")} — ${brandNameCompact}`}</title></Head>
         <h1 style={{ margin: 0, fontSize: "24px", color: isDark ? "#f5f5f4" : "#111" }}>
           {t("account.title")}
         </h1>
@@ -719,7 +719,7 @@ export default function AccountPage() {
         color: isDark ? "#f5f5f4" : "#111",
       }}
     >
-      <Head><title>{t("account.title")} — handmadebestseller</title></Head>
+      <Head><title>{`${t("account.title")} — ${brandNameCompact}`}</title></Head>
 
       {/* Top Bar */}
       <header
@@ -747,7 +747,7 @@ export default function AccountPage() {
           >
             <img
               src={activeLogoUrl("/logo.jpg")}
-              alt="HandmadeBestSeller logo"
+              alt={`${brandNameCompact} logo`}
               onError={(e) => {
                 if (e.currentTarget.getAttribute("src") !== "/logo.jpg") {
                   e.currentTarget.src = "/logo.jpg";
@@ -764,8 +764,8 @@ export default function AccountPage() {
                 border: isDark ? "1px solid rgba(214,184,156,0.28)" : "1px solid rgba(59,35,20,0.14)",
               }}
             />
-            <span style={{ fontWeight: "700", fontSize: "14px", letterSpacing: "0.08em" }}>
-              HANDMADEBESTSELLER
+            <span style={{ fontWeight: "700", fontSize: "14px", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+              {brandNameCompact}
             </span>
           </Link>
           <span style={{ color: isDark ? "#52525b" : "#bbb" }}>/</span>

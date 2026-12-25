@@ -2,6 +2,8 @@
 // Live Google Merchant Center (GMC) product feed honoring per-product gmcEnabled toggles.
 import { getRuntimeIntegrations } from "@/lib/integrationsStore";
 import { getProductsLive } from "@/lib/productsStore";
+import { getContentLive } from "@/pages/api/admin/content";
+import { sanitizeBranding, replaceBrandText } from "@/lib/branding";
 
 function escapeXml(str) {
   return String(str ?? "")
@@ -24,11 +26,13 @@ export default async function handler(req, res) {
   }
 
   try {
-    const [rt, { products }] = await Promise.all([
+    const [rt, { products }, contentWrap] = await Promise.all([
       getRuntimeIntegrations(),
       getProductsLive(),
+      getContentLive().catch(() => ({ content: null })),
     ]);
 
+    const branding = sanitizeBranding(contentWrap?.content?.header);
     const gmc = rt.gmc || {};
     const seo = rt.seo || {};
     const baseUrl = String(seo.canonicalBaseUrl || "https://www.handmadebestseller.com").replace(/\/+$/, "");
@@ -70,7 +74,7 @@ export default async function handler(req, res) {
 ${additionalImgs.map((u) => `      <g:additional_image_link>${escapeXml(u)}</g:additional_image_link>`).join("\n")}
       <g:availability>in_stock</g:availability>
       <g:price>${escapeXml(price)}</g:price>
-      <g:brand>${escapeXml(gmc.defaultBrand || p.brand || "HandmadeBestSeller")}</g:brand>
+      <g:brand>${escapeXml(replaceBrandText(gmc.defaultBrand || p.brand || branding.brandCompactName, branding))}</g:brand>
       <g:condition>${escapeXml(gmc.defaultCondition || "new")}</g:condition>
       <g:google_product_category>${escapeXml(gmc.defaultGoogleCategory || "Apparel & Accessories > Shoes")}</g:google_product_category>
     </item>`;
@@ -80,9 +84,9 @@ ${additionalImgs.map((u) => `      <g:additional_image_link>${escapeXml(u)}</g:a
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">
   <channel>
-    <title>${escapeXml(seo.siteTitle || "HandmadeBestSeller")}</title>
+    <title>${escapeXml(replaceBrandText(seo.siteTitle || branding.brandCompactName, branding))}</title>
     <link>${escapeXml(baseUrl)}</link>
-    <description>${escapeXml(seo.metaDescription || "Handmade Moroccan leather sandals, bags, and decor")}</description>
+    <description>${escapeXml(replaceBrandText(seo.metaDescription || "Handmade Moroccan leather sandals, bags, and decor", branding))}</description>
 ${items}
   </channel>
 </rss>`;

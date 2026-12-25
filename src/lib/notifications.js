@@ -2,6 +2,8 @@
 // Centralized SMTP email (multi-recipient admin + customer lifecycle) & Telegram bot notification engine.
 import nodemailer from "nodemailer";
 import { getRuntimeIntegrations } from "./integrationsStore";
+import { getContentLive } from "@/pages/api/admin/content";
+import { sanitizeBranding, replaceBrandText } from "./branding";
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -69,16 +71,19 @@ export async function sendEmail({ to, subject, html, text }) {
   }
 
   try {
+    const contentWrap = await getContentLive().catch(() => ({ content: null }));
+    const branding = sanitizeBranding(contentWrap?.content?.header);
+    const finalFromName = replaceBrandText(smtp.fromName || branding.brandCompactName, branding);
     const transporter = getTransporter(smtp);
-    const fromHeader = smtp.fromName
-      ? `"${smtp.fromName.replace(/["\r\n]/g, "")}" <${smtp.fromEmail}>`
+    const fromHeader = finalFromName
+      ? `"${finalFromName.replace(/["\r\n]/g, "")}" <${smtp.fromEmail}>`
       : smtp.fromEmail;
     await transporter.sendMail({
       from: fromHeader,
       to: recipients.join(", "),
-      subject: String(subject || "HandmadeBestSeller Notification").slice(0, 200),
-      html,
-      text,
+      subject: replaceBrandText(String(subject || `${branding.brandCompactName} Notification`).slice(0, 200), branding),
+      html: typeof html === "string" ? replaceBrandText(html, branding) : html,
+      text: typeof text === "string" ? replaceBrandText(text, branding) : text,
     });
     return { sent: true, recipients };
   } catch (err) {

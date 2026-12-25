@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { getContentLive } from "@/pages/api/admin/content";
 import { getPublicStoreSettings } from "@/lib/integrationsStore";
 import { isPreviewHostname, renderCustomHeadTags } from "@/components/CustomHeadInjector";
+import { sanitizeBranding, replaceBrandText } from "@/lib/branding";
 
 // Dynamic import to avoid SSR issues with R3F
 const ShoeGrid = dynamic(() => import("@/components/grid/ShoeGrid"), {
@@ -50,12 +51,17 @@ export default function HomePage({
   isPreviewHost = false,
 }) {
   const customHeadHtml = initialContent?.customHeadHtml || "";
+  const branding = sanitizeBranding(initialContent?.header);
   const seo = seoSettings || {};
-  const title =
-    seo.siteTitle || "HandmadeBestSeller – Moroccan Leather Sandals, Bags & Decor";
-  const description =
+  const title = replaceBrandText(
+    seo.siteTitle || `${branding.brandCompactName} – Moroccan Leather Sandals, Bags & Decor`,
+    branding
+  );
+  const description = replaceBrandText(
     seo.metaDescription ||
-    "Explore handmadebestseller's collection of handmade Moroccan leather sandals, palm leaf bags, and traditional home decor.";
+      `Explore ${branding.brandCompactName}'s collection of handmade Moroccan leather sandals, palm leaf bags, and traditional home decor.`,
+    branding
+  );
   const keywords = [seo.shortTailKeywords, seo.longTailKeywords]
     .map((s) => String(s || "").trim())
     .filter(Boolean)
@@ -63,20 +69,28 @@ export default function HomePage({
   const canonicalBase = String(
     seo.canonicalBaseUrl || "https://www.handmadebestseller.com"
   ).replace(/\/+$/, "");
-  const ogImageUrl = buildSafeAbsUrl(canonicalBase, seo.ogImage, "/logo.jpg");
+  const ogImageUrl = buildSafeAbsUrl(canonicalBase, seo.ogImage, branding.logoUrl || "/logo.jpg");
 
-  const h1Text = seo.h1 || "Handmade Moroccan Leather Sandals, Bags & Artisan Decor";
-  const h2Text = seo.h2 || "Ethically Crafted in Marrakech — Retail & 50% Off Wholesale";
-  const h3Text =
-    seo.h3 || "Direct Worldwide Shipping via DHL & FedEx with Custom Branding Options";
-  const aiSummary = seo.aiSummary || description;
+  const h1Text = replaceBrandText(
+    seo.h1 || "Handmade Moroccan Leather Sandals, Bags & Artisan Decor",
+    branding
+  );
+  const h2Text = replaceBrandText(
+    seo.h2 || "Ethically Crafted in Marrakech — Retail & 50% Off Wholesale",
+    branding
+  );
+  const h3Text = replaceBrandText(
+    seo.h3 || "Direct Worldwide Shipping via DHL & FedEx with Custom Branding Options",
+    branding
+  );
+  const aiSummary = replaceBrandText(seo.aiSummary || description, branding);
   const faqs = Array.isArray(seo.faqs) ? seo.faqs.filter((f) => f?.q && f?.a) : [];
 
   const structuredData = [
     {
       "@context": "https://schema.org",
       "@type": "Organization",
-      name: "HandmadeBestSeller",
+      name: branding.brandCompactName,
       url: canonicalBase,
       logo: ogImageUrl,
       description: aiSummary,
@@ -86,7 +100,7 @@ export default function HomePage({
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
-      name: "HandmadeBestSeller",
+      name: branding.brandCompactName,
       url: canonicalBase,
       description,
     },
@@ -120,7 +134,7 @@ export default function HomePage({
 
         {/* OpenGraph */}
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="HandmadeBestSeller" />
+        <meta property="og:site_name" content={branding.brandCompactName} />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         <meta property="og:url" content={`${canonicalBase}/`} />
@@ -148,7 +162,7 @@ export default function HomePage({
 
       {/* Semantic H1/H2/H3 & AI summary kept accessible to crawlers without covering the 3D storefront */}
       <section
-        aria-label="HandmadeBestSeller Overview"
+        aria-label={`${branding.brandCompactName} Overview`}
         style={{
           position: "absolute",
           width: "1px",

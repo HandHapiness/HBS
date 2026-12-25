@@ -1,6 +1,8 @@
 // src/lib/paypalClient.js
 // Fast cached PayPal REST API client (OAuth2 token reuse, Orders v2 create & capture).
 import { getRuntimeIntegrations } from "./integrationsStore";
+import { getContentLive } from "@/pages/api/admin/content";
+import { sanitizeBranding } from "./branding";
 
 let tokenCache = {
   key: "",
@@ -79,6 +81,9 @@ export async function createPayPalOrder({
     throw new Error("Order total must be greater than zero.");
   }
 
+  const contentWrap = await getContentLive().catch(() => ({ content: null }));
+  const branding = sanitizeBranding(contentWrap?.content?.header);
+
   const res = await fetch(`${baseUrl}/v2/checkout/orders`, {
     method: "POST",
     headers: {
@@ -90,7 +95,7 @@ export async function createPayPalOrder({
       purchase_units: [
         {
           reference_id: String(referenceId || "hbs-order").slice(0, 120),
-          description: String(description || "HandmadeBestSeller Order").slice(0, 120),
+          description: String(description || `${branding.brandCompactName} Order`).slice(0, 120),
           amount: {
             currency_code: finalCurrency,
             value,
@@ -98,7 +103,7 @@ export async function createPayPalOrder({
         },
       ],
       application_context: {
-        brand_name: "HandmadeBestSeller",
+        brand_name: branding.brandCompactName.slice(0, 127),
         user_action: "PAY_NOW",
         shipping_preference: "NO_SHIPPING",
         return_url: returnUrl,

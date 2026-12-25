@@ -12,7 +12,7 @@ export default function Header({ layout = DEFAULT_LAYOUT, logoUrl: propLogoUrl }
     cachedReviewSummary || { average: 4.8, total: 180 }
   );
 
-  const { isDark, activeLogoUrl, t } = useStorefront();
+  const { isDark, activeLogoUrl, brandName, brandNameCompact, t } = useStorefront();
 
   useEffect(() => {
     if (!propLogoUrl) {
@@ -76,7 +76,7 @@ export default function Header({ layout = DEFAULT_LAYOUT, logoUrl: propLogoUrl }
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <Link
               href="/"
-              aria-label="HandmadeBestSeller Home"
+              aria-label={`${brandNameCompact} Home`}
               style={{
                 width: "38px",
                 height: "38px",
@@ -96,7 +96,7 @@ export default function Header({ layout = DEFAULT_LAYOUT, logoUrl: propLogoUrl }
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={logoUrl}
-                alt="Handmade Best Seller logo"
+                alt={`${brandName} logo`}
                 onError={(e) => {
                   if (e.currentTarget.getAttribute("src") !== "/logo.jpg") {
                     e.currentTarget.src = "/logo.jpg";
@@ -134,7 +134,7 @@ export default function Header({ layout = DEFAULT_LAYOUT, logoUrl: propLogoUrl }
           style={{ pointerEvents: "none" }}
         >
           <span className="brand-diamond" aria-hidden="true">✦</span>
-          <span className="brand-wordmark">Handmade Best Seller</span>
+          <span className="brand-wordmark">{brandName}</span>
           <span className="brand-diamond" aria-hidden="true">✦</span>
         </div>
       )}

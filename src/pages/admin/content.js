@@ -25,11 +25,17 @@ import {
   sanitizePreferences,
 } from "@/lib/currency";
 import { SUPPORTED_LANGUAGES } from "@/lib/i18n";
+import {
+  DEFAULT_BRAND_NAME,
+  DEFAULT_BRAND_NAME_COMPACT,
+} from "@/lib/branding";
 
 export default function AdminContent() {
   const [loading, setLoading] = useState(true);
   const [content, setContent] = useState({
     header: {
+      brandFullName: DEFAULT_BRAND_NAME,
+      brandCompactName: DEFAULT_BRAND_NAME_COMPACT,
       brandName: "",
       brandSuffix: "",
       tagline: "",
@@ -68,6 +74,8 @@ export default function AdminContent() {
         setContent({
           ...data,
           header: {
+            brandFullName: DEFAULT_BRAND_NAME,
+            brandCompactName: DEFAULT_BRAND_NAME_COMPACT,
             brandName: "",
             brandSuffix: "",
             tagline: "",
@@ -1568,17 +1576,129 @@ export default function AdminContent() {
             </div>
           </div>
 
-          {/* Header & Logo Configuration */}
+          {/* Branding: Brand Name (Spaced & Compact) & Logo (Light & Dark Mode) */}
           <div style={sectionStyle}>
-            <h3 style={sectionTitleStyle}>Header &amp; Logo Configuration (Light &amp; Dark Mode)</h3>
+            <div style={{ marginBottom: "18px" }}>
+              <h3 style={{ ...sectionTitleStyle, margin: "0 0 6px" }}>
+                Branding — Brand Name &amp; Logo (Site-Wide)
+              </h3>
+              <p style={{ fontSize: "13px", color: "#aaa", margin: 0, lineHeight: 1.5 }}>
+                Change your brand names and logos once here to update the entire website automatically — header, footer, mobile menu, collection watermark, policies, privacy, FAQ, reviews, account, SEO metadata, and admin dashboard.
+              </p>
+            </div>
+
+            {/* Live Brand Preview */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                gap: "12px",
+                marginBottom: "18px",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
+                  padding: "12px 14px",
+                  borderRadius: "12px",
+                  background: "#f4f2ee",
+                  color: "#2c1a0e",
+                  border: "1px solid rgba(59,35,20,0.14)",
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={content.header.logoUrl || "/logo.jpg"}
+                  alt="Light branding preview"
+                  style={{ width: "36px", height: "36px", borderRadius: "50%", objectFit: "cover", background: "#3b2314", flexShrink: 0 }}
+                />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: "12.5px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {content.header.brandFullName || DEFAULT_BRAND_NAME}
+                  </div>
+                  <div style={{ fontSize: "10.5px", color: "#6b5344" }}>
+                    Light · {content.header.brandCompactName || DEFAULT_BRAND_NAME_COMPACT}
+                  </div>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
+                  padding: "12px 14px",
+                  borderRadius: "12px",
+                  background: "#0d0d11",
+                  color: "#f5f5f4",
+                  border: "1px solid rgba(255,255,255,0.14)",
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={content.header.darkLogoUrl || content.header.logoUrl || "/logo.jpg"}
+                  alt="Dark branding preview"
+                  style={{ width: "36px", height: "36px", borderRadius: "50%", objectFit: "cover", background: "#3b2314", flexShrink: 0 }}
+                />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: "12.5px", fontWeight: "700", letterSpacing: "0.08em", textTransform: "uppercase", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {content.header.brandFullName || DEFAULT_BRAND_NAME}
+                  </div>
+                  <div style={{ fontSize: "10.5px", color: "#d6b89c" }}>
+                    Dark · {content.header.brandCompactName || DEFAULT_BRAND_NAME_COMPACT}
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
               <div style={inputGroupStyle}>
-                <label style={labelStyle}>Brand First Name</label>
-                <input type="text" value={content.header.brandName} onChange={(e) => handleHeaderChange("brandName", e.target.value)} style={inputStyle} />
+                <label style={labelStyle}>Brand Name — Spaced (Display)</label>
+                <input
+                  type="text"
+                  value={content.header.brandFullName ?? ""}
+                  onChange={(e) => handleHeaderChange("brandFullName", e.target.value)}
+                  placeholder="Handmade Best Seller"
+                  style={inputStyle}
+                />
+                <span style={{ fontSize: "11px", color: "#888", marginTop: "4px" }}>
+                  Replaces every spaced mention (header wordmark, watermark, descriptions).
+                </span>
               </div>
               <div style={inputGroupStyle}>
-                <label style={labelStyle}>Brand Suffix Name</label>
-                <input type="text" value={content.header.brandSuffix} onChange={(e) => handleHeaderChange("brandSuffix", e.target.value)} style={inputStyle} />
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                  <label style={labelStyle}>Brand Name — Compact (Domain Style)</label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const compact = String(content.header.brandFullName || DEFAULT_BRAND_NAME).replace(/\s+/g, "");
+                      handleHeaderChange("brandCompactName", compact);
+                    }}
+                    style={{
+                      background: "transparent",
+                      border: "none",
+                      color: "#c084fc",
+                      fontSize: "11px",
+                      fontWeight: "600",
+                      cursor: "pointer",
+                      padding: 0,
+                    }}
+                  >
+                    Generate from spaced
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={content.header.brandCompactName ?? ""}
+                  onChange={(e) => handleHeaderChange("brandCompactName", e.target.value)}
+                  placeholder="HandmadeBestSeller"
+                  style={inputStyle}
+                />
+                <span style={{ fontSize: "11px", color: "#888", marginTop: "4px" }}>
+                  Replaces joined mentions (page titles, policy pages, footer copyright, account).
+                </span>
               </div>
               <div style={inputGroupStyle}>
                 <label style={labelStyle}>Tagline (e.g. Est. 2018)</label>

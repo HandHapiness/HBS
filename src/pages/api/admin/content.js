@@ -11,6 +11,11 @@ import {
 } from "@/lib/layoutConfig";
 import { normalizeWholesaleMinOrder } from "@/lib/wholesale";
 import { DEFAULT_PREFERENCES, sanitizePreferences } from "@/lib/currency";
+import {
+  DEFAULT_BRAND_NAME,
+  DEFAULT_BRAND_NAME_COMPACT,
+  sanitizeBranding,
+} from "@/lib/branding";
 
 const CONTENT_FILE = path.resolve(process.cwd(), "backend/content.json");
 const REPO_OWNER = process.env.GITHUB_REPO_OWNER || "HandHapiness";
@@ -20,6 +25,8 @@ const BRANCH = "main";
 
 const DEFAULT_CONTENT = {
   header: {
+    brandFullName: DEFAULT_BRAND_NAME,
+    brandCompactName: DEFAULT_BRAND_NAME_COMPACT,
     brandName: "Handmade",
     brandSuffix: "BestSeller",
     tagline: "Est. 2018",
@@ -72,10 +79,19 @@ function sanitizeWholesaleConfig(raw) {
 }
 
 function mergeDefaults(parsed) {
+  const mergedHeader = { ...DEFAULT_CONTENT.header, ...(parsed?.header || {}) };
+  const safeBranding = sanitizeBranding(mergedHeader);
   return {
     ...DEFAULT_CONTENT,
     ...(parsed || {}),
-    header: { ...DEFAULT_CONTENT.header, ...(parsed?.header || {}) },
+    header: {
+      ...mergedHeader,
+      brandFullName: safeBranding.brandFullName,
+      brandCompactName: safeBranding.brandCompactName,
+      logoUrl: safeBranding.logoUrl,
+      darkLogoUrl: safeBranding.darkLogoUrl,
+      tagline: safeBranding.tagline,
+    },
     buttons: { ...DEFAULT_CONTENT.buttons, ...(parsed?.buttons || {}) },
     grid: sanitizeGridConfig(parsed?.grid, DEFAULT_CONTENT.grid),
     layout: sanitizeLayout(parsed?.layout),

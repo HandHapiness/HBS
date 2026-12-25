@@ -7,7 +7,7 @@ import { useStorefront } from "@/context/StorefrontContext";
 export default function SuccessPage() {
   const router = useRouter();
   const { session_id, gateway, token, order_number } = router.query;
-  const { t, isDark } = useStorefront();
+  const { t, isDark, brandNameCompact } = useStorefront();
   const [status, setStatus] = useState("confirming"); // confirming | paid | error
   const [orderNumber, setOrderNumber] = useState("");
   const [errMsg, setErrMsg] = useState("");
@@ -68,7 +68,7 @@ export default function SuccessPage() {
   return (
     <>
       <Head>
-        <title>Order Complete - HandmadeBestSeller</title>
+        <title>{`Order Complete - ${brandNameCompact}`}</title>
       </Head>
       <div
         style={{

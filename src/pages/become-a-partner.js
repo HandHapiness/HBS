@@ -13,7 +13,7 @@ const REQUEST_TYPES = [
 ];
 
 export default function BecomeAPartnerPage() {
-  const { t, isDark } = useStorefront();
+  const { t, isDark, brandNameCompact } = useStorefront();
   const [name, setName] = useState("");
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
@@ -87,7 +87,7 @@ export default function BecomeAPartnerPage() {
     >
       <PolicySection heading="1. AI-Optimized Real Product Images (Transparency Policy)">
         <p>
-          All product photos shown on <strong>HandmadeBestSeller</strong> are <strong>real photographs</strong> of our
+          All product photos shown on <strong>{brandNameCompact}</strong> are <strong>real photographs</strong> of our
           physical handcrafted items—they are <strong>not AI-generated</strong>. To give our customers and retail
           partners clean, studio-grade visuals, we apply careful AI-assisted optimization solely to improve:
         </p>
@@ -113,7 +113,7 @@ export default function BecomeAPartnerPage() {
 
       <PolicySection heading="2. No-Logo Guarantee & Custom Private-Label Logo">
         <p>
-          When you order from HandmadeBestSeller—whether as a retail shopper or a wholesale partner—your physical
+          When you order from {brandNameCompact}—whether as a retail shopper or a wholesale partner—your physical
           products arrive <strong>without our website logo</strong> so they integrate effortlessly into your store or
           brand.
         </p>

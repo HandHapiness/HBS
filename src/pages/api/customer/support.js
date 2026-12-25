@@ -10,6 +10,8 @@ import {
   DEFAULT_SUPPORT_AGENTS,
 } from "@/lib/customerAuth";
 import { notifyAdmins } from "@/lib/notifications";
+import { getContentLive } from "@/pages/api/admin/content";
+import { sanitizeBranding } from "@/lib/branding";
 
 const MIN_ISSUE_EXPLANATION_CHARS = 600;
 
@@ -276,7 +278,9 @@ export default async function handler(req, res) {
 
     await saveSupportMessages(all);
 
-    const waText = `Hello ${agent.name}, I'm ${authed.name} (${authed.email}) from HandmadeBestSeller.\nSubject: ${savedEntry.subject}\n\n${cleanMsg}`;
+    const contentWrap = await getContentLive().catch(() => ({ content: null }));
+    const branding = sanitizeBranding(contentWrap?.content?.header);
+    const waText = `Hello ${agent.name}, I'm ${authed.name} (${authed.email}) from ${branding.brandCompactName}.\nSubject: ${savedEntry.subject}\n\n${cleanMsg}`;
     const whatsappUrl = buildWhatsAppUrl(agent.whatsappNumber, waText);
 
     // Optional server-side WhatsApp push via CallMeBot if agent has an API key configured

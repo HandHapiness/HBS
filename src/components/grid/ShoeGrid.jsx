@@ -130,7 +130,7 @@ export default function ShoeGrid({
     );
 
     const [isContactOpen, setIsContactOpen] = useState(false);
-    const { isDark: storefrontDark, currency, currencyRates, tLabel, isRtl } = useStorefront();
+    const { isDark: storefrontDark, currency, currencyRates, tLabel, isRtl, brandName } = useStorefront();
     const isDark = adminStudioMode ? false : storefrontDark;
     const [products, setProducts] = useState(optimizedInitialShoes);
     const [galleryState, setGalleryState] = useState(null);
@@ -1008,8 +1008,8 @@ export default function ShoeGrid({
                         title={tLabel(SMART_COLLECTION_NAMES[activeCollectionIdx] || "All Products")}
                         subtitle={
                             filteredItemCount > 0
-                                ? `HANDMADE BEST SELLER · ${filteredItemCount}`
-                                : "HANDMADE BEST SELLER"
+                                ? `${brandName.toUpperCase()} · ${filteredItemCount}`
+                                : brandName.toUpperCase()
                         }
                         isDark={isDark}
                         isRtl={isRtl}

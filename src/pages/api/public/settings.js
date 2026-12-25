@@ -3,6 +3,7 @@ import { getPublicStoreSettings } from "@/lib/integrationsStore";
 import { getContentLive } from "@/pages/api/admin/content";
 import { normalizeWholesaleMinOrder } from "@/lib/wholesale";
 import { sanitizePreferences } from "@/lib/currency";
+import { sanitizeBranding } from "@/lib/branding";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
@@ -19,10 +20,7 @@ export default async function handler(req, res) {
     const minOrder = normalizeWholesaleMinOrder(rawWholesale.minOrder, 100);
     const standardMinOrder = normalizeWholesaleMinOrder(rawWholesale.standardMinOrder, minOrder);
     const preferences = sanitizePreferences(cms.preferences);
-    const header = {
-      logoUrl: cms.header?.logoUrl || "/logo.jpg",
-      darkLogoUrl: cms.header?.darkLogoUrl || "",
-    };
+    const header = sanitizeBranding(cms.header);
 
     // Short CDN/browser cache so Buy Now modal opens instantly without lag
     res.setHeader("Cache-Control", "public, s-maxage=15, stale-while-revalidate=30");

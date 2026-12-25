@@ -1,15 +1,17 @@
 import PolicyLayout, { PolicySection } from "@/components/PolicyLayout";
+import { useStorefront } from "@/context/StorefrontContext";
 
 export default function ShippingPolicyPage() {
+  const { brandNameCompact } = useStorefront();
   return (
     <PolicyLayout
       title="Shipping Policy"
-      subtitle="How HandmadeBestSeller prepares, packs, and ships authentic Moroccan goods from our workshops in Marrakech to retailers and customers worldwide."
+      subtitle={`How ${brandNameCompact} prepares, packs, and ships authentic Moroccan goods from our workshops in Marrakech to retailers and customers worldwide.`}
       lastUpdated="December 23, 2026"
     >
       <PolicySection heading="1. Origin &amp; Ethical Fulfillment">
         <p>
-          <strong>HandmadeBestSeller</strong> (established in 2018 and based in the United Kingdom) partners directly
+          <strong>{brandNameCompact}</strong> (established in 2018 and based in the United Kingdom) partners directly
           with skilled artisans in <strong>Marrakech, Morocco</strong>. Every summer straw bag, leather babouche,
           sandal, and woven basket is handcrafted in small batches using eco-friendly and organic materials to
           minimize waste.

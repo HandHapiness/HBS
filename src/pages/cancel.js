@@ -3,12 +3,12 @@ import Link from "next/link";
 import { useStorefront } from "@/context/StorefrontContext";
 
 export default function CancelPage() {
-  const { t, isDark } = useStorefront();
+  const { t, isDark, brandNameCompact } = useStorefront();
 
   return (
     <>
       <Head>
-        <title>Order Cancelled - handmadebestseller</title>
+        <title>{`Order Cancelled - ${brandNameCompact}`}</title>
       </Head>
       <div
         style={{

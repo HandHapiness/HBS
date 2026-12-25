@@ -12,6 +12,13 @@ import {
   convertWholesaleUsd,
 } from "@/lib/currency";
 import { createTranslator, isRtlLanguage, translateLabel } from "@/lib/i18n";
+import {
+  DEFAULT_BRAND_NAME,
+  DEFAULT_BRAND_NAME_COMPACT,
+  DEFAULT_LOGO_URL,
+  sanitizeBranding,
+  replaceBrandText,
+} from "@/lib/branding";
 
 const StorefrontContext = createContext(null);
 
@@ -20,10 +27,9 @@ const LANG_STORAGE_KEY = "hbs_lang";
 const CURRENCY_STORAGE_KEY = "hbs_currency";
 
 export function StorefrontProvider({ children, initialContent = null }) {
-  const [cmsHeader, setCmsHeader] = useState(() => ({
-    logoUrl: initialContent?.header?.logoUrl || "/logo.jpg",
-    darkLogoUrl: initialContent?.header?.darkLogoUrl || "",
-  }));
+  const [cmsHeader, setCmsHeader] = useState(() =>
+    sanitizeBranding(initialContent?.header)
+  );
 
   const [preferences, setPreferences] = useState(() =>
     sanitizePreferences(initialContent?.preferences)
@@ -39,10 +45,7 @@ export function StorefrontProvider({ children, initialContent = null }) {
         setPreferences(sanitizePreferences(initialContent.preferences));
       }
       if (initialContent.header) {
-        setCmsHeader({
-          logoUrl: initialContent.header.logoUrl || "/logo.jpg",
-          darkLogoUrl: initialContent.header.darkLogoUrl || "",
-        });
+        setCmsHeader(sanitizeBranding(initialContent.header));
       }
     });
     return () => {
@@ -62,10 +65,7 @@ export function StorefrontProvider({ children, initialContent = null }) {
           setPreferences(sanitizePreferences(data.preferences));
         }
         if (data.header) {
-          setCmsHeader({
-            logoUrl: data.header.logoUrl || "/logo.jpg",
-            darkLogoUrl: data.header.darkLogoUrl || "",
-          });
+          setCmsHeader(sanitizeBranding(data.header));
         }
       })
       .catch(() => {});
@@ -219,15 +219,24 @@ export function StorefrontProvider({ children, initialContent = null }) {
     [currency, preferences.currencyRates]
   );
 
+  // Always prefer CMS-configured logos over hardcoded fallback paths so Admin logo edits apply site-wide
   const activeLogoUrl = useCallback(
     (fallbackLightLogo = "") => {
-      const lightUrl = fallbackLightLogo || cmsHeader.logoUrl || "/logo.jpg";
+      const hasCustomLight = cmsHeader.logoUrl && cmsHeader.logoUrl !== DEFAULT_LOGO_URL;
+      const lightUrl = hasCustomLight
+        ? cmsHeader.logoUrl
+        : fallbackLightLogo || cmsHeader.logoUrl || DEFAULT_LOGO_URL;
       if (isDark && cmsHeader.darkLogoUrl) {
         return cmsHeader.darkLogoUrl;
       }
       return lightUrl;
     },
     [isDark, cmsHeader.logoUrl, cmsHeader.darkLogoUrl]
+  );
+
+  const replaceBrand = useCallback(
+    (text) => replaceBrandText(text, cmsHeader),
+    [cmsHeader]
   );
 
   const value = useMemo(
@@ -249,6 +258,9 @@ export function StorefrontProvider({ children, initialContent = null }) {
       formatUsd,
       formatWholesaleUsd,
       cmsHeader,
+      brandName: cmsHeader.brandFullName || DEFAULT_BRAND_NAME,
+      brandNameCompact: cmsHeader.brandCompactName || DEFAULT_BRAND_NAME_COMPACT,
+      replaceBrand,
       activeLogoUrl,
     }),
     [
@@ -268,6 +280,7 @@ export function StorefrontProvider({ children, initialContent = null }) {
       formatUsd,
       formatWholesaleUsd,
       cmsHeader,
+      replaceBrand,
       activeLogoUrl,
     ]
   );
@@ -302,7 +315,10 @@ export function useStorefront() {
     formatUsd: (val, opts) => convertAndFormatUsd(val, "USD", DEFAULT_PREFERENCES.currencyRates, opts),
     formatWholesaleUsd: (val, opts) =>
       convertWholesaleUsd(val, "USD", DEFAULT_PREFERENCES.currencyRates, opts),
-    cmsHeader: { logoUrl: "/logo.jpg", darkLogoUrl: "" },
-    activeLogoUrl: (fallback) => fallback || "/logo.jpg",
+    cmsHeader: sanitizeBranding(null),
+    brandName: DEFAULT_BRAND_NAME,
+    brandNameCompact: DEFAULT_BRAND_NAME_COMPACT,
+    replaceBrand: (txt) => txt || "",
+    activeLogoUrl: (fallback) => fallback || DEFAULT_LOGO_URL,
   };
 }

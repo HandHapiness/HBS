@@ -1,6 +1,7 @@
 import Head from "next/head";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
+import { sanitizeBranding } from "@/lib/branding";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -8,6 +9,22 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [branding, setBranding] = useState(() => sanitizeBranding(null));
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/public/settings")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.header) {
+          setBranding(sanitizeBranding(data.header));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     // Only redirect straight to admin panel if token exists and is not expired
@@ -97,8 +114,13 @@ export default function AdminLoginPage() {
               background: "#3b2314"
             }}>
               <img
-                src="/logo.jpg"
-                alt="handmadebestseller logo"
+                src={branding.darkLogoUrl || branding.logoUrl}
+                alt={`${branding.brandCompactName} logo`}
+                onError={(e) => {
+                  if (e.currentTarget.getAttribute("src") !== "/logo.jpg") {
+                    e.currentTarget.src = "/logo.jpg";
+                  }
+                }}
                 style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", transform: "scale(1.14)" }}
               />
             </div>
@@ -112,7 +134,7 @@ export default function AdminLoginPage() {
                 marginBottom: "4px",
                 textTransform: "uppercase"
               }}>
-                handmadebestseller
+                {branding.brandCompactName}
               </span>
               <span style={{ fontSize: "11px", color: "#a855f7", fontWeight: "600", textTransform: "uppercase" }}>
                 Admin Portal

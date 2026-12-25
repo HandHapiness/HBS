@@ -1,15 +1,17 @@
 import PolicyLayout, { PolicySection } from "@/components/PolicyLayout";
+import { useStorefront } from "@/context/StorefrontContext";
 
 export default function ReturnPolicyPage() {
+  const { brandNameCompact } = useStorefront();
   return (
     <PolicyLayout
       title="Return & Refund Policy"
-      subtitle="Transparent return, refund, and damaged-item procedures for orders placed directly on HandmadeBestSeller."
+      subtitle={`Transparent return, refund, and damaged-item procedures for orders placed directly on ${brandNameCompact}.`}
       lastUpdated="December 23, 2026"
     >
       <PolicySection heading="1. Return Window &amp; Eligibility">
         <p>
-          For eligible unused items ordered directly on <strong>HandmadeBestSeller</strong>, you may request a return
+          For eligible unused items ordered directly on <strong>{brandNameCompact}</strong>, you may request a return
           by contacting our support team within <strong>14 days of delivery</strong> (or within 30 days for approved
           retail opening orders where stated on your invoice):
         </p>
@@ -64,7 +66,7 @@ export default function ReturnPolicyPage() {
         <p>
           Returned items must be unused, unwashed, in original resalable condition, and carefully packed in sturdy
           boxes to prevent damage in transit. If returned items arrive missing or in unsellable condition due to
-          improper packaging, HandmadeBestSeller reserves the right to deduct the affected item value or decline the
+          improper packaging, {brandNameCompact} reserves the right to deduct the affected item value or decline the
           refund.
         </p>
       </PolicySection>
@@ -84,7 +86,7 @@ export default function ReturnPolicyPage() {
 
       <PolicySection heading="6. Authentic Handmade Variations">
         <p>
-          All HandmadeBestSeller products are 100% handmade in Morocco from natural leather, palm leaf, straw, and
+          All {brandNameCompact} products are 100% handmade in Morocco from natural leather, palm leaf, straw, and
           reed. Minor variations in weave, stitching, color tone, or exact dimensions are natural hallmarks of
           authentic small-batch craftsmanship and are not considered defects.
         </p>
