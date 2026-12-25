@@ -93,19 +93,19 @@ export const SLOT_POSITION_CSS = `
     pointer-events: auto;
   }
   .hbs-slot-top-left {
-    top: 0;
+    top: var(--hbs-top-bar-offset, 28px);
     left: 24px;
     height: 70px;
   }
   .hbs-slot-top-center {
-    top: 0;
+    top: var(--hbs-top-bar-offset, 28px);
     left: 50%;
     transform: translateX(-50%);
     height: 70px;
     justify-content: center;
   }
   .hbs-slot-top-right {
-    top: 0;
+    top: var(--hbs-top-bar-offset, 28px);
     right: 24px;
     height: 70px;
   }

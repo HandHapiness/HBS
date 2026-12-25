@@ -8,6 +8,7 @@ import { useStorefront } from "@/context/StorefrontContext";
 import { getWholesalePrice } from "@/lib/wholesale";
 import { extractVariationsFromProduct, getProductVariations } from "@/lib/productVariations";
 import ContactModal from "@/components/ContactModal";
+import PreferencesDropdown from "@/components/PreferencesDropdown";
 
 const MIN_ISSUE_CHARS = 600;
 
@@ -97,22 +98,7 @@ export default function AccountPage() {
     confirmStripeOrder,
   } = useCustomer();
 
-  const {
-    t,
-    formatUsd,
-    isDark,
-    activeLogoUrl,
-    language,
-    setLanguage,
-    enabledLanguages,
-    allowLanguageSwitch,
-    currency,
-    setCurrency,
-    enabledCurrencies,
-    allowCurrencySwitch,
-    toggleTheme,
-    allowDarkMode,
-  } = useStorefront();
+  const { t, formatUsd, isDark, activeLogoUrl } = useStorefront();
 
   const inputStyle = {
     width: "100%",
@@ -133,19 +119,6 @@ export default function AccountPage() {
     fontWeight: "600",
     color: isDark ? "#a1a1aa" : "#555",
     marginBottom: "5px",
-  };
-
-  const pillSelectStyle = {
-    height: "32px",
-    padding: "0 9px",
-    borderRadius: "8px",
-    border: isDark ? "1px solid rgba(255,255,255,0.16)" : "1px solid #e5e5e5",
-    background: isDark ? "#1c1c23" : "#fff",
-    color: isDark ? "#f5f5f4" : "#111",
-    fontSize: "12px",
-    fontWeight: "600",
-    cursor: "pointer",
-    outline: "none",
   };
 
   const [tab, setTab] = useState("saved"); // saved | watchlist | orders | chat | issue
@@ -666,13 +639,16 @@ export default function AccountPage() {
       <div
         style={{
           minHeight: "100vh",
+          paddingTop: "calc(var(--hbs-top-bar-offset, 28px) + 24px)",
+          paddingBottom: "24px",
+          paddingLeft: "24px",
+          paddingRight: "24px",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
           gap: "16px",
           background: isDark ? "#0a0a0c" : "#f7f5f2",
-          padding: "24px",
           textAlign: "center",
           fontFamily: "'Helvetica Neue', Arial, sans-serif",
           color: isDark ? "#f5f5f4" : "#111",
@@ -700,7 +676,7 @@ export default function AccountPage() {
               cursor: "pointer",
             }}
           >
-            {t("nav.unlockWholesale")}
+            {t("auth.tabSignIn")} / {t("auth.tabCreate")}
           </button>
           <Link
             href="/"
@@ -737,6 +713,7 @@ export default function AccountPage() {
     <div
       style={{
         minHeight: "100vh",
+        paddingTop: "var(--hbs-top-bar-offset, 28px)",
         background: isDark ? "#0a0a0c" : "#f7f5f2",
         fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
         color: isDark ? "#f5f5f4" : "#111",
@@ -769,14 +746,22 @@ export default function AccountPage() {
             }}
           >
             <img
-              src={activeLogoUrl || "/logo.jpg"}
-              alt="Logo"
+              src={activeLogoUrl("/logo.jpg")}
+              alt="HandmadeBestSeller logo"
+              onError={(e) => {
+                if (e.currentTarget.getAttribute("src") !== "/logo.jpg") {
+                  e.currentTarget.src = "/logo.jpg";
+                }
+              }}
               style={{
                 width: "36px",
                 height: "36px",
                 borderRadius: "50%",
                 objectFit: "cover",
-                border: isDark ? "1px solid rgba(214,184,156,0.28)" : "none",
+                background: "#3b2314",
+                display: "block",
+                flexShrink: 0,
+                border: isDark ? "1px solid rgba(214,184,156,0.28)" : "1px solid rgba(59,35,20,0.14)",
               }}
             />
             <span style={{ fontWeight: "700", fontSize: "14px", letterSpacing: "0.08em" }}>
@@ -788,52 +773,7 @@ export default function AccountPage() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-          {allowLanguageSwitch && (
-            <select
-              aria-label={t("prefs.language")}
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
-              style={pillSelectStyle}
-            >
-              {(enabledLanguages || ["en", "fr", "ar", "es", "de"]).map((code) => (
-                <option key={code} value={code}>
-                  {code.toUpperCase()}
-                </option>
-              ))}
-            </select>
-          )}
-          {allowCurrencySwitch && (
-            <select
-              aria-label={t("prefs.currency")}
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-              style={pillSelectStyle}
-            >
-              {(enabledCurrencies || ["USD", "EUR", "GBP", "AED"]).map((code) => (
-                <option key={code} value={code}>
-                  {code}
-                </option>
-              ))}
-            </select>
-          )}
-          {allowDarkMode && (
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={isDark ? t("theme.toggleToLight") : t("theme.toggleToDark")}
-              title={isDark ? t("theme.toggleToLight") : t("theme.toggleToDark")}
-              style={{
-                ...pillSelectStyle,
-                width: "32px",
-                padding: 0,
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {isDark ? "☀" : "☾"}
-            </button>
-          )}
+          <PreferencesDropdown compact />
           <Link
             href="/"
             style={{

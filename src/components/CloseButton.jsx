@@ -18,20 +18,17 @@ export function CloseButton({
 
   // 250ms delay before showing
   useEffect(() => {
-    // Clear any existing timer
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
 
     if (!isActive) {
-      // Use setTimeout(0) to avoid synchronous setState
       timerRef.current = setTimeout(() => {
         setShouldShow(false);
       }, 0);
       return () => {
-        if (timerRef.current)
-          clearTimeout(timerRef.current);
+        if (timerRef.current) clearTimeout(timerRef.current);
       };
     }
 
@@ -49,14 +46,13 @@ export function CloseButton({
 
   if (!isActive) return null;
 
-  // Convert 3D position to screen coordinates for Html
-  // Html centers by default, so we need to adjust
   const [x, y, z] = position;
 
   return (
     <Html
       position={[x, y, z]}
       center
+      zIndexRange={[20, 0]}
       style={{
         pointerEvents: "auto",
         transform: "translate(-50%, -150%)",
@@ -69,9 +65,33 @@ export function CloseButton({
             0%, 100% { transform: scale(1); }
             50% { transform: scale(1.015); }
           }
+          .hbs-3d-close-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid rgba(17, 17, 17, 0.45);
+            background: rgba(255, 255, 255, 0.85);
+            color: rgba(17, 17, 17, 0.88);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+          }
+          html[data-theme="dark"] .hbs-3d-close-btn {
+            border-color: rgba(245, 245, 244, 0.45);
+            background: rgba(20, 20, 26, 0.86);
+            color: rgba(245, 245, 244, 0.92);
+          }
         `}
       </style>
       <button
+        type="button"
+        className="hbs-3d-close-btn"
+        aria-label="Close product preview"
         onClick={(e) => {
           e.stopPropagation();
           onClose();
@@ -87,28 +107,16 @@ export function CloseButton({
           }
         }}
         style={{
-          width: "32px",
-          height: "32px",
-          border: "1px solid rgba(0, 0, 0, 1.2)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          cursor: "pointer",
-          padding: 0,
-          opacity: shouldShow ? 0.6 : 0,
-          animation: shouldShow
-            ? "breathe 3.14s ease-in-out infinite"
-            : "none",
+          opacity: shouldShow ? 0.82 : 0,
+          animation: shouldShow ? "breathe 3.14s ease-in-out infinite" : "none",
           transform: shouldShow ? "scale(1)" : "scale(0.8)",
-          transition: "opacity 0.2s ease",
-          background: "transparent",
         }}
         onMouseOver={(e) => {
-          e.currentTarget.style.opacity = "0.8";
+          e.currentTarget.style.opacity = "1";
         }}
         onMouseOut={(e) => {
           if (shouldShow) {
-            e.currentTarget.style.opacity = "0.6";
+            e.currentTarget.style.opacity = "0.82";
           }
         }}
       >
@@ -117,8 +125,8 @@ export function CloseButton({
           height="14"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="rgba(0, 0, 0, 0.8)"
-          strokeWidth="2"
+          stroke="currentColor"
+          strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
         >

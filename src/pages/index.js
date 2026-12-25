@@ -3,7 +3,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { getContentLive } from "@/pages/api/admin/content";
 import { getPublicStoreSettings } from "@/lib/integrationsStore";
-import { renderCustomHeadTags } from "@/components/CustomHeadInjector";
+import { isPreviewHostname, renderCustomHeadTags } from "@/components/CustomHeadInjector";
 
 // Dynamic import to avoid SSR issues with R3F
 const ShoeGrid = dynamic(() => import("@/components/grid/ShoeGrid"), {
@@ -18,7 +18,9 @@ function buildSafeAbsUrl(base, target, fallback) {
   return `${cleanBase}/${t}`;
 }
 
-export async function getServerSideProps() {
+export async function getServerSideProps(ctx) {
+  const host = String(ctx?.req?.headers?.host || "");
+  const isPreviewHost = isPreviewHostname(host);
   try {
     const [{ content }, storeSettings] = await Promise.all([
       getContentLive(),
@@ -28,6 +30,7 @@ export async function getServerSideProps() {
       props: {
         initialContent: content || null,
         seoSettings: storeSettings?.seo || null,
+        isPreviewHost,
       },
     };
   } catch {
@@ -35,12 +38,17 @@ export async function getServerSideProps() {
       props: {
         initialContent: null,
         seoSettings: null,
+        isPreviewHost,
       },
     };
   }
 }
 
-export default function HomePage({ initialContent = null, seoSettings = null }) {
+export default function HomePage({
+  initialContent = null,
+  seoSettings = null,
+  isPreviewHost = false,
+}) {
   const customHeadHtml = initialContent?.customHeadHtml || "";
   const seo = seoSettings || {};
   const title =
@@ -135,7 +143,7 @@ export default function HomePage({ initialContent = null, seoSettings = null }) 
           />
         ))}
 
-        {renderCustomHeadTags(customHeadHtml)}
+        {renderCustomHeadTags(customHeadHtml, { skipScripts: isPreviewHost })}
       </Head>
 
       {/* Semantic H1/H2/H3 & AI summary kept accessible to crawlers without covering the 3D storefront */}

@@ -6,6 +6,7 @@ import { useCustomer } from "@/context/CustomerContext";
 import { useStorefront } from "@/context/StorefrontContext";
 import { formatCountdown, getWholesalePrice, parsePriceNumber } from "@/lib/wholesale";
 import { normalizeColorHex } from "@/lib/productVariations";
+import BuyNowCheckoutModal from "@/components/BuyNowCheckoutModal";
 
 function formatGuestExpiry(expiresAt, nowMs) {
   if (!expiresAt || !nowMs) return "2h";
@@ -47,6 +48,7 @@ export default function WholesaleCartDrawer() {
   const [noteDrafts, setNoteDrafts] = useState({});
   const [openItemNotes, setOpenItemNotes] = useState({});
   const [acceptedPolicies, setAcceptedPolicies] = useState(false);
+  const [retailCheckoutOpen, setRetailCheckoutOpen] = useState(false);
   const [nowMs, setNowMs] = useState(0);
 
   useEffect(() => {
@@ -109,7 +111,22 @@ export default function WholesaleCartDrawer() {
   const brandText = isDark ? "#d6b89c" : "#3b2314";
   const inputBg = isDark ? "#1e1e26" : "#ffffff";
 
+  const retailCheckoutItems = cart.map((item) => {
+    const retailUnit = parsePriceNumber(item.retailPrice || item.price);
+    return {
+      title: item.title || "Handmade Product",
+      sku: item.sku || "",
+      price: retailUnit > 0 ? `$${retailUnit}` : (item.retailPrice || item.price || "$0"),
+      image_url: item.image_url || "",
+      qty: Math.max(1, parseInt(item.qty, 10) || 1),
+      selectedSize: item.selectedSize || "",
+      selectedColor: item.selectedColor || "",
+      note: item.note || "",
+    };
+  });
+
   return (
+    <>
     <AnimatePresence>
       {cartDrawerOpen && (
         <motion.div
@@ -120,7 +137,7 @@ export default function WholesaleCartDrawer() {
           style={{
             position: "fixed",
             inset: 0,
-            zIndex: 1150,
+            zIndex: 2300,
             background: isDark ? "rgba(0, 0, 0, 0.6)" : "rgba(0, 0, 0, 0.25)",
             backdropFilter: "blur(8px)",
             display: "flex",
@@ -616,6 +633,22 @@ export default function WholesaleCartDrawer() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => setRetailCheckoutOpen(true)}
+                    style={{
+                      background: isDark ? "#f5f5f4" : "#111111",
+                      color: isDark ? "#111111" : "#ffffff",
+                      border: "none",
+                      borderRadius: "12px",
+                      padding: "11px",
+                      fontSize: "13px",
+                      fontWeight: "600",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {t("cart.payRegularPrice")} ({formatUsd(cartSummary.retailTotal)})
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => openAuthForCheckout("login")}
                     style={{
                       border: "none",
@@ -632,40 +665,68 @@ export default function WholesaleCartDrawer() {
                   </button>
                 </>
               ) : (
-                <button
-                  type="button"
-                  disabled={!cartSummary.meetsMinimum || !acceptedPolicies || placing}
-                  onClick={handleCheckout}
-                  style={{
-                    background: cartSummary.meetsMinimum && acceptedPolicies
-                      ? "#3b2314"
-                      : isDark
-                        ? "#2c2c34"
-                        : "#d4d4d8",
-                    color: "#f8f3ed",
-                    border: "none",
-                    borderRadius: "12px",
-                    padding: "13px",
-                    fontSize: "13.5px",
-                    fontWeight: "600",
-                    cursor: cartSummary.meetsMinimum && acceptedPolicies && !placing ? "pointer" : "not-allowed",
-                  }}
-                >
-                  {placing
-                    ? t("cart.processing")
-                    : cartSummary.meetsMinimum
-                    ? `${t("cart.checkoutWholesale")} (${formatUsd(cartSummary.wholesaleTotal)})`
-                    : t("cart.unlockMoreSavings", {
-                        remaining: formatUsd(cartSummary.remainingToMin),
-                        min: formatUsd(cartSummary.minOrder),
-                      })}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    disabled={!cartSummary.meetsMinimum || !acceptedPolicies || placing}
+                    onClick={handleCheckout}
+                    style={{
+                      background: cartSummary.meetsMinimum && acceptedPolicies
+                        ? "#3b2314"
+                        : isDark
+                          ? "#2c2c34"
+                          : "#d4d4d8",
+                      color: "#f8f3ed",
+                      border: "none",
+                      borderRadius: "12px",
+                      padding: "13px",
+                      fontSize: "13.5px",
+                      fontWeight: "600",
+                      cursor: cartSummary.meetsMinimum && acceptedPolicies && !placing ? "pointer" : "not-allowed",
+                    }}
+                  >
+                    {placing
+                      ? t("cart.processing")
+                      : cartSummary.meetsMinimum
+                      ? `${t("cart.checkoutWholesale")} (${formatUsd(cartSummary.wholesaleTotal)})`
+                      : t("cart.unlockMoreSavings", {
+                          remaining: formatUsd(cartSummary.remainingToMin),
+                          min: formatUsd(cartSummary.minOrder),
+                        })}
+                  </button>
+                  {cart.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setRetailCheckoutOpen(true)}
+                      style={{
+                        background: isDark ? "#f5f5f4" : "#111111",
+                        color: isDark ? "#111111" : "#ffffff",
+                        border: "none",
+                        borderRadius: "12px",
+                        padding: "11px",
+                        fontSize: "13px",
+                        fontWeight: "600",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {t("cart.payRegularPrice")} ({formatUsd(cartSummary.retailTotal)})
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </motion.aside>
         </motion.div>
       )}
     </AnimatePresence>
+
+    <BuyNowCheckoutModal
+      open={retailCheckoutOpen}
+      items={retailCheckoutItems}
+      onClose={() => setRetailCheckoutOpen(false)}
+      fallbackStripeEnabled={true}
+    />
+    </>
   );
 }
 

@@ -10,6 +10,8 @@ import {
 } from "@/lib/productVariations";
 import { parseSlot } from "@/lib/layoutConfig";
 import BuyNowCheckoutModal, { prefetchCheckoutSettings } from "@/components/BuyNowCheckoutModal";
+import CartBasketIcon from "@/components/CartBasketIcon";
+import { triggerFlyToCart } from "@/components/FlyToCartOverlay";
 import { SMART_COLLECTION_NAMES, SECTION_IDX } from "@/lib/smartCollections";
 // 1. THE PHYSICS
 // High stiffness, moderate damping = "Snappy but smooth" (Apple feel)
@@ -57,7 +59,12 @@ export function UnifiedControlBar({
     stripe: {
       enabled: false,
       currency: "usd"
-    }
+    },
+    wholesale: {
+      minOrder: 100,
+      standardMinOrder: 100,
+      showFaireLink: false,
+    },
   };
   const [fetchedCmsConfig, setFetchedCmsConfig] = useState(defaultCmsConfig);
   const cmsConfig =
@@ -74,7 +81,6 @@ export function UnifiedControlBar({
     openUnlockWholesale,
     toggleSaved,
     isInList,
-    offerStatus,
     addToCart,
     addManyToCart,
     setCartDrawerOpen,
@@ -275,6 +281,10 @@ export function UnifiedControlBar({
       }
       return { ...prev, [activeProductId]: list };
     });
+    triggerFlyToCart({
+      imageUrl: activeProductData.image_url,
+      badge: payload.qty > 1 ? `+${payload.qty}` : "+1",
+    });
     setSelectedQty(1);
     setItemNote("");
   };
@@ -366,11 +376,16 @@ export function UnifiedControlBar({
 
     setAddingToCart(true);
     try {
+      const totalAdded = itemsList.reduce((sum, it) => sum + (parseInt(it.qty, 10) || 1), 0);
       if (itemsList.length === 1) {
         await addToCart(itemsList[0], itemsList[0].qty || 1);
       } else {
         await addManyToCart(itemsList);
       }
+      triggerFlyToCart({
+        imageUrl: activeProductData.image_url,
+        badge: totalAdded > 1 ? `+${totalAdded}` : "+1",
+      });
       if (stagedItems.length > 0) {
         handleClearStaged();
       }
@@ -449,10 +464,12 @@ export function UnifiedControlBar({
 
   return (
     <div
-      className={`control-bar-container ${isTopSlot ? "control-bar-top" : "control-bar-bottom"}`}
+      className={`control-bar-container ${isTopSlot ? "control-bar-top" : "control-bar-bottom"} ${!isLeftSlot && !isRightSlot ? "is-centered" : ""} ${hasActiveSelection ? "has-product-actions" : ""}`}
       style={{
         position: "fixed",
-        ...(isTopSlot ? { top: "17px" } : { bottom: "13px" }),
+        ...(isTopSlot
+          ? { top: "calc(var(--hbs-top-bar-offset, 28px) + 17px)" }
+          : { bottom: hasActiveSelection ? "72px" : "13px" }),
         left: isRightSlot ? "auto" : isLeftSlot ? "24px" : "0",
         right: isLeftSlot ? "auto" : isRightSlot ? "24px" : "0",
         display: "flex",
@@ -717,6 +734,7 @@ export function UnifiedControlBar({
         {hasActiveSelection && activeProductData && (
           <motion.div
             key={`var-bar-${activeProductId}`}
+            className="hbs-var-bar"
             initial={{ opacity: 0, y: isTopSlot ? -10 : 10, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: isTopSlot ? -10 : 10, scale: 0.97 }}
@@ -841,7 +859,14 @@ export function UnifiedControlBar({
                           </span>
                           <button
                             type="button"
-                            onClick={() => handleUpdateStagedQty(it._stageKey, (parseInt(it.qty, 10) || 1) + 1)}
+                            onClick={(e) => {
+                              handleUpdateStagedQty(it._stageKey, (parseInt(it.qty, 10) || 1) + 1);
+                              triggerFlyToCart({
+                                imageUrl: activeProductData?.image_url,
+                                sourceEl: e.currentTarget,
+                                badge: "+1",
+                              });
+                            }}
                             style={{ ...miniQtyBtnStyle, background: isDark ? "#272730" : "#fff", color: isDark ? "#f5f5f4" : "#111" }}
                             aria-label="Increase staged quantity"
                           >
@@ -1039,7 +1064,14 @@ export function UnifiedControlBar({
                   </span>
                   <button
                     type="button"
-                    onClick={() => setSelectedQty((q) => Math.min(999, q + 1))}
+                    onClick={(e) => {
+                      setSelectedQty((q) => Math.min(999, q + 1));
+                      triggerFlyToCart({
+                        imageUrl: activeProductData?.image_url,
+                        sourceEl: e.currentTarget,
+                        badge: "+1",
+                      });
+                    }}
                     aria-label="Increase quantity"
                     style={{ ...qtyBtnStyle, background: isDark ? "#272730" : "#fff", color: isDark ? "#f5f5f4" : "#111" }}
                   >
@@ -1260,11 +1292,7 @@ export function UnifiedControlBar({
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.95 }}
               >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="9" cy="21" r="1" />
-                  <circle cx="20" cy="21" r="1" />
-                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-                </svg>
+                <CartBasketIcon size={13} strokeWidth={2.2} />
                 {addedToCart
                   ? `✓ ${t("prod.addedToCart")}`
                   : stagedTotals.totalUnits > 1
@@ -1303,8 +1331,8 @@ export function UnifiedControlBar({
                   : tLabel(cmsConfig.buttons.buyNow)}
               </motion.button>
 
-              {/* Wholesale Button (Faire redirect — kept untouched) */}
-              {activeProductData?.product_url && (
+              {/* Wholesale Button (Faire redirect — controlled by Admin toggle, disabled by default) */}
+              {Boolean(cmsConfig?.wholesale?.showFaireLink) && activeProductData?.product_url && (
                 <motion.button
                   onClick={() => {
                     window.open(activeProductData.product_url, "_blank");
@@ -1340,11 +1368,7 @@ export function UnifiedControlBar({
               {/* NEW Unlock Wholesale (50% Off direct wholesale account) */}
               <motion.button
                 onClick={handleUnlockWholesaleClick}
-                title={
-                  offerStatus.isPromoActive
-                    ? `Unlock 50% off wholesale (${formatUsd(offerStatus.minOrder)} min during 7-day welcome offer)`
-                    : `Wholesale 50% off (${formatUsd(offerStatus.minOrder)} min order)`
-                }
+                title={t("banner.wholesaleText", { amount: formatUsd(200) })}
                 style={{
                   background: "var(--hbs-accent-bg, #3b2314)",
                   color: "var(--hbs-accent-text, #f8f3ed)",
@@ -1866,12 +1890,38 @@ export function UnifiedControlBar({
         .control-bar-island::-webkit-scrollbar {
           display: none;
         }
-        @media (max-height: 800px) {
-          .control-bar-bottom {
-            bottom: 12px !important;
+        /* Desktop non-overlapping footer lanes (keeps mobile <= 820px completely intact) */
+        @media (min-width: 1361px) {
+          .control-bar-bottom.is-centered:not(.has-product-actions) {
+            left: 380px !important;
+            right: 325px !important;
+          }
+          .control-bar-bottom.is-centered:not(.has-product-actions) .control-bar-island {
+            max-width: 100% !important;
+          }
+        }
+        @media (min-width: 821px) and (max-width: 1360px) {
+          .control-bar-bottom.is-centered:not(.has-product-actions) {
+            left: 274px !important;
+            right: 256px !important;
+          }
+          .control-bar-bottom.is-centered:not(.has-product-actions) .control-bar-island {
+            max-width: 100% !important;
+          }
+        }
+        @media (min-width: 821px) {
+          .control-bar-bottom.has-product-actions {
+            bottom: 72px !important;
+            left: 16px !important;
+            right: 16px !important;
+          }
+        }
+        @media (max-height: 800px) and (min-width: 821px) {
+          .control-bar-bottom:not(.has-product-actions) {
+            bottom: 13px !important;
           }
           .control-bar-top {
-            top: 17px !important;
+            top: calc(var(--hbs-top-bar-offset, 28px) + 17px) !important;
           }
           .control-bar-island {
             height: 36px !important;
@@ -1879,9 +1929,9 @@ export function UnifiedControlBar({
             padding: 3px !important;
           }
         }
-        @media (max-height: 650px) {
-          .control-bar-bottom {
-            bottom: 10px !important;
+        @media (max-height: 650px) and (min-width: 821px) {
+          .control-bar-bottom:not(.has-product-actions) {
+            bottom: 12px !important;
           }
           .control-bar-island {
             height: 34px !important;
@@ -1906,7 +1956,7 @@ export function UnifiedControlBar({
             align-items: center !important;
           }
           .control-bar-top {
-            top: 13px !important;
+            top: calc(var(--hbs-top-bar-offset, 28px) + 13px) !important;
             left: 56px !important;
             right: 56px !important;
             align-items: center !important;

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCustomer } from "@/context/CustomerContext";
 import { useStorefront } from "@/context/StorefrontContext";
 import { parseSlot } from "@/lib/layoutConfig";
+import CartBasketIcon from "@/components/CartBasketIcon";
 
 let cachedFooterAvg = null;
 
@@ -10,6 +11,7 @@ let cachedFooterAvg = null;
 export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
   const slotInfo = parseSlot(slot, "bottom-left");
   const [avgRating, setAvgRating] = useState(cachedFooterAvg || 4.8);
+  const [bump, setBump] = useState(false);
   const { t, isDark } = useStorefront();
 
   useEffect(() => {
@@ -23,6 +25,23 @@ export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
         }
       })
       .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    let timer = null;
+    const onBump = () => {
+      setBump(false);
+      window.requestAnimationFrame(() => {
+        setBump(true);
+        if (timer) clearTimeout(timer);
+        timer = window.setTimeout(() => setBump(false), 460);
+      });
+    };
+    window.addEventListener("hbs:cart-basket-bump", onBump);
+    return () => {
+      window.removeEventListener("hbs:cart-basket-bump", onBump);
+      if (timer) clearTimeout(timer);
+    };
   }, []);
 
   const {
@@ -58,7 +77,8 @@ export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
         aria-label={`${t("nav.reviews")} (${Number(avgRating).toFixed(1)})`}
       >
         <span style={{ color: isDark ? "#f59e0b" : "#d97706", fontSize: "12px", lineHeight: 1 }} aria-hidden="true">★</span>
-        <span>{t("nav.reviews")} ({Number(avgRating).toFixed(1)})</span>
+        <span className="reviews-label-full">{t("nav.reviews")} ({Number(avgRating).toFixed(1)})</span>
+        <span className="reviews-label-short">{Number(avgRating).toFixed(1)}</span>
       </Link>
 
       {/* Chat with us */}
@@ -126,29 +146,20 @@ export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
         </button>
       )}
 
-      {/* Cart */}
+      {/* Cart (new woven basket symbol + floating item count bubble) */}
       <button
         type="button"
+        data-hbs-cart-target="true"
+        data-hbs-cart-priority="desktop"
         onClick={handleCartClick}
-        className="footer-left-btn footer-left-cart"
-        aria-label={t("nav.cart")}
+        className={`footer-left-btn footer-left-cart ${bump ? "is-bumping" : ""}`}
+        aria-label={`${t("nav.cart")} (${cartQty})`}
       >
-        <svg
-          width="13"
-          height="13"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-          <line x1="3" y1="6" x2="21" y2="6" />
-          <path d="M16 10a4 4 0 0 1-8 0" />
-        </svg>
+        <CartBasketIcon size={14} strokeWidth={2.1} />
         <span>{t("nav.cart")}</span>
-        <span className="footer-cart-badge">{cartQty}</span>
+        <span className={`footer-cart-bubble ${cartQty > 0 ? "has-items" : ""} ${bump ? "is-popping" : ""}`}>
+          {cartQty}
+        </span>
       </button>
 
       <style>{`
@@ -185,43 +196,75 @@ export default function FooterLeftNav({ onChatClick, slot = "bottom-left" }) {
           transform: translateY(-1px);
         }
         .footer-left-cart {
+          position: relative;
           background: var(--hbs-accent-bg, #3b2314);
           border-color: var(--hbs-accent-bg, #3b2314);
           color: var(--hbs-accent-text, #f8f3ed);
+          overflow: visible;
         }
         .footer-left-cart:hover {
           background: var(--hbs-btn-hover-bg, #2c1a0e);
           border-color: var(--hbs-btn-hover-bg, #2c1a0e);
           color: var(--hbs-btn-hover-text, #ffffff);
         }
-        .footer-cart-badge {
+        .footer-cart-bubble {
+          position: absolute;
+          top: -8px;
+          right: -7px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          min-width: 16px;
-          height: 16px;
-          padding: 0 4px;
+          min-width: 18px;
+          height: 18px;
+          padding: 0 4.5px;
           border-radius: 999px;
-          background: rgba(255, 255, 255, 0.22);
-          font-size: 10px;
-          font-weight: 700;
+          background: ${isDark ? "#52525b" : "#57534e"};
+          color: #ffffff;
+          font-size: 9.5px;
+          font-weight: 800;
           line-height: 1;
+          border: 2px solid ${isDark ? "#0c0c10" : "#f0f0f0"};
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+          pointer-events: none;
         }
-        .chat-label-short {
+        .footer-cart-bubble.has-items {
+          background: #dc2626;
+        }
+        @keyframes hbsDesktopBasketBump {
+          0% { transform: scale(1); }
+          35% { transform: scale(1.16); }
+          100% { transform: scale(1); }
+        }
+        @keyframes hbsDesktopBubblePop {
+          0% { transform: scale(1); }
+          40% { transform: scale(1.4); }
+          100% { transform: scale(1); }
+        }
+        .footer-left-cart.is-bumping {
+          animation: hbsDesktopBasketBump 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .footer-cart-bubble.is-popping {
+          animation: hbsDesktopBubblePop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .chat-label-short,
+        .reviews-label-short {
           display: none;
         }
-        @media (max-width: 1160px) {
+        @media (max-width: 1360px) {
           .footer-left-nav {
             gap: 5px;
           }
           .footer-left-btn {
-            padding: 0 9px;
+            padding: 0 8px;
             font-size: 10.5px;
+            gap: 4px;
           }
-          .chat-label-full {
+          .chat-label-full,
+          .reviews-label-full {
             display: none;
           }
-          .chat-label-short {
+          .chat-label-short,
+          .reviews-label-short {
             display: inline;
           }
         }

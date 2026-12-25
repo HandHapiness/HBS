@@ -33,6 +33,7 @@ export default async function handler(req, res) {
       wholesale: {
         minOrder,
         standardMinOrder,
+        showFaireLink: Boolean(rawWholesale.showFaireLink),
       },
     });
   } catch (err) {

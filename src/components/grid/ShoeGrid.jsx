@@ -18,6 +18,7 @@ import { useCustomer } from "@/context/CustomerContext";
 import { useStorefront } from "@/context/StorefrontContext";
 import {
     SECTION_IDX,
+    SMART_COLLECTION_NAMES,
     readBrowserInterestKeywords,
     addBrowserInterestKeywords,
     clearBrowserInterestKeywords,
@@ -39,6 +40,7 @@ import MobileMenus from "../MobileMenus";
 import ContactModal from "../ContactModal";
 import GalleryLightbox from "../GalleryLightbox";
 import { TopologyBackground } from "../TopologyBackground";
+import { CollectionWatermark } from "../CollectionWatermark";
 import {
     DEFAULT_LAYOUT,
     sanitizeLayout,
@@ -128,7 +130,7 @@ export default function ShoeGrid({
     );
 
     const [isContactOpen, setIsContactOpen] = useState(false);
-    const { isDark: storefrontDark, currency, currencyRates } = useStorefront();
+    const { isDark: storefrontDark, currency, currencyRates, tLabel, isRtl } = useStorefront();
     const isDark = adminStudioMode ? false : storefrontDark;
     const [products, setProducts] = useState(optimizedInitialShoes);
     const [galleryState, setGalleryState] = useState(null);
@@ -142,6 +144,10 @@ export default function ShoeGrid({
     const uploadNoticeTimerRef = useRef(null);
     const prevZoomRef = useRef(startingConfig.zoomOut);
     const prevActiveIdRef = useRef(null);
+    const stageContainerRef = useRef(null);
+    const slideCooldownRef = useRef(0);
+    const wheelAccumRef = useRef(0);
+    const wheelResetTimerRef = useRef(null);
 
     const handleUploadStatus = useCallback((type, message) => {
         setStudioUploadNotice({ type, message });
@@ -511,6 +517,163 @@ export default function ShoeGrid({
         }, CONFIG.cleanupTimeout);
     };
 
+    const handleCollectionSwitchRef = useRef(handleCollectionSwitch);
+    const collectionsDataRef = useRef(collectionsData);
+    const activeLayerItemsRef = useRef(activeLayerItems);
+    const galleryOpenRef = useRef(false);
+    const contactOpenRef = useRef(false);
+    useEffect(() => {
+        handleCollectionSwitchRef.current = handleCollectionSwitch;
+        collectionsDataRef.current = collectionsData;
+        activeLayerItemsRef.current = activeLayerItems;
+        galleryOpenRef.current = Boolean(galleryState);
+        contactOpenRef.current = Boolean(isContactOpen);
+    });
+
+    // Scroll / swipe slide navigation:
+    // - When a product is open (rigState.activeId !== null): slide to next/previous product
+    // - When browsing a collection (rigState.activeId === null): slide to next/previous collection
+    useEffect(() => {
+        if (adminStudioMode) return;
+        const stageEl = stageContainerRef.current;
+        if (!stageEl) return;
+
+        const isOverlayBlocking = () => {
+            if (galleryOpenRef.current || contactOpenRef.current) return true;
+            if (document.querySelector('[data-hbs-modal-blocking="true"]')) return true;
+            if (document.querySelector(".gl-backdrop")) return true;
+            return false;
+        };
+
+        const stepProduct = (dir) => {
+            const items = activeLayerItemsRef.current || [];
+            if (items.length <= 1 || rigState.activeId === null) return;
+            const total = items.length;
+            const nextId = (rigState.activeId + dir + total) % total;
+            rigState.activeId = nextId;
+        };
+
+        const stepCollection = (dir) => {
+            const cols = collectionsDataRef.current || [];
+            if (cols.length <= 1) return;
+            const current = activeCollectionIdxRef.current;
+            for (let step = 1; step <= cols.length; step++) {
+                const candidate = (current + dir * step + cols.length) % cols.length;
+                if (Array.isArray(cols[candidate]) && cols[candidate].length > 0) {
+                    if (candidate !== current) {
+                        handleCollectionSwitchRef.current?.(candidate);
+                    }
+                    break;
+                }
+            }
+        };
+
+        const onWheel = (e) => {
+            if (isOverlayBlocking()) return;
+            if (e.ctrlKey || e.metaKey) return; // Allow browser pinch-zoom
+
+            const absX = Math.abs(e.deltaX);
+            const absY = Math.abs(e.deltaY);
+            const delta = absX > absY ? e.deltaX : e.deltaY;
+            if (Math.abs(delta) < 2) return;
+
+            e.preventDefault();
+
+            const now = Date.now();
+            if (now < slideCooldownRef.current) return;
+
+            wheelAccumRef.current += delta;
+            if (wheelResetTimerRef.current) clearTimeout(wheelResetTimerRef.current);
+            wheelResetTimerRef.current = setTimeout(() => {
+                wheelAccumRef.current = 0;
+            }, 180);
+
+            const isProductOpen = rigState.activeId !== null;
+            const threshold = isProductOpen ? 24 : 36;
+            if (Math.abs(wheelAccumRef.current) < threshold) return;
+
+            const dir = wheelAccumRef.current > 0 ? 1 : -1;
+            wheelAccumRef.current = 0;
+
+            if (isProductOpen) {
+                slideCooldownRef.current = now + 380;
+                stepProduct(dir);
+            } else {
+                slideCooldownRef.current = now + 720;
+                stepCollection(dir);
+            }
+        };
+
+        // Touch swipe support:
+        // - Product open: vertical or horizontal swipe slides next/previous product
+        // - Collection grid: horizontal swipe slides next/previous collection (keeps vertical pan intact on mobile)
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchActive = false;
+
+        const onTouchStart = (e) => {
+            if (e.touches.length !== 1 || isOverlayBlocking()) return;
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+            touchActive = true;
+        };
+
+        const onTouchEnd = (e) => {
+            if (!touchActive || isOverlayBlocking()) return;
+            touchActive = false;
+            const t = e.changedTouches?.[0];
+            if (!t) return;
+            const dx = t.clientX - touchStartX;
+            const dy = t.clientY - touchStartY;
+            const absX = Math.abs(dx);
+            const absY = Math.abs(dy);
+            const now = Date.now();
+            if (now < slideCooldownRef.current) return;
+
+            if (rigState.activeId !== null) {
+                if (Math.max(absX, absY) >= 48) {
+                    const dir = absX >= absY ? (dx < 0 ? 1 : -1) : (dy < 0 ? 1 : -1);
+                    slideCooldownRef.current = now + 380;
+                    stepProduct(dir);
+                }
+            } else if (absX >= 65 && absX > absY * 1.45) {
+                const dir = dx < 0 ? 1 : -1;
+                slideCooldownRef.current = now + 700;
+                stepCollection(dir);
+            }
+        };
+
+        const onKeyDown = (e) => {
+            if (isOverlayBlocking()) return;
+            const tag = document.activeElement?.tagName?.toLowerCase();
+            if (tag === "input" || tag === "textarea" || tag === "select") return;
+            if (rigState.activeId !== null) {
+                if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+                    e.preventDefault();
+                    stepProduct(1);
+                } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    stepProduct(-1);
+                } else if (e.key === "Escape") {
+                    rigState.activeId = null;
+                }
+            }
+        };
+
+        stageEl.addEventListener("wheel", onWheel, { passive: false });
+        stageEl.addEventListener("touchstart", onTouchStart, { passive: true });
+        stageEl.addEventListener("touchend", onTouchEnd, { passive: true });
+        window.addEventListener("keydown", onKeyDown);
+
+        return () => {
+            stageEl.removeEventListener("wheel", onWheel);
+            stageEl.removeEventListener("touchstart", onTouchStart);
+            stageEl.removeEventListener("touchend", onTouchEnd);
+            window.removeEventListener("keydown", onKeyDown);
+            if (wheelResetTimerRef.current) clearTimeout(wheelResetTimerRef.current);
+        };
+    }, [adminStudioMode]);
+
     // Replay the enter/exit transition animation inside Admin Studio so motion sliders can be previewed live
     const handleReplayTransition = () => {
         const now = Date.now();
@@ -802,14 +965,16 @@ export default function ShoeGrid({
             )}
 
             <div
+                ref={stageContainerRef}
                 className={adminStudioMode ? "storefront-stage studio" : "storefront-stage"}
                 dir="ltr"
                 style={{
                     position: "absolute",
-                    top: adminStudioMode ? 0 : "70px",
+                    top: adminStudioMode ? 0 : "calc(var(--hbs-top-bar-offset, 28px) + 70px)",
                     bottom: adminStudioMode ? 0 : "62px",
                     left: 0,
                     right: 0,
+                    zIndex: 1,
                     overflow: "hidden",
                     backgroundColor: isDark ? "#0a0a0c" : "#f0f0f0",
                     transition: "background-color 0.25s ease",
@@ -838,6 +1003,17 @@ export default function ShoeGrid({
                         imageLayout={gridSettings.bgImageLayout}
                         imageTint={gridSettings.bgImageTint}
                         imageBlendMode={gridSettings.bgImageBlendMode}
+                    />
+                    <CollectionWatermark
+                        title={tLabel(SMART_COLLECTION_NAMES[activeCollectionIdx] || "All Products")}
+                        subtitle={
+                            filteredItemCount > 0
+                                ? `HANDMADE BEST SELLER · ${filteredItemCount}`
+                                : "HANDMADE BEST SELLER"
+                        }
+                        isDark={isDark}
+                        isRtl={isRtl}
+                        isZoomedIn={isZoomedIn || hasActiveSelection}
                     />
                     <fog
                         attach="fog"
@@ -936,7 +1112,7 @@ export default function ShoeGrid({
                 ${SLOT_POSITION_CSS}
                 @media (max-width: 768px) {
                     .storefront-stage:not(.studio) {
-                        top: 62px !important;
+                        top: calc(var(--hbs-top-bar-offset, 28px) + 62px) !important;
                         bottom: 56px !important;
                     }
                     .storefront-footer-bar {

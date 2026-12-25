@@ -149,7 +149,7 @@ export default function CustomerAuthModal() {
           style={{
             position: "fixed",
             inset: 0,
-            zIndex: 1200,
+            zIndex: 2450,
             background: isDark ? "rgba(0, 0, 0, 0.72)" : "rgba(0, 0, 0, 0.42)",
             backdropFilter: "blur(14px)",
             WebkitBackdropFilter: "blur(14px)",

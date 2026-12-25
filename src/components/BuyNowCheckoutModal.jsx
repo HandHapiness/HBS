@@ -217,6 +217,7 @@ export default function BuyNowCheckoutModal({
       {open && (
         <motion.div
           key="buynow-backdrop"
+          data-hbs-modal-blocking="true"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

@@ -2,6 +2,7 @@ import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useStorefront } from "@/context/StorefrontContext";
+import PreferencesDropdown from "@/components/PreferencesDropdown";
 
 const BRAND_VALUES = [
   "Black Owned",
@@ -24,35 +25,7 @@ const POLICY_LINKS = [
 
 export default function PolicyLayout({ title, subtitle, lastUpdated, children }) {
   const router = useRouter();
-  const {
-    t,
-    formatUsd,
-    language,
-    setLanguage,
-    enabledLanguages,
-    allowLanguageSwitch,
-    currency,
-    setCurrency,
-    enabledCurrencies,
-    allowCurrencySwitch,
-    isDark,
-    toggleTheme,
-    allowDarkMode,
-    activeLogoUrl,
-  } = useStorefront();
-
-  const pillSelectStyle = {
-    height: "28px",
-    padding: "0 8px",
-    borderRadius: "999px",
-    border: isDark ? "1px solid rgba(255,255,255,0.16)" : "1px solid rgba(0,0,0,0.14)",
-    background: isDark ? "#1e1e26" : "#fff",
-    color: isDark ? "#f5f5f4" : "#111",
-    fontSize: "11.5px",
-    fontWeight: "600",
-    cursor: "pointer",
-    outline: "none",
-  };
+  const { t, formatUsd, isDark, activeLogoUrl } = useStorefront();
 
   return (
     <>
@@ -65,6 +38,7 @@ export default function PolicyLayout({ title, subtitle, lastUpdated, children })
         className={`hbs-policy-root ${isDark ? "dark" : ""}`}
         style={{
           minHeight: "100vh",
+          paddingTop: "var(--hbs-top-bar-offset, 28px)",
           background: isDark
             ? "linear-gradient(180deg, #0a0a0c 0%, #111116 100%)"
             : "linear-gradient(180deg, #fafafa 0%, #f1f0ee 100%)",
@@ -78,7 +52,7 @@ export default function PolicyLayout({ title, subtitle, lastUpdated, children })
         <header
           style={{
             position: "sticky",
-            top: 0,
+            top: "var(--hbs-top-bar-offset, 28px)",
             zIndex: 30,
             background: isDark ? "rgba(16, 16, 20, 0.88)" : "rgba(250, 250, 250, 0.85)",
             backdropFilter: "blur(24px)",
@@ -120,8 +94,13 @@ export default function PolicyLayout({ title, subtitle, lastUpdated, children })
                 }}
               >
                 <img
-                  src={activeLogoUrl || "/logo.jpg"}
+                  src={activeLogoUrl("/logo.jpg")}
                   alt="HandmadeBestSeller logo"
+                  onError={(e) => {
+                    if (e.currentTarget.getAttribute("src") !== "/logo.jpg") {
+                      e.currentTarget.src = "/logo.jpg";
+                    }
+                  }}
                   style={{
                     width: "100%",
                     height: "100%",
@@ -188,57 +167,8 @@ export default function PolicyLayout({ title, subtitle, lastUpdated, children })
                 })}
               </nav>
 
-              {/* Language / Currency / Theme Switchers */}
-              {(allowLanguageSwitch || allowCurrencySwitch || allowDarkMode) && (
-                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  {allowLanguageSwitch && (
-                    <select
-                      aria-label={t("prefs.language")}
-                      value={language}
-                      onChange={(e) => setLanguage(e.target.value)}
-                      style={pillSelectStyle}
-                    >
-                      {(enabledLanguages || ["en", "fr", "ar", "es", "de"]).map((code) => (
-                        <option key={code} value={code}>
-                          {code.toUpperCase()}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  {allowCurrencySwitch && (
-                    <select
-                      aria-label={t("prefs.currency")}
-                      value={currency}
-                      onChange={(e) => setCurrency(e.target.value)}
-                      style={pillSelectStyle}
-                    >
-                      {(enabledCurrencies || ["USD", "EUR", "GBP", "AED"]).map((code) => (
-                        <option key={code} value={code}>
-                          {code}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  {allowDarkMode && (
-                    <button
-                      type="button"
-                      onClick={toggleTheme}
-                      aria-label={isDark ? t("theme.toggleToLight") : t("theme.toggleToDark")}
-                      title={isDark ? t("theme.toggleToLight") : t("theme.toggleToDark")}
-                      style={{
-                        ...pillSelectStyle,
-                        width: "28px",
-                        padding: 0,
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      {isDark ? "☀" : "☾"}
-                    </button>
-                  )}
-                </div>
-              )}
+              {/* Language / Currency / Theme Dropdown */}
+              <PreferencesDropdown compact />
             </div>
           </div>
         </header>

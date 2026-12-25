@@ -291,7 +291,7 @@ export default function FooterNav({
         .collections-dropdown-up div::-webkit-scrollbar {
           display: none;
         }
-        @media (max-width: 1120px) {
+        @media (max-width: 1360px) {
           .footer-right-nav {
             gap: 11px;
           }

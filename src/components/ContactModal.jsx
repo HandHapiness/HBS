@@ -98,6 +98,7 @@ export default function ContactModal({ isOpen, onClose, initialName = "", initia
       {isOpen && (
         <motion.div
           key="contact-overlay"
+          data-hbs-modal-blocking="true"
           initial="hidden"
           animate="visible"
           exit="hidden"

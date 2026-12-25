@@ -68,6 +68,7 @@ html[data-theme="light"] {
   --hbs-accent-bg: #3b2314;
   --hbs-accent-text: #f8f3ed;
   --hbs-input-bg: #ffffff;
+  --hbs-top-bar-offset: 28px;
 }
 
 html[data-theme="dark"] {

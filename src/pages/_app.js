@@ -13,6 +13,13 @@ const CustomerAuthModal = dynamic(() => import("@/components/CustomerAuthModal")
 const WholesaleCartDrawer = dynamic(() => import("@/components/WholesaleCartDrawer"), {
   ssr: false,
 });
+const FlyToCartOverlay = dynamic(() => import("@/components/FlyToCartOverlay"), {
+  ssr: false,
+});
+const WholesaleAnnouncementBar = dynamic(
+  () => import("@/components/WholesaleAnnouncementBar"),
+  { ssr: false }
+);
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -46,7 +53,7 @@ export default function App({ Component, pageProps }) {
   if (isAdminRoute) {
     return (
       <CustomerProvider>
-        <main className={inter.className}>
+        <main className={inter.className} style={{ "--hbs-top-bar-offset": "0px" }}>
           <Component {...pageProps} />
         </main>
       </CustomerProvider>
@@ -57,11 +64,13 @@ export default function App({ Component, pageProps }) {
     <StorefrontProvider initialContent={pageProps?.initialContent || null}>
       <CustomerProvider>
         <CustomHeadInjector html={ssrCustomHead ?? clientCustomHead} />
+        <WholesaleAnnouncementBar />
         <main className={inter.className}>
           <Component {...pageProps} />
         </main>
         <CustomerAuthModal />
         <WholesaleCartDrawer />
+        <FlyToCartOverlay />
       </CustomerProvider>
     </StorefrontProvider>
   );

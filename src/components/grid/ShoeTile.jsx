@@ -124,6 +124,7 @@ export function ShoeTile({
     const filterScale = useRef(1);
     const isSleep = useRef(false);
     const wasDimmedByFocus = useRef(false);
+    const wasActiveRef = useRef(false);
 
     useLayoutEffect(() => {
         const normalizedY =
@@ -315,6 +316,12 @@ export function ShoeTile({
 
         if (isFocusMode) {
             if (isActive) {
+                if (!wasActiveRef.current && interactive && gridVisible) {
+                    rigState.target.set(-basePos.x, -basePos.y, 0);
+                    if (rigState.zoom > CONFIG.zoomIn + 2) {
+                        rigState.zoom = CONFIG.zoomIn;
+                    }
+                }
                 interactionOpacity = 1.0;
                 targetTextOpacity = 1.0;
                 targetFocusZ = 2;
@@ -350,6 +357,7 @@ export function ShoeTile({
             interactionScale = isHovered && !rigState.isDragging ? 1.05 : 1.0;
             targetFocusZ = isHovered && !rigState.isDragging ? 0.5 : 0;
         }
+        wasActiveRef.current = isActive;
 
         const finalOpacity = interactionOpacity * targetTransitionOpacity * filterOpacity.current;
         const combinedScale = interactionScale * filterScale.current;
@@ -561,7 +569,7 @@ export function ShoeTile({
                                 anchorX="left"
                                 fillOpacity={0.72}
                             >
-                                {formattedWholesalePrice}
+                                {`${formattedWholesalePrice} · 50%`}
                             </Text>
                         </>
                     )}

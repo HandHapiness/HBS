@@ -2,8 +2,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { DEFAULT_LAYOUT, parseSlot } from "@/lib/layoutConfig";
 import { useStorefront } from "@/context/StorefrontContext";
-import { SUPPORTED_CURRENCIES } from "@/lib/currency";
-import { SUPPORTED_LANGUAGES } from "@/lib/i18n";
+import PreferencesDropdown from "@/components/PreferencesDropdown";
 
 let cachedReviewSummary = null;
 
@@ -13,17 +12,7 @@ export default function Header({ layout = DEFAULT_LAYOUT, logoUrl: propLogoUrl }
     cachedReviewSummary || { average: 4.8, total: 180 }
   );
 
-  const {
-    isDark,
-    toggleTheme,
-    language,
-    setLanguage,
-    currency,
-    setCurrency,
-    preferences,
-    activeLogoUrl,
-    t,
-  } = useStorefront();
+  const { isDark, activeLogoUrl, t } = useStorefront();
 
   useEffect(() => {
     if (!propLogoUrl) {
@@ -56,12 +45,6 @@ export default function Header({ layout = DEFAULT_LAYOUT, logoUrl: propLogoUrl }
   const policiesSlot = parseSlot(layout?.policies, "top-right");
 
   const avgText = Number(reviewSummary?.average || 4.8).toFixed(1);
-  const enabledLangs = SUPPORTED_LANGUAGES.filter((l) =>
-    (preferences?.enabledLanguages || ["en", "fr", "ar", "es", "de"]).includes(l.code)
-  );
-  const enabledCurrencies = SUPPORTED_CURRENCIES.filter((c) =>
-    (preferences?.enabledCurrencies || ["USD", "EUR", "GBP", "AED"]).includes(c.code)
-  );
 
   return (
     <>
@@ -71,7 +54,7 @@ export default function Header({ layout = DEFAULT_LAYOUT, logoUrl: propLogoUrl }
         aria-hidden="true"
         style={{
           position: "fixed",
-          top: 0,
+          top: "var(--hbs-top-bar-offset, 28px)",
           left: 0,
           right: 0,
           height: "70px",
@@ -95,8 +78,8 @@ export default function Header({ layout = DEFAULT_LAYOUT, logoUrl: propLogoUrl }
               href="/"
               aria-label="HandmadeBestSeller Home"
               style={{
-                width: "42px",
-                height: "42px",
+                width: "38px",
+                height: "38px",
                 borderRadius: "50%",
                 overflow: "hidden",
                 flexShrink: 0,
@@ -114,6 +97,11 @@ export default function Header({ layout = DEFAULT_LAYOUT, logoUrl: propLogoUrl }
               <img
                 src={logoUrl}
                 alt="Handmade Best Seller logo"
+                onError={(e) => {
+                  if (e.currentTarget.getAttribute("src") !== "/logo.jpg") {
+                    e.currentTarget.src = "/logo.jpg";
+                  }
+                }}
                 style={{
                   width: "100%",
                   height: "100%",
@@ -151,85 +139,31 @@ export default function Header({ layout = DEFAULT_LAYOUT, logoUrl: propLogoUrl }
         </div>
       )}
 
-      {/* Slot 3: Policies + Compact Language, Currency & Dark Mode Controls */}
+      {/* Slot 3: Compact Grouped Policies + Vertical Language / Currency / Theme Dropdown */}
       {!policiesSlot.hidden && (
         <nav
           className={`hbs-slot hbs-slot-${policiesSlot.slot} header-policy-nav`}
           aria-label="Policies and Storefront Preferences"
         >
-          <Link href="/shipping-policy" className="policy-pill-btn">
-            {t("nav.shipping")}
-          </Link>
-          <Link href="/return-policy" className="policy-pill-btn">
-            {t("nav.returns")}
-          </Link>
-          <Link href="/privacy-policy" className="policy-pill-btn">
-            {t("nav.privacy")}
-          </Link>
-          <Link href="/become-a-partner" className="policy-pill-btn">
-            {t("nav.becomePartner")}
-          </Link>
-          <Link href="/faq" className="policy-pill-btn">
-            {t("nav.faq")}
-          </Link>
+          <div className="header-policy-group">
+            <Link href="/shipping-policy" className="policy-pill-btn">
+              {t("nav.shipping")}
+            </Link>
+            <Link href="/return-policy" className="policy-pill-btn">
+              {t("nav.returns")}
+            </Link>
+            <Link href="/privacy-policy" className="policy-pill-btn">
+              {t("nav.privacy")}
+            </Link>
+            <Link href="/become-a-partner" className="policy-pill-btn policy-pill-partner">
+              {t("nav.becomePartner")}
+            </Link>
+            <Link href="/faq" className="policy-pill-btn">
+              {t("nav.faq")}
+            </Link>
+          </div>
 
-          {preferences?.allowLanguageSwitch && enabledLangs.length > 1 && (
-            <select
-              aria-label={t("prefs.language")}
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
-              className="policy-pill-select"
-            >
-              {enabledLangs.map((langObj) => (
-                <option key={langObj.code} value={langObj.code}>
-                  {langObj.short}
-                </option>
-              ))}
-            </select>
-          )}
-
-          {preferences?.allowCurrencySwitch && enabledCurrencies.length > 1 && (
-            <select
-              aria-label={t("prefs.currency")}
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-              className="policy-pill-select"
-            >
-              {enabledCurrencies.map((cur) => (
-                <option key={cur.code} value={cur.code}>
-                  {cur.code}
-                </option>
-              ))}
-            </select>
-          )}
-
-          {preferences?.allowDarkMode && (
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="policy-pill-btn policy-theme-btn"
-              aria-label={isDark ? t("theme.toggleToLight") : t("theme.toggleToDark")}
-              title={isDark ? t("theme.toggleToLight") : t("theme.toggleToDark")}
-            >
-              {isDark ? (
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="4" />
-                  <path d="M12 2v2" />
-                  <path d="M12 20v2" />
-                  <path d="m4.93 4.93 1.41 1.41" />
-                  <path d="m17.66 17.66 1.41 1.41" />
-                  <path d="M2 12h2" />
-                  <path d="M20 12h2" />
-                  <path d="m6.34 17.66-1.41 1.41" />
-                  <path d="m19.07 4.93-1.41 1.41" />
-                </svg>
-              ) : (
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-                </svg>
-              )}
-            </button>
-          )}
+          <PreferencesDropdown compact />
         </nav>
       )}
 
@@ -240,8 +174,8 @@ export default function Header({ layout = DEFAULT_LAYOUT, logoUrl: propLogoUrl }
           justify-content: center;
           line-height: 1.15;
           text-decoration: none;
-          padding: 4px 10px;
-          border-radius: 10px;
+          padding: 3px 8px;
+          border-radius: 9px;
           background: ${isDark ? "rgba(24, 24, 30, 0.9)" : "rgba(255, 255, 255, 0.85)"};
           border: ${isDark ? "1px solid rgba(214, 184, 156, 0.22)" : "1px solid rgba(59, 35, 20, 0.14)"};
           color: ${isDark ? "#f5f5f4" : "#2c1a0e"};
@@ -295,60 +229,66 @@ export default function Header({ layout = DEFAULT_LAYOUT, logoUrl: propLogoUrl }
         .header-policy-nav {
           display: flex;
           align-items: center;
-          gap: 5px;
+          gap: 6px;
           font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
         }
-        .policy-pill-btn,
-        .policy-pill-select {
+        .header-policy-group {
+          display: inline-flex;
+          align-items: center;
+          gap: 1px;
+          padding: 2px;
+          border-radius: 999px;
+          background: var(--hbs-btn-bg, rgba(255, 255, 255, 0.9));
+          border: 1px solid var(--hbs-btn-border, rgba(0, 0, 0, 0.12));
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.045);
+        }
+        .policy-pill-btn {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          height: 30px;
-          padding: 0 10px;
+          height: 24px;
+          padding: 0 8px;
           border-radius: 999px;
-          background: var(--hbs-btn-bg, rgba(255, 255, 255, 0.92));
-          border: 1px solid var(--hbs-btn-border, rgba(0, 0, 0, 0.14));
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+          background: transparent;
+          border: none;
           color: var(--hbs-btn-text, #222222);
-          font-size: 11px;
+          font-size: 10px;
           font-weight: 600;
-          letter-spacing: 0.02em;
+          letter-spacing: 0.015em;
           text-decoration: none;
           cursor: pointer;
-          transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+          transition: background 0.16s ease, color 0.16s ease;
           white-space: nowrap;
         }
-        .policy-pill-select {
-          padding: 0 8px;
-          outline: none;
-          appearance: auto;
-        }
-        .policy-pill-select option {
-          background: ${isDark ? "#18181f" : "#ffffff"};
-          color: ${isDark ? "#f5f5f4" : "#111111"};
-        }
-        .policy-theme-btn {
-          width: 30px;
-          padding: 0;
-        }
-        .policy-pill-btn:hover,
-        .policy-pill-select:hover {
+        .policy-pill-btn:hover {
           background: var(--hbs-btn-hover-bg, #3b2314);
-          border-color: var(--hbs-btn-hover-bg, #3b2314);
           color: var(--hbs-btn-hover-text, #ffffff);
-          transform: translateY(-1px);
         }
-        @media (max-width: 1280px) {
+        .policy-pill-partner {
+          background: #000000;
+          color: #ffffff;
+          box-shadow: ${isDark ? "inset 0 0 0 1px rgba(255, 255, 255, 0.24)" : "none"};
+        }
+        .policy-pill-partner:hover {
+          background: #1f1f1f;
+          color: #ffffff;
+        }
+        @media (max-width: 1320px) {
           .brand-wordmark {
-            font-size: 14px;
+            font-size: clamp(12px, 1.25vw, 15px);
             letter-spacing: 0.14em;
           }
           .policy-pill-btn {
-            padding: 0 8px;
-            font-size: 10.5px;
+            padding: 0 6.5px;
+            font-size: 9.5px;
           }
         }
-        @media (max-width: 1060px) {
+        @media (max-width: 1280px) {
+          .brand-diamond {
+            display: none;
+          }
+        }
+        @media (max-width: 1140px) {
           .header-policy-nav {
             display: none !important;
           }

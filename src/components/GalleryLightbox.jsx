@@ -9,6 +9,8 @@ import {
   formatCurrencyPrice,
 } from "@/lib/productVariations";
 import BuyNowCheckoutModal, { prefetchCheckoutSettings } from "@/components/BuyNowCheckoutModal";
+import CartBasketIcon from "@/components/CartBasketIcon";
+import { triggerFlyToCart } from "@/components/FlyToCartOverlay";
 
 // Normalize URLs so ImageKit/domain/query differences never allow the main image back into the gallery
 function normalizeImageKey(url) {
@@ -354,6 +356,10 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
       }
       return list;
     });
+    triggerFlyToCart({
+      imageUrl: product.image_url,
+      badge: payload.qty > 1 ? `+${payload.qty}` : "+1",
+    });
     setSelectedQty(1);
     setItemNote("");
   };
@@ -415,11 +421,16 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
 
     setAddingToCart(true);
     try {
+      const totalAdded = itemsList.reduce((sum, it) => sum + (parseInt(it.qty, 10) || 1), 0);
       if (itemsList.length === 1) {
         await addToCart(itemsList[0], itemsList[0].qty || 1);
       } else {
         await addManyToCart(itemsList);
       }
+      triggerFlyToCart({
+        imageUrl: product.image_url,
+        badge: totalAdded > 1 ? `+${totalAdded}` : "+1",
+      });
       if (stagedItems.length > 0) {
         setStagedItems([]);
       }
@@ -743,12 +754,15 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                 <div className="gl-price-row">
                   <span className="gl-price-retail">{effectiveRetailFormatted || product.price}</span>
                   {(effectiveRetailRaw || effectiveWholesaleNum > 0) && (
-                    <span className="gl-price-wholesale">
+                    <span
+                      className="gl-price-wholesale"
+                      title={t("banner.wholesaleText", { amount: formatUsd(200) })}
+                    >
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
                         <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                         <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                       </svg>
-                      {effectiveWholesaleFormatted} {t("prod.wholesale")}
+                      {effectiveWholesaleFormatted} · {t("prod.wholesaleLockedNote", { amount: formatUsd(200) })}
                     </span>
                   )}
                 </div>
@@ -909,7 +923,14 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                     <span className="gl-qty-val">{selectedQty}</span>
                     <button
                       type="button"
-                      onClick={() => setSelectedQty((q) => Math.min(999, q + 1))}
+                      onClick={(e) => {
+                        setSelectedQty((q) => Math.min(999, q + 1));
+                        triggerFlyToCart({
+                          imageUrl: product?.image_url,
+                          sourceEl: e.currentTarget,
+                          badge: "+1",
+                        });
+                      }}
                       aria-label="Increase quantity"
                       className="gl-qty-btn"
                     >
@@ -972,7 +993,14 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                               <span>{it.qty}</span>
                               <button
                                 type="button"
-                                onClick={() => handleUpdateStagedQty(it._stageKey, (parseInt(it.qty, 10) || 1) + 1)}
+                                onClick={(e) => {
+                                  handleUpdateStagedQty(it._stageKey, (parseInt(it.qty, 10) || 1) + 1);
+                                  triggerFlyToCart({
+                                    imageUrl: product?.image_url,
+                                    sourceEl: e.currentTarget,
+                                    badge: "+1",
+                                  });
+                                }}
                                 aria-label="Increase staged quantity"
                               >
                                 +
@@ -1038,11 +1066,7 @@ export default function GalleryLightbox({ product, initialIndex = 0, onClose }) 
                   disabled={addingToCart}
                   className={`gl-btn-cart ${addedToCart ? "is-added" : ""}`}
                 >
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="9" cy="21" r="1" />
-                    <circle cx="20" cy="21" r="1" />
-                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-                  </svg>
+                  <CartBasketIcon size={15} strokeWidth={2.2} />
                   <span>
                     {addedToCart
                       ? t("prod.addedToCart")

@@ -11,10 +11,27 @@ function hashSnippet(str) {
 }
 
 /**
+ * Returns true on local dev and AI Studio preview hostnames where third-party
+ * tracking scripts (e.g. Microsoft Clarity) often trigger cross-origin "Script error." inside iframes.
+ */
+export function isPreviewHostname(hostname = "") {
+  const host = String(hostname || "").toLowerCase().split(":")[0];
+  if (!host) return false;
+  return (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host.startsWith("ais-dev-") ||
+    host.startsWith("ais-pre-") ||
+    host.endsWith(".run.app")
+  );
+}
+
+/**
  * Renders SSR-friendly JSX tags inside Next.js <Head> (meta, link, style, noscript, script).
  * Ensures search crawlers (e.g. Google Shopping / Merchant Center verification) see tags in raw HTML.
  */
-export function renderCustomHeadTags(html) {
+export function renderCustomHeadTags(html, options = {}) {
+  const { skipScripts = false } = options;
   const nodes = parseCustomHeadHtml(html);
   if (nodes.length === 0) return null;
   const sig = hashSnippet(html || "");
@@ -52,8 +69,15 @@ export function renderCustomHeadTags(html) {
       );
     }
     if (node.tag === "script") {
+      if (skipScripts) return null;
       if (node.attrs?.src) {
-        return <script key={key} {...props} />;
+        return (
+          <script
+            key={key}
+            crossOrigin={props.crossOrigin || "anonymous"}
+            {...props}
+          />
+        );
       }
       return (
         <script
@@ -69,12 +93,14 @@ export function renderCustomHeadTags(html) {
 
 /**
  * Client-side synchronizer for secondary storefront routes (/account, policy pages, etc.)
- * that didn't receive SSR <Head> injection, avoiding duplicate script execution.
+ * that didn't receive SSR <Head> injection, avoiding duplicate script execution
+ * and skipping third-party scripts on preview/iframe hosts.
  */
 export default function CustomHeadInjector({ html = "" }) {
   useEffect(() => {
-    if (typeof document === "undefined") return;
+    if (typeof document === "undefined" || typeof window === "undefined") return;
     const trimmed = typeof html === "string" ? html.trim() : "";
+    const skipScripts = isPreviewHostname(window.location.hostname);
 
     if (!trimmed) {
       document
@@ -96,28 +122,38 @@ export default function CustomHeadInjector({ html = "" }) {
 
     const nodes = parseCustomHeadHtml(trimmed);
     for (const node of nodes) {
-      const el = document.createElement(node.tag);
-      el.setAttribute("data-hbs-custom-head", "1");
-      el.setAttribute("data-hbs-head-sig", sig);
+      if (node.tag === "script" && skipScripts) continue;
 
-      for (const [k, v] of Object.entries(node.attrs || {})) {
-        if (typeof v === "boolean") {
-          if (v) el.setAttribute(k, "");
-        } else if (v !== undefined && v !== null) {
-          el.setAttribute(k, String(v));
+      try {
+        const el = document.createElement(node.tag);
+        el.setAttribute("data-hbs-custom-head", "1");
+        el.setAttribute("data-hbs-head-sig", sig);
+
+        for (const [k, v] of Object.entries(node.attrs || {})) {
+          if (typeof v === "boolean") {
+            if (v) el.setAttribute(k, "");
+          } else if (v !== undefined && v !== null) {
+            el.setAttribute(k, String(v));
+          }
         }
-      }
 
-      if (node.tag === "script") {
-        if (node.inner) {
-          el.text = node.inner;
+        if (node.tag === "script") {
+          if (node.attrs?.src && !el.hasAttribute("crossorigin")) {
+            el.setAttribute("crossorigin", "anonymous");
+          }
+          if (node.inner) {
+            el.text = node.inner;
+          }
+          el.async = node.attrs?.async !== undefined ? Boolean(node.attrs.async) : true;
+          el.onerror = () => {};
+        } else if (node.inner) {
+          el.innerHTML = node.inner;
         }
-        el.async = node.attrs?.async !== undefined ? Boolean(node.attrs.async) : true;
-      } else if (node.inner) {
-        el.innerHTML = node.inner;
-      }
 
-      document.head.appendChild(el);
+        document.head.appendChild(el);
+      } catch {
+        // Ignore malformed or blocked custom head snippets
+      }
     }
   }, [html]);
 

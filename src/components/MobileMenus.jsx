@@ -3,16 +3,12 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCustomer } from "@/context/CustomerContext";
 import { useStorefront } from "@/context/StorefrontContext";
-import { SMART_COLLECTION_NAMES as COLLECTION_NAMES } from "@/lib/smartCollections";
 import { SUPPORTED_LANGUAGES } from "@/lib/i18n";
 import { SUPPORTED_CURRENCIES } from "@/lib/currency";
+import FloatingCartAccountDock from "@/components/FloatingCartAccountDock";
 
-// Top-Right mobile hamburger menu & Bottom-Left icon-only Cart + Account buttons
-export default function MobileMenus({
-  onContactClick,
-  activeCollectionIdx = 0,
-  onCollectionSwitch,
-}) {
+// Top-Right mobile hamburger menu & floating draggable Cart + Account dock
+export default function MobileMenus({ onContactClick }) {
   const [openMenu, setOpenMenu] = useState(null); // "top" | null
   const {
     customer,
@@ -32,17 +28,11 @@ export default function MobileMenus({
     setCurrency,
     preferences,
     t,
-    tLabel,
   } = useStorefront();
 
   const cartQty = cartSummary?.totalQty || 0;
 
   const closeAll = () => setOpenMenu(null);
-
-  const handleSelectCollection = (idx) => {
-    if (onCollectionSwitch) onCollectionSwitch(idx);
-    closeAll();
-  };
 
   const handleChat = () => {
     closeAll();
@@ -85,39 +75,8 @@ export default function MobileMenus({
         <HamburgerIcon isOpen={openMenu === "top"} />
       </button>
 
-      {/* Bottom-Left Icon-Only Cart + Account Actions (mobile <= 820px) */}
-      <div className="mobile-bottom-actions" aria-label="Cart and Account">
-        <button
-          type="button"
-          className="mobile-icon-btn mobile-icon-cart"
-          aria-label={`${t("nav.cart")} (${cartQty})`}
-          onClick={handleCart}
-        >
-          <CartIcon />
-          {cartQty > 0 && <span className="mobile-cart-dot">{cartQty}</span>}
-        </button>
-
-        {customer ? (
-          <Link
-            href="/account"
-            className="mobile-icon-btn mobile-icon-account"
-            aria-label={t("nav.myAccount")}
-            onClick={closeAll}
-          >
-            <AccountIcon />
-            <span className="mobile-account-dot" aria-hidden="true" />
-          </Link>
-        ) : (
-          <button
-            type="button"
-            className="mobile-icon-btn mobile-icon-account"
-            aria-label={t("nav.account")}
-            onClick={handleAccount}
-          >
-            <AccountIcon />
-          </button>
-        )}
-      </div>
+      {/* Floating Draggable Cart + Account Dock (mobile <= 820px, auto-avoids overlapping bars) */}
+      <FloatingCartAccountDock />
 
       {/* Backdrop + Collapsible Top Drawer */}
       <AnimatePresence>
@@ -172,13 +131,14 @@ export default function MobileMenus({
                   <div className="mobile-menu-section-title">
                     {t("prefs.language")} · {t("prefs.currency")} · {t("prefs.appearance")}
                   </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "7px", alignItems: "stretch" }}>
                     {preferences?.allowLanguageSwitch && enabledLangs.length > 1 && (
                       <select
                         aria-label={t("prefs.language")}
                         value={language}
                         onChange={(e) => setLanguage(e.target.value)}
                         className="mobile-menu-select"
+                        style={{ width: "100%" }}
                       >
                         {enabledLangs.map((langObj) => (
                           <option key={langObj.code} value={langObj.code}>
@@ -194,6 +154,7 @@ export default function MobileMenus({
                         value={currency}
                         onChange={(e) => setCurrency(e.target.value)}
                         className="mobile-menu-select"
+                        style={{ width: "100%" }}
                       >
                         {enabledCurrencies.map((cur) => (
                           <option key={cur.code} value={cur.code}>
@@ -208,7 +169,7 @@ export default function MobileMenus({
                         type="button"
                         onClick={toggleTheme}
                         className="mobile-menu-pill"
-                        style={{ height: "32px", gap: "6px" }}
+                        style={{ height: "32px", gap: "6px", width: "100%" }}
                       >
                         <span>{isDark ? "☀️" : "🌙"}</span>
                         <span>{isDark ? t("theme.light") : t("theme.dark")}</span>
@@ -241,27 +202,6 @@ export default function MobileMenus({
                   >
                     {t("nav.cart")} ({cartQty})
                   </button>
-                </div>
-              </div>
-
-              {/* Collections */}
-              <div className="mobile-menu-section">
-                <div className="mobile-menu-section-title">{t("nav.collections")}</div>
-                <div className="mobile-menu-list">
-                  {COLLECTION_NAMES.map((name, idx) => {
-                    const active = activeCollectionIdx === idx;
-                    return (
-                      <button
-                        key={name}
-                        type="button"
-                        onClick={() => handleSelectCollection(idx)}
-                        className={`mobile-menu-item ${active ? "active" : ""}`}
-                      >
-                        <span>{tLabel(name)}</span>
-                        {active && <span aria-hidden="true">•</span>}
-                      </button>
-                    );
-                  })}
                 </div>
               </div>
 
@@ -301,7 +241,7 @@ export default function MobileMenus({
                   <Link href="/privacy-policy" onClick={closeAll} className="mobile-menu-pill">
                     {t("nav.privacy")}
                   </Link>
-                  <Link href="/become-a-partner" onClick={closeAll} className="mobile-menu-pill mobile-menu-accent">
+                  <Link href="/become-a-partner" onClick={closeAll} className="mobile-menu-pill mobile-menu-partner">
                     {t("nav.becomePartner")}
                   </Link>
                 </div>
@@ -335,7 +275,7 @@ export default function MobileMenus({
           border-color: var(--hbs-btn-hover-bg, #3b2314);
         }
         .mobile-hamburger-top {
-          top: 13px;
+          top: calc(var(--hbs-top-bar-offset, 28px) + 13px);
           right: 14px;
         }
         .mobile-bottom-actions {
@@ -504,6 +444,16 @@ export default function MobileMenus({
           border-color: var(--hbs-accent-bg, #3b2314);
           color: var(--hbs-accent-text, #f8f3ed);
         }
+        .mobile-menu-partner {
+          background: #000000;
+          border-color: ${isDark ? "rgba(255, 255, 255, 0.28)" : "#000000"};
+          color: #ffffff;
+        }
+        .mobile-menu-partner:hover {
+          background: #1f1f1f;
+          border-color: ${isDark ? "rgba(255, 255, 255, 0.4)" : "#1f1f1f"};
+          color: #ffffff;
+        }
         .mobile-menu-list {
           display: grid;
           grid-template-columns: 1fr 1fr;
@@ -529,7 +479,7 @@ export default function MobileMenus({
           border-color: var(--hbs-accent-bg, #3b2314);
           font-weight: 600;
         }
-        @media (max-width: 1060px) {
+        @media (max-width: 1140px) {
           .mobile-hamburger-top {
             display: inline-flex;
           }
@@ -551,7 +501,7 @@ export default function MobileMenus({
         }
         @media (min-width: 769px) {
           .mobile-hamburger-top {
-            top: 17px;
+            top: calc(var(--hbs-top-bar-offset, 28px) + 17px);
           }
         }
       `}</style>
@@ -573,25 +523,6 @@ function HamburgerIcon({ isOpen }) {
       <line x1="4" y1="7" x2="20" y2="7" />
       <line x1="4" y1="12" x2="20" y2="12" />
       <line x1="4" y1="17" x2="20" y2="17" />
-    </svg>
-  );
-}
-
-function CartIcon() {
-  return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-      <line x1="3" y1="6" x2="21" y2="6" />
-      <path d="M16 10a4 4 0 0 1-8 0" />
-    </svg>
-  );
-}
-
-function AccountIcon() {
-  return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-      <circle cx="12" cy="7" r="4" />
     </svg>
   );
 }

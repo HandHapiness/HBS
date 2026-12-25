@@ -45,7 +45,7 @@ export default function AdminContent() {
     preferences: { ...DEFAULT_PREFERENCES },
     footer: { copyright: "", links: [] },
     stripe: { enabled: false, currency: "usd" },
-    wholesale: { minOrder: 100, standardMinOrder: 100 },
+    wholesale: { minOrder: 100, standardMinOrder: 100, showFaireLink: false },
     customHeadHtml: "",
   });
   const [autoSwap, setAutoSwap] = useState(true);
@@ -92,6 +92,7 @@ export default function AdminContent() {
                 : Number(data.wholesale?.minOrder) >= 1
                 ? Number(data.wholesale.minOrder)
                 : 100,
+            showFaireLink: Boolean(data.wholesale?.showFaireLink),
           },
           customHeadHtml: typeof data.customHeadHtml === "string" ? data.customHeadHtml : "",
         });
@@ -408,12 +409,12 @@ export default function AdminContent() {
   };
 
   const handleWholesaleChange = (field, val) => {
-    const parsed = Number(val);
+    const nextVal = typeof val === "boolean" ? val : Number.isFinite(Number(val)) ? Number(val) : val;
     setContent((prev) => ({
       ...prev,
       wholesale: {
-        ...(prev.wholesale || { minOrder: 100, standardMinOrder: 100 }),
-        [field]: Number.isFinite(parsed) ? parsed : val,
+        ...(prev.wholesale || { minOrder: 100, standardMinOrder: 100, showFaireLink: false }),
+        [field]: nextVal,
       },
     }));
   };
@@ -2021,6 +2022,60 @@ export default function AdminContent() {
                 <span style={{ fontSize: "11px", color: "#777" }}>
                   Applied after welcome period (default: $100).
                 </span>
+              </div>
+            </div>
+
+            <div
+              style={{
+                marginTop: "18px",
+                padding: "14px 16px",
+                borderRadius: "12px",
+                background: "rgba(255,255,255,0.03)",
+                border: "1px solid rgba(255,255,255,0.09)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "12px",
+                flexWrap: "wrap",
+              }}
+            >
+              <label
+                htmlFor="show-faire-link-toggle"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
+                  cursor: "pointer",
+                  fontSize: "13.5px",
+                  fontWeight: "600",
+                  color: "#fff",
+                }}
+              >
+                <input
+                  id="show-faire-link-toggle"
+                  type="checkbox"
+                  checked={Boolean(content.wholesale?.showFaireLink)}
+                  onChange={(e) => handleWholesaleChange("showFaireLink", e.target.checked)}
+                  style={{ width: "18px", height: "18px", accentColor: "#a855f7", cursor: "pointer" }}
+                />
+                <span>Show Faire redirection link</span>
+              </label>
+              <span
+                style={{
+                  fontSize: "11.5px",
+                  fontWeight: "600",
+                  padding: "4px 10px",
+                  borderRadius: "999px",
+                  background: content.wholesale?.showFaireLink
+                    ? "rgba(34,197,94,0.16)"
+                    : "rgba(255,255,255,0.07)",
+                  color: content.wholesale?.showFaireLink ? "#4ade80" : "#a1a1aa",
+                }}
+              >
+                {content.wholesale?.showFaireLink ? "Enabled" : "Disabled (Default)"}
+              </span>
+              <div style={{ width: "100%", fontSize: "12px", color: "#9ca3af", lineHeight: 1.45 }}>
+                Disabled by default. When enabled, the external Faire wholesale redirect button appears on product action bars for products that have a Faire URL.
               </div>
             </div>
           </div>

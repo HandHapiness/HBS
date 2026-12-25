@@ -59,6 +59,7 @@ const DEFAULT_CONTENT = {
   wholesale: {
     minOrder: 100,
     standardMinOrder: 100,
+    showFaireLink: false,
   },
   customHeadHtml: "",
 };
@@ -66,7 +67,8 @@ const DEFAULT_CONTENT = {
 function sanitizeWholesaleConfig(raw) {
   const minOrder = normalizeWholesaleMinOrder(raw?.minOrder, 100);
   const standardMinOrder = normalizeWholesaleMinOrder(raw?.standardMinOrder, minOrder);
-  return { minOrder, standardMinOrder };
+  const showFaireLink = Boolean(raw?.showFaireLink);
+  return { minOrder, standardMinOrder, showFaireLink };
 }
 
 function mergeDefaults(parsed) {
