@@ -1,5 +1,7 @@
 {
   "header": {
+    "brandFullName": "Handmade Best Seller",
+    "brandCompactName": "HandmadeBestSeller",
     "brandName": "Handmade",
     "brandSuffix": "BestSeller",
     "tagline": "Est. 2018",
@@ -102,12 +104,11 @@
   },
   "preferences": {
     "defaultTheme": "light",
-    "allowDarkMode": true,
+    "allowDarkMode": false,
     "defaultLanguage": "en",
     "enabledLanguages": [
       "en",
       "fr",
-      "ar",
       "es",
       "de"
     ],
@@ -116,8 +117,7 @@
     "enabledCurrencies": [
       "USD",
       "EUR",
-      "GBP",
-      "AED"
+      "GBP"
     ],
     "allowCurrencySwitch": true,
     "currencyRates": {
@@ -149,7 +149,7 @@
     "currency": "usd"
   },
   "wholesale": {
-    "minOrder": 100,
+    "minOrder": 200,
     "standardMinOrder": 100,
     "showFaireLink": false
   },
