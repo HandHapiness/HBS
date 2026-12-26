@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CONFIG } from "./grid/gridConfig";
+import { rigState } from "./grid/gridState";
 import { useCustomer } from "@/context/CustomerContext";
 import { useStorefront } from "@/context/StorefrontContext";
 import { getWholesalePrice } from "@/lib/wholesale";
@@ -124,8 +125,21 @@ export function UnifiedControlBar({
   const [showDescription, setShowDescription] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
   const [hoveredGalleryIdx, setHoveredGalleryIdx] = useState(0);
+  const [isDesktopSplit, setIsDesktopSplit] = useState(false);
+  const [viewportWidth, setViewportWidth] = useState(1280);
   const descTimeoutRef = useRef(null);
   const galleryTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    const updateViewport = () => {
+      const w = window.innerWidth;
+      setViewportWidth(w);
+      setIsDesktopSplit(w >= 900);
+    };
+    updateViewport();
+    window.addEventListener("resize", updateViewport);
+    return () => window.removeEventListener("resize", updateViewport);
+  }, []);
 
   // Variation, Quantity & Personalization Note state for active product
   const [selectedSize, setSelectedSize] = useState("");
@@ -417,7 +431,7 @@ export function UnifiedControlBar({
     setShowDescription(true);
   };
   const handleDescLeave = () => {
-    descTimeoutRef.current = setTimeout(() => setShowDescription(false), 200);
+    descTimeoutRef.current = setTimeout(() => setShowDescription(false), isDesktopSplit ? 340 : 200);
   };
   const handleGalleryEnter = () => {
     if (descTimeoutRef.current) clearTimeout(descTimeoutRef.current);
@@ -426,8 +440,15 @@ export function UnifiedControlBar({
     setShowGallery(true);
   };
   const handleGalleryLeave = () => {
-    galleryTimeoutRef.current = setTimeout(() => setShowGallery(false), 200);
+    galleryTimeoutRef.current = setTimeout(() => setShowGallery(false), isDesktopSplit ? 340 : 200);
   };
+
+  useEffect(() => {
+    return () => {
+      if (descTimeoutRef.current) clearTimeout(descTimeoutRef.current);
+      if (galleryTimeoutRef.current) clearTimeout(galleryTimeoutRef.current);
+    };
+  }, []);
 
   // Filter out main image from gallery popover so only additional photos appear
   const normalizeGalleryKey = (url) =>
@@ -459,6 +480,36 @@ export function UnifiedControlBar({
   }, [activeProductData]);
 
   const hasGallery = galleryImages.length > 0;
+  const activeDescPanelWidth = Math.min(460, Math.round(viewportWidth * 0.43));
+  const activeGalleryPanelWidth = Math.min(500, Math.round(viewportWidth * 0.45));
+  const isSplitPanelOpen = Boolean(
+    isDesktopSplit &&
+      hasActiveSelection &&
+      activeProductData &&
+      (showDescription || (showGallery && hasGallery))
+  );
+
+  // Sync split-preview state directly into the 3D scene rigState without re-rendering ShoeGrid
+  useEffect(() => {
+    if (isSplitPanelOpen) {
+      rigState.splitPreview = true;
+      rigState.splitPanelWidthPx =
+        showGallery && hasGallery ? activeGalleryPanelWidth : activeDescPanelWidth;
+    } else {
+      rigState.splitPreview = false;
+      rigState.splitPanelWidthPx = 0;
+    }
+    return () => {
+      rigState.splitPreview = false;
+      rigState.splitPanelWidthPx = 0;
+    };
+  }, [
+    isSplitPanelOpen,
+    showGallery,
+    hasGallery,
+    activeGalleryPanelWidth,
+    activeDescPanelWidth,
+  ]);
 
   if (slotInfo.hidden) return null;
 
@@ -484,42 +535,65 @@ export function UnifiedControlBar({
         pointerEvents: "none",
       }}
     >
-      {/* --- POPOVER PANELS (above when bottom slot, below when top slot) --- */}
+      {/* --- POPOVER PANELS (right-side split view on desktop; centered popover on mobile) --- */}
       <AnimatePresence>
         {showDescription && activeProductData && (
           <motion.div
             key="desc-popover"
-            initial={{ opacity: 0, y: isTopSlot ? -12 : 12, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: isTopSlot ? -12 : 12, scale: 0.96 }}
-            transition={{ type: "spring", stiffness: 400, damping: 28 }}
+            initial={
+              isDesktopSplit
+                ? { opacity: 0, x: 32, scale: 0.98 }
+                : { opacity: 0, y: isTopSlot ? -12 : 12, scale: 0.96 }
+            }
+            animate={isDesktopSplit ? { opacity: 1, x: 0, scale: 1 } : { opacity: 1, y: 0, scale: 1 }}
+            exit={
+              isDesktopSplit
+                ? { opacity: 0, x: 32, scale: 0.98 }
+                : { opacity: 0, y: isTopSlot ? -12 : 12, scale: 0.96 }
+            }
+            transition={{ type: "spring", stiffness: 360, damping: 30 }}
             onMouseEnter={handleDescEnter}
             onMouseLeave={handleDescLeave}
             className="popover-panel"
             style={{
-              maxWidth: "460px",
-              width: "90vw",
-              maxHeight: "340px",
-              ...(isTopSlot ? { marginTop: "12px" } : { marginBottom: "12px" }),
-              padding: "20px",
+              ...(isDesktopSplit
+                ? {
+                    position: "fixed",
+                    right: "28px",
+                    top: "calc(var(--hbs-top-bar-offset, 28px) + 74px)",
+                    width: `${activeDescPanelWidth}px`,
+                    maxWidth: "calc(100vw - 56px)",
+                    maxHeight: hasActiveSelection
+                      ? "calc(100vh - var(--hbs-top-bar-offset, 28px) - 260px)"
+                      : "calc(100vh - var(--hbs-top-bar-offset, 28px) - 156px)",
+                    margin: 0,
+                  }
+                : {
+                    maxWidth: "460px",
+                    width: "90vw",
+                    maxHeight: "340px",
+                    ...(isTopSlot ? { marginTop: "12px" } : { marginBottom: "12px" }),
+                  }),
+              padding: isDesktopSplit ? "24px" : "20px",
               background: isDark
                 ? "linear-gradient(135deg, rgba(22, 22, 28, 0.96) 0%, rgba(16, 16, 22, 0.94) 100%)"
-                : "linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(250, 245, 255, 0.87) 100%)",
+                : "linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 245, 255, 0.91) 100%)",
               backdropFilter: "blur(40px) saturate(200%)",
               WebkitBackdropFilter: "blur(40px) saturate(200%)",
-              borderRadius: "20px",
-              border: isDark ? "1px solid rgba(255, 255, 255, 0.14)" : "1px solid rgba(255, 255, 255, 0.4)",
+              borderRadius: "22px",
+              border: isDark ? "1px solid rgba(255, 255, 255, 0.14)" : "1px solid rgba(255, 255, 255, 0.55)",
               boxShadow: isDark
-                ? "0 14px 44px rgba(0, 0, 0, 0.55)"
-                : "0 12px 40px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.6)",
+                ? "0 18px 52px rgba(0, 0, 0, 0.58)"
+                : "0 16px 46px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.7)",
               overflowY: "auto",
               pointerEvents: "auto",
               color: isDark ? "#f5f5f4" : "#111",
+              zIndex: 140,
             }}
           >
-            {/* Product card header: main image + title + price + SKU */}
-            <div style={{ display: "flex", gap: "12px", alignItems: "center", marginBottom: "12px", paddingBottom: "12px", borderBottom: isDark ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(0,0,0,0.06)" }}>
-              {activeProductData.image_url && (
+            {/* Product card header */}
+            <div style={{ display: "flex", gap: "12px", alignItems: "center", marginBottom: "14px", paddingBottom: "12px", borderBottom: isDark ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(0,0,0,0.06)" }}>
+              {!isDesktopSplit && activeProductData.image_url && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={activeProductData.image_url}
@@ -535,12 +609,26 @@ export function UnifiedControlBar({
                 />
               )}
               <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: "13.5px", fontWeight: "700", color: isDark ? "#f5f5f4" : "#111", lineHeight: "1.3", marginBottom: "4px" }}>
+                {isDesktopSplit && (
+                  <div
+                    style={{
+                      fontSize: "10.5px",
+                      fontWeight: "700",
+                      letterSpacing: "0.1em",
+                      textTransform: "uppercase",
+                      color: isDark ? "#d6b89c" : "#6b5546",
+                      marginBottom: "6px",
+                    }}
+                  >
+                    {tLabel(cmsConfig.buttons.description)}
+                  </div>
+                )}
+                <div style={{ fontSize: isDesktopSplit ? "15.5px" : "13.5px", fontWeight: "700", color: isDark ? "#f5f5f4" : "#111", lineHeight: "1.35", marginBottom: "6px" }}>
                   {activeProductData.title}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
                   {activeProductData.price && (
-                    <span style={{ fontSize: "13px", fontWeight: "700", color: isDark ? "#f5f5f4" : "#111" }}>
+                    <span style={{ fontSize: isDesktopSplit ? "14px" : "13px", fontWeight: "700", color: isDark ? "#f5f5f4" : "#111" }}>
                       {formatUsd(activeProductData.price)}
                     </span>
                   )}
@@ -569,8 +657,8 @@ export function UnifiedControlBar({
             {activeProductData.description && (
               <p style={{
                 margin: 0,
-                fontSize: "13px",
-                lineHeight: "1.7",
+                fontSize: isDesktopSplit ? "13.5px" : "13px",
+                lineHeight: "1.75",
                 color: isDark ? "#d4d4d8" : "#333",
                 fontWeight: "400",
                 whiteSpace: "pre-line",
@@ -581,15 +669,15 @@ export function UnifiedControlBar({
 
             {activeProductData.details && Object.keys(activeProductData.details).length > 0 && (
               <div style={{
-                marginTop: "12px",
-                paddingTop: "10px",
+                marginTop: "14px",
+                paddingTop: "12px",
                 borderTop: isDark ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(0,0,0,0.06)",
                 display: "grid",
                 gridTemplateColumns: "1fr 1fr",
-                gap: "6px 12px",
+                gap: "8px 14px",
               }}>
-                {Object.entries(activeProductData.details).slice(0, 10).map(([key, value]) => (
-                  <div key={key} style={{ fontSize: "11px", color: isDark ? "#a1a1aa" : "#555", minWidth: 0 }}>
+                {Object.entries(activeProductData.details).slice(0, 12).map(([key, value]) => (
+                  <div key={key} style={{ fontSize: "11.5px", color: isDark ? "#a1a1aa" : "#555", minWidth: 0 }}>
                     <span style={{ fontWeight: "600", color: isDark ? "#f5f5f4" : "#222" }}>{key}:</span>{" "}
                     <span style={{ wordBreak: "break-word" }}>{String(value)}</span>
                   </div>
@@ -602,34 +690,90 @@ export function UnifiedControlBar({
         {showGallery && hasGallery && (
           <motion.div
             key="gallery-popover"
-            initial={{ opacity: 0, y: isTopSlot ? -12 : 12, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: isTopSlot ? -12 : 12, scale: 0.96 }}
-            transition={{ type: "spring", stiffness: 400, damping: 28 }}
+            initial={
+              isDesktopSplit
+                ? { opacity: 0, x: 32, scale: 0.98 }
+                : { opacity: 0, y: isTopSlot ? -12 : 12, scale: 0.96 }
+            }
+            animate={isDesktopSplit ? { opacity: 1, x: 0, scale: 1 } : { opacity: 1, y: 0, scale: 1 }}
+            exit={
+              isDesktopSplit
+                ? { opacity: 0, x: 32, scale: 0.98 }
+                : { opacity: 0, y: isTopSlot ? -12 : 12, scale: 0.96 }
+            }
+            transition={{ type: "spring", stiffness: 360, damping: 30 }}
             onMouseEnter={handleGalleryEnter}
             onMouseLeave={handleGalleryLeave}
             className="popover-panel"
             style={{
-              maxWidth: "520px",
-              width: "90vw",
-              ...(isTopSlot ? { marginTop: "12px" } : { marginBottom: "12px" }),
-              padding: "12px",
+              ...(isDesktopSplit
+                ? {
+                    position: "fixed",
+                    right: "28px",
+                    top: "calc(var(--hbs-top-bar-offset, 28px) + 74px)",
+                    width: `${activeGalleryPanelWidth}px`,
+                    maxWidth: "calc(100vw - 56px)",
+                    maxHeight: hasActiveSelection
+                      ? "calc(100vh - var(--hbs-top-bar-offset, 28px) - 260px)"
+                      : "calc(100vh - var(--hbs-top-bar-offset, 28px) - 156px)",
+                    margin: 0,
+                  }
+                : {
+                    maxWidth: "520px",
+                    width: "90vw",
+                    ...(isTopSlot ? { marginTop: "12px" } : { marginBottom: "12px" }),
+                  }),
+              padding: isDesktopSplit ? "16px" : "12px",
               background: isDark
                 ? "linear-gradient(135deg, rgba(22, 22, 28, 0.96) 0%, rgba(16, 16, 22, 0.94) 100%)"
-                : "linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(250, 248, 255, 0.9) 100%)",
+                : "linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 248, 255, 0.92) 100%)",
               backdropFilter: "blur(40px) saturate(200%)",
               WebkitBackdropFilter: "blur(40px) saturate(200%)",
-              borderRadius: "20px",
-              border: isDark ? "1px solid rgba(255, 255, 255, 0.14)" : "1px solid rgba(255, 255, 255, 0.4)",
+              borderRadius: "22px",
+              border: isDark ? "1px solid rgba(255, 255, 255, 0.14)" : "1px solid rgba(255, 255, 255, 0.55)",
               boxShadow: isDark
-                ? "0 14px 48px rgba(0, 0, 0, 0.55)"
-                : "0 12px 48px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.6)",
+                ? "0 18px 54px rgba(0, 0, 0, 0.58)"
+                : "0 16px 50px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.7)",
               pointerEvents: "auto",
               display: "flex",
               flexDirection: "column",
-              gap: "10px",
+              gap: "12px",
+              overflowY: "auto",
+              zIndex: 140,
             }}
           >
+            {isDesktopSplit && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  padding: "0 2px",
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: "10.5px",
+                    fontWeight: "700",
+                    letterSpacing: "0.1em",
+                    textTransform: "uppercase",
+                    color: isDark ? "#d6b89c" : "#6b5546",
+                  }}
+                >
+                  {tLabel(cmsConfig.buttons.gallery)}
+                </span>
+                <span
+                  style={{
+                    fontSize: "11px",
+                    fontWeight: "600",
+                    color: isDark ? "#a1a1aa" : "#666",
+                  }}
+                >
+                  {Math.min(hoveredGalleryIdx, Math.max(0, galleryImages.length - 1)) + 1} / {galleryImages.length}
+                </span>
+              </div>
+            )}
+
             {/* Zoomed preview */}
             <AnimatePresence mode="wait">
               <motion.div
@@ -640,11 +784,12 @@ export function UnifiedControlBar({
                 transition={{ duration: 0.15 }}
                 style={{
                   width: "100%",
-                  height: "300px",
+                  height: isDesktopSplit ? "clamp(240px, 44vh, 400px)" : "300px",
                   borderRadius: "14px",
                   overflow: "hidden",
                   background: isDark ? "#18181f" : "#f0f0f0",
                   position: "relative",
+                  flexShrink: 0,
                 }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -680,10 +825,11 @@ export function UnifiedControlBar({
             {/* Thumbnail strip */}
             <div style={{
               display: "flex",
-              gap: "6px",
+              gap: "8px",
               overflowX: "auto",
               padding: "2px 0",
               scrollbarWidth: "none",
+              flexShrink: 0,
             }}>
               {galleryImages.map((url, idx) => (
                 <motion.div
@@ -694,9 +840,9 @@ export function UnifiedControlBar({
                   onMouseEnter={() => setHoveredGalleryIdx(idx)}
                   style={{
                     flexShrink: 0,
-                    width: "56px",
-                    height: "56px",
-                    borderRadius: "8px",
+                    width: isDesktopSplit ? "62px" : "56px",
+                    height: isDesktopSplit ? "62px" : "56px",
+                    borderRadius: "10px",
                     overflow: "hidden",
                     cursor: "pointer",
                     background: isDark ? "#23232c" : "#f5f5f5",

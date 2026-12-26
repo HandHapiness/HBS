@@ -9,6 +9,8 @@ export const rigState = {
     zoom: CONFIG.zoomOut,
     isDragging: false,
     activeId: null,
+    splitPreview: false,
+    splitPanelWidthPx: 0,
 };
 
 // --- HELPER: Grid Dimensions ---

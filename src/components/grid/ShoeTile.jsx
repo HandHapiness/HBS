@@ -108,6 +108,7 @@ export function ShoeTile({
 
     // Animation Refs
     const focusZ = useRef(0);
+    const focusOffsetX = useRef(0);
     const focusOffsetY = useRef(0);
     const rotationX = useRef(0);
     const rotationY = useRef(0);
@@ -312,6 +313,7 @@ export function ShoeTile({
         let interactionOpacity = 1.0;
         let targetTextOpacity = 0;
         let targetFocusZ = 0;
+        let targetFocusOffsetX = 0;
         let targetFocusOffsetY = 0;
 
         if (isFocusMode) {
@@ -328,15 +330,27 @@ export function ShoeTile({
 
                 // Keep the ENTIRE block (image + price + wholesale + title + SKU) centered
                 // inside the safe area between the top header and the bottom menu bar.
+                // When hovering Description or Gallery on desktop, smoothly shift the whole
+                // active block to the left zone so the right-side panel never overlaps it.
                 const camDist = Math.max(2, state.camera.position.z - targetFocusZ);
                 const vFov = (state.camera.fov * Math.PI) / 180;
                 const visibleH = 2 * Math.tan(vFov / 2) * camDist;
                 const visibleW = visibleH * state.camera.aspect;
+                const viewportW = Math.max(320, state.size.width);
                 const viewportH = Math.max(420, state.size.height);
+                const isDesktopSplit = Boolean(rigState.splitPreview && viewportW >= 900);
+                const reservedRightPx = isDesktopSplit
+                    ? Math.min(
+                          viewportW * 0.52,
+                          (rigState.splitPanelWidthPx || Math.min(460, viewportW * 0.43)) + 56
+                      )
+                    : 0;
+                const leftZoneFrac = (viewportW - reservedRightPx) / viewportW;
+                const leftZoneW = visibleW * leftZoneFrac;
                 const topMarginFrac = 0.05;
                 const bottomMarginFrac = Math.min(0.24, Math.max(0.14, 108 / viewportH));
                 const safeH = visibleH * (1 - topMarginFrac - bottomMarginFrac);
-                const safeW = visibleW * 0.88;
+                const safeW = isDesktopSplit ? leftZoneW * 0.86 : visibleW * 0.88;
                 const safeCenterY = visibleH * ((bottomMarginFrac - topMarginFrac) / 2);
 
                 const totalUnscaledH = imageDims.height + belowContentHeight;
@@ -344,7 +358,8 @@ export function ShoeTile({
                 const maxScaleH = safeH / Math.max(0.5, totalUnscaledH);
                 const maxScaleW = safeW / Math.max(0.5, maxUnscaledW);
 
-                interactionScale = Math.max(0.6, Math.min(CONFIG.focusScale, maxScaleH, maxScaleW));
+                interactionScale = Math.max(0.52, Math.min(CONFIG.focusScale, maxScaleH, maxScaleW));
+                targetFocusOffsetX = isDesktopSplit ? -visibleW * (reservedRightPx / (2 * viewportW)) : 0;
                 targetFocusOffsetY = safeCenterY + (belowContentHeight / 2) * interactionScale;
             } else {
                 interactionScale = CONFIG.dimScale;
@@ -366,13 +381,14 @@ export function ShoeTile({
         easing.damp(ref.current.scale, "x", combinedScale, 0.15, delta);
         easing.damp(ref.current.scale, "y", combinedScale, 0.15, delta);
         easing.damp(focusZ, "current", targetFocusZ, 0.2, delta);
+        easing.damp(focusOffsetX, "current", targetFocusOffsetX, 0.22, delta);
         easing.damp(focusOffsetY, "current", targetFocusOffsetY, 0.18, delta);
         easing.damp(curveZ, "current", targetCurveZ, 0.2, delta);
         easing.damp(transitionZ, "current", targetTransitionZ, CONFIG.transitionZDamp, delta);
         easing.damp(transitionY, "current", targetTransitionY, CONFIG.transitionYDamp, delta);
 
         ref.current.position.set(
-            x,
+            x + focusOffsetX.current,
             y + transitionY.current + focusOffsetY.current,
             curveZ.current + focusZ.current + transitionZ.current
         );
